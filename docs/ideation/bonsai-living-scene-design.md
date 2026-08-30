@@ -72,11 +72,11 @@ The earlier terminal and generic portfolio modes place interface before subject.
 
 ## Deliberate holds
 
-The perched bird, reeds, and juniper foliage are not isolated source layers. Animating them through rectangular crops, vector silhouettes, or generated clip art would create a second visual grammar and visible seams. Their motion remains out of this build until proper painted separations exist. This is preferable to adding wildlife merely to satisfy a feature list.
+The reeds and juniper foliage are not isolated source layers. Their motion remains out of this build until proper painted separations exist. The bird now has a separately painted pose atlas and a local removal plate; that solution does not yet generalize to foliage or fish.
 
-### Separate painted-bird study — awaiting feedback
+### Painted-bird study — integrated
 
-The [2026-08-30 bird prototype](../prototypes/2026-08-30-painted-bird/README.md) tests a painted pose atlas plus a tightly masked empty-perch plate. It is separate from the landing page and has not been approved for integration. The important finding is that full-frame object removal subtly changed the surrounding art: only the local removal patch should be composited onto the original. The atlas also required a white-matte correction because a generated checkerboard was not actual alpha transparency. Its multiply compositing is specific to this dark bird over the existing light paper sky, not yet a reusable asset pipeline for the tree or fish.
+Omar approved integrating the [2026-08-30 bird prototype](../prototypes/2026-08-30-painted-bird/README.md) into the landing page. The live garden now uses its painted pose atlas, tightly masked empty-perch plate, and shared image-coordinate transform, with hover/tap/keyboard activation and the scene's pause control. The important finding is that full-frame object removal subtly changed the surrounding art: only the local removal patch should be composited onto the original. The atlas also required a white-matte correction because a generated checkerboard was not actual alpha transparency. Its multiply compositing is specific to this dark bird over the existing light paper sky, not yet a reusable asset pipeline for the tree or fish.
 
 ## Verified viewports and behavior
 

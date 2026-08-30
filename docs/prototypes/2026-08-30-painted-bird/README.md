@@ -1,14 +1,14 @@
 # Painted bird interaction study
 
-Status: ready for Omar to try, not an approved visual or interaction decision.
+Status: approved for integration on 2026-08-30. The bird is now part of the main garden at <http://localhost:3000/>.
 
 Question: can a separately painted bird notice a visitor, leave an actually empty roof, and return without breaking the garden's existing medium?
 
-This is a standalone experiment. No application routes, components, or original art files are changed. The prototype skill keeps the running server in a temporary directory; the complete source and selected assets are preserved here because Omar asked to retain Compound Engineering artifacts without ignoring them.
+This folder preserves the original standalone experiment and its verification. The live implementation is in `src/components/painted-garden.tsx`, with a promoted bird model and its tests beside it. Use the single GitButler-checkout dev server; the temporary prototype mirror is no longer the live preview. The complete study source and selected assets remain tracked because Omar asked to retain Compound Engineering artifacts.
 
 ## Try it
 
-Current preview: <http://localhost:54819/>. The helper stops after inactivity; this address is local, not a deployment.
+Current preview: <http://localhost:3000/>. Run `npm run dev` from the repository root. The instructions below describe the archived study; the main garden uses the roof target and its shared **Pause scene** control, without the study's separate approach button or `?motion=reduce` override.
 
 - Move the pointer close to the bird on the workshop roof. It notices, takes flight, disappears into the distance, then comes back.
 - Tap/click the bird or use **Approach the bird** for the same interaction. The roof target also supports Enter and Space.
@@ -51,13 +51,15 @@ Browser checks completed at 1280 × 720 and 390 × 844:
 - Reduced-motion preview hides and returns the bird at the same position without a cross-screen flight.
 - No browser errors or warnings observed.
 
-No production build or deployment is needed for this isolated HTML/CSS/JS study. The running helper serves a mirror at `/tmp/compound-engineering-501/ce-prototype/2026-08-30-bird-interaction/01-painted-bird/screens/`; this directory is the durable source if that mirror is removed. Any static server with ES-module support can serve this folder as-is.
+The original HTML/CSS/JS study used a temporary helper mirror. That server is retired; this tracked folder remains the historical source. Run the integrated garden through `npm run dev` on port 3000 instead of restarting the helper.
 
-## Still for Omar to judge
+The integration passes 12 model/geometry tests, TypeScript, targeted ESLint, and live browser checks at 1280 × 720 and 390 × 844. Its co-located `painted-garden.browser-test.mjs` checks keyboard takeoff, pause stability, and perch/frame bounds. The frame check reproduces an 86.5px scroll with `overflow: hidden`; `overflow: clip` prevents focus from scrolling the artwork while leaving the controls keyboard-accessible.
+
+## Original feedback questions
 
 Does this feel like an inhabitant of the garden, rather than a moving sticker? Is the small scale right, or should its response be easier to notice? Is the brief pause before takeoff and the return timing convincing?
 
-No outcome is recorded in a decisions capsule yet. Tree growth states, pruning/wiring, fish, dynamic weather inputs, and story scrolling remain outside this experiment.
+Omar approved carrying this interaction into the main garden without changing its style. Tree growth states, pruning/wiring, fish, dynamic weather inputs, and story scrolling remain outside this integration.
 
 ## Asset prompts
 

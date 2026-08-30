@@ -8,17 +8,71 @@
   position: relative;
   isolation: isolate;
   min-height: 100svh;
-  overflow: hidden;
+  overflow: clip;
   background: var(--soot);
   color: var(--rain-paper);
 }
 
-.painting {
+.world {
+  position: absolute;
   z-index: -7;
-  object-fit: cover;
-  object-position: center center;
-  transform: scale(1.008);
+  top: 0;
+  left: 0;
+  width: 1672px;
+  height: 941px;
+  transform-origin: top left;
   filter: saturate(0.91) contrast(1.035) brightness(0.94);
+}
+
+.painting,
+.emptyPerch {
+  position: absolute;
+  inset: 0;
+  width: 1672px;
+  height: 941px;
+  max-width: none;
+}
+
+.emptyPerch {
+  mask-image: radial-gradient(ellipse 32px 25px at 1174px 197px, black 62%, transparent 100%);
+  opacity: 0;
+}
+
+.bird {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 512px;
+  height: 512px;
+  background-image: url("/images/bird/bird-poses.png");
+  background-size: 1536px 1024px;
+  mix-blend-mode: multiply;
+  transform-origin: top left;
+  visibility: hidden;
+  will-change: transform;
+}
+
+.perch {
+  position: absolute;
+  z-index: 5;
+  width: 52px;
+  height: 52px;
+  margin: -26px 0 0 -26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.perch:disabled,
+.perch[aria-disabled="true"] { cursor: default; }
+
+.perch:focus-visible {
+  outline: 1px solid #1c2824;
+  outline-offset: 0;
+  box-shadow: 0 0 0 2px #efe4c6;
 }
 
 .pondSheen {
@@ -171,6 +225,15 @@
   color: rgba(233, 226, 202, 0.92);
 }
 
+.caption span {
+  display: block;
+  margin-top: 10px;
+  color: rgba(233, 226, 202, 0.8);
+  font-family: "Avenir Next", sans-serif;
+  font-size: 0.69rem;
+  line-height: 1.6;
+}
+
 .weather {
   position: absolute;
   z-index: 7;
@@ -278,11 +341,6 @@
 }
 
 @media (max-width: 720px) {
-  .painting {
-    object-position: 57% center;
-    transform: scale(1.018);
-  }
-
   .pondSheen {
     top: 55%;
     opacity: 0.24;

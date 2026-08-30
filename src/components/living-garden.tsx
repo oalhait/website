@@ -1,10 +1,10 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import styles from "./living-garden.module.css";
 import { frameDelta, isPondPoint, randomPondPoint } from "./scene-geometry";
+import PaintedGarden from "./painted-garden";
 
 type RainDrop = {
   x: number;
@@ -174,15 +174,7 @@ export default function LivingGarden() {
   return (
     <main className={`${styles.scene} ${paused ? styles.paused : ""}`}>
       <h1 className={styles.srOnly}>Omar Alhait — a living bonsai garden</h1>
-      <Image
-        className={styles.painting}
-        src="/images/bonsai-garden-rain.png"
-        alt="A mature juniper bonsai on a moss-covered island in a rain-filled pond beside a working garden shed"
-        fill
-        priority
-        quality={92}
-        sizes="100vw"
-      />
+      <PaintedGarden paused={paused} />
       <div className={styles.pondSheen} aria-hidden="true" />
       <div className={styles.mist} aria-hidden="true" />
       <canvas ref={canvasRef} className={styles.rainCanvas} aria-hidden="true" />
@@ -208,12 +200,15 @@ export default function LivingGarden() {
         <nav aria-label="Primary navigation"><Link href="/about">About</Link></nav>
       </header>
 
-      <div className={styles.caption}><p>A juniper, still under care.</p></div>
+      <div className={styles.caption}>
+        <p>A juniper, still under care.</p>
+        <span id="bird-invitation">Approach the bird on the workshop roof.</span>
+      </div>
 
       <div className={styles.weather} aria-label="Scene weather">
         <span><b aria-hidden="true" /> Rain · steady</span>
         <button type="button" aria-pressed={paused} onClick={() => setPaused((current) => !current)}>
-          {paused ? "Resume weather" : "Pause weather"}
+          {paused ? "Resume scene" : "Pause scene"}
         </button>
       </div>
     </main>
