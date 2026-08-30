@@ -1,0 +1,37 @@
+:root { color-scheme: dark; --paper: #e7ddbf; --soot: #171a17; }
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: var(--soot); color: var(--paper); }
+body { font-family: 'Avenir Next', 'Hiragino Kaku Gothic ProN', sans-serif; }
+#garden { position: relative; width: 100%; height: 100svh; isolation: isolate; overflow: hidden; }
+#world { position: absolute; left: 0; top: 0; width: 1672px; height: 941px; transform-origin: top left; filter: saturate(.91) contrast(1.035) brightness(.94); }
+#world > img { position: absolute; inset: 0; width: 1672px; height: 941px; }
+#clean-perch { mask-image: radial-gradient(ellipse 32px 25px at 1174px 197px, black 62%, transparent 100%); opacity: 0; }
+#bird { position: absolute; left: 0; top: 0; width: 512px; height: 512px; background-image: url('./assets/bird-poses.png'); background-size: 1536px 1024px; mix-blend-mode: multiply; transform-origin: 0 0; visibility: hidden; will-change: transform; }
+.mist, .wash, .vignette, #rain { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.mist { background: radial-gradient(ellipse at 34% 55%, #bfc2b018, transparent 42%); mix-blend-mode: screen; }
+#rain { mix-blend-mode: screen; opacity: .8; }
+.wash { background: linear-gradient(112deg, #1c252324, transparent 28%, #c3bfa408 62%, #131c1b33), linear-gradient(to bottom, #13191726, transparent 34%, #101a1926); mix-blend-mode: multiply; }
+.vignette { background: linear-gradient(to bottom, #0b100e75, transparent 18%, transparent 67%, #0a100f88), radial-gradient(ellipse at center, transparent 52%, #0a0e1361 110%); }
+header { position: absolute; inset: 0 0 auto; display: flex; justify-content: space-between; padding: clamp(22px,3vw,44px) clamp(22px,4vw,68px); font-size: 12px; font-weight: 500; letter-spacing: .06em; text-shadow: 0 1px 16px #000; }
+header a { color: var(--paper); text-decoration: none; }
+header span { font-size: 11px; }
+footer { position: absolute; inset: auto 0 0; display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; padding: 32px clamp(22px,4vw,68px) clamp(26px,4vw,58px); background: linear-gradient(transparent, #0b151d38); pointer-events: none; }
+.caption p { margin: 0 0 10px; font-family: 'Yu Mincho','Hiragino Mincho ProN','Iowan Old Style',Georgia,serif; font-size: clamp(20px,1.65vw,28px); font-weight: 400; text-shadow: 0 2px 18px #000; }
+.caption span { font-size: 11px; line-height: 1.6; color: #efe6ca; text-shadow: 0 1px 4px #000, 0 2px 12px #000; }
+.controls { display: flex; gap: 24px; pointer-events: auto; }
+button { font: inherit; color: #f0e8d0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.controls button { min-height: 44px; padding: 8px 0; border: 0; border-bottom: 1px solid #dad5bd55; background: transparent; font-size: 11px; text-shadow: 0 1px 5px #000; white-space: nowrap; }
+.controls button:hover { border-bottom-color: #f0e8d0; }
+.controls button:disabled { opacity: .65; cursor: default; }
+button:focus-visible, a:focus-visible { outline: 1px solid #fff3ca; outline-offset: 6px; }
+#perch { position: absolute; width: 52px; height: 52px; margin: -26px 0 0 -26px; background: transparent; border: 0; border-radius: 50%; padding: 0; touch-action: manipulation; }
+#perch:disabled { cursor: default; }
+#perch:focus-visible { outline: 1px solid #1c2824; box-shadow: 0 0 0 2px #efe4c6; outline-offset: 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
+.fallback { position: absolute; bottom: 130px; left: 24px; max-width: 320px; padding: 16px; background: #17231e; line-height: 1.6; }
+@media (max-width: 700px) {
+  footer { align-items: flex-start; flex-direction: column; gap: 14px; padding-bottom: max(24px,env(safe-area-inset-bottom)); }
+  .caption span { display: block; max-width: 270px; }
+  .controls { gap: 28px; }
+  header { padding-top: max(24px,env(safe-area-inset-top)); }
+}

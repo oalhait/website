@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>A visitor in the rain — painted bird study</title>
+  <link rel="stylesheet" href="./scene.css">
+</head>
+<body>
+  <main id="garden" aria-labelledby="title" data-phase="loading">
+    <h1 id="title" class="sr-only">A visitor in the rain — an interactive painted garden</h1>
+    <div id="world" aria-hidden="true">
+      <img id="painting" src="./assets/garden.png" alt="" width="1672" height="941" fetchpriority="high">
+      <img id="clean-perch" src="./assets/empty-perch.png" alt="" width="1672" height="941">
+      <div id="bird"></div>
+    </div>
+    <div class="mist" aria-hidden="true"></div>
+    <canvas id="rain" aria-hidden="true"></canvas>
+    <div class="wash" aria-hidden="true"></div>
+    <div class="vignette" aria-hidden="true"></div>
+    <header>
+      <a href="http://localhost:3000/">omar.fyi</a>
+      <span>Bird study</span>
+    </header>
+    <button id="perch" aria-label="Approach the bird on the workshop roof" aria-describedby="invitation" disabled></button>
+    <footer>
+      <div class="caption">
+        <p>A visitor in the rain.</p>
+        <span id="invitation">Move close to the bird on the workshop roof.</span>
+      </div>
+      <div class="controls">
+        <button id="visit" disabled>Approach the bird</button>
+        <button id="pause" aria-pressed="false">Pause scene</button>
+      </div>
+    </footer>
+    <p id="status" class="sr-only" role="status">Preparing the perch.</p>
+    <noscript><p class="fallback">This painted bird needs JavaScript to take flight. The original garden remains available at omar.fyi.</p></noscript>
+  </main>
+  <script type="module" src="./scene.mjs"></script>
+</body>
+</html>
