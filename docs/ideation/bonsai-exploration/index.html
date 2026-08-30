@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Bonsai exploration — design review</title>
+  <style>
+    :root{
+      --night:#111917;
+      --shelf:#18231f;
+      --raised:#202d28;
+      --paper:#d9ddcf;
+      --muted:#9eaa9f;
+      --faint:#6d7b72;
+      --copper:#c98250;
+      --water:#789a91;
+      --line:rgba(217,221,207,.15);
+      --display:"Iowan Old Style","Palatino Linotype",Palatino,serif;
+      --body:"Avenir Next",Avenir,"Helvetica Neue",sans-serif;
+      --utility:ui-monospace,SFMono-Regular,Menlo,monospace;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth;background:var(--night)}
+    body{margin:0;background:var(--night);color:var(--paper);font:16px/1.65 var(--body)}
+    a{color:inherit;text-decoration-color:var(--faint);text-underline-offset:.24em}
+    a:hover{text-decoration-color:var(--copper)}
+    button,a{outline-offset:4px}
+    :focus-visible{outline:2px solid var(--copper)}
+    img{display:block;max-width:100%}
+    .shell{width:min(1500px,calc(100% - 40px));margin:auto}
+    .mast{min-height:88vh;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(320px,.9fr);align-items:end;gap:8vw;padding:10vh 0 8vh;border-bottom:1px solid var(--line)}
+    .kicker,.section-index,.family-index,.metric,.tag{font:600 11px/1.3 var(--utility);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+    h1,h2,h3{font-family:var(--display);font-weight:400}
+    h1{font-size:clamp(56px,9vw,142px);line-height:.82;letter-spacing:-.055em;margin:.2em 0 .3em;max-width:9ch}
+    .mast .lede{font-size:clamp(18px,2vw,28px);line-height:1.35;max-width:34ch;color:#bec8bd}
+    .brief{border-left:1px solid var(--copper);padding-left:30px;margin-bottom:10px}
+    .brief p{margin:0 0 1.2em;max-width:48ch;color:#b3beb4}
+    .jump{display:flex;flex-wrap:wrap;gap:8px;margin-top:28px}
+    .jump a{font:600 12px/1 var(--utility);text-decoration:none;border:1px solid var(--line);padding:10px 12px;color:#cbd3c9}
+    .jump a:hover{background:var(--raised);border-color:var(--water)}
+    section{padding:88px 0;border-bottom:1px solid var(--line)}
+    .section-head{display:grid;grid-template-columns:110px minmax(0,1fr);gap:28px;margin-bottom:42px}
+    .section-head h2{font-size:clamp(38px,5vw,76px);line-height:.98;letter-spacing:-.035em;margin:0;max-width:14ch}
+    .section-intro{max-width:66ch;color:#aeb9af;margin:14px 0 0}
+    .notice{background:var(--shelf);border-left:3px solid var(--water);padding:18px 22px;margin:0 0 54px;max-width:84ch;color:#bec7be}
+    .contact-list{display:grid;gap:72px}
+    .contact{display:grid;grid-template-columns:240px minmax(0,1fr);gap:30px;align-items:start}
+    .family-index{color:var(--copper);margin-bottom:10px}
+    .contact h3{font-size:30px;line-height:1.04;margin:0 0 12px}
+    .contact-copy{color:#9faaa1;margin:0 0 18px}
+    .construction{font:12px/1.55 var(--utility);color:#86948b;border-top:1px solid var(--line);padding-top:14px}
+    .image-button{all:unset;display:block;cursor:zoom-in;width:100%;position:relative;background:#0b100f;box-shadow:0 18px 50px rgba(0,0,0,.22)}
+    .image-button img{width:100%;height:auto}
+    .image-button::after{content:"Open full size";position:absolute;right:14px;bottom:14px;background:rgba(10,16,14,.78);padding:7px 9px;font:10px/1 var(--utility);letter-spacing:.08em;text-transform:uppercase;opacity:0;transition:opacity .2s}
+    .image-button:hover::after,.image-button:focus-visible::after{opacity:1}
+    .triptych-labels{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;margin-top:12px;background:var(--line)}
+    .triptych-labels a{display:block;background:var(--night);padding:12px 14px;text-decoration:none;font:12px/1.35 var(--utility);color:#b7c0b8}
+    .triptych-labels a span{color:var(--copper);margin-right:8px}
+    .finalist-grid{display:grid;gap:100px}
+    .finalist{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,.45fr);gap:34px;align-items:end}
+    .finalist:nth-child(even){grid-template-columns:minmax(280px,.45fr) minmax(0,1.55fr)}
+    .finalist:nth-child(even) .final-art{order:2}
+    .final-copy{padding-bottom:4px}
+    .final-copy .tag{color:var(--copper)}
+    .final-copy h3{font-size:clamp(32px,4vw,56px);line-height:1;margin:10px 0 18px}
+    .final-copy p{color:#aeb8af}
+    .question{border-top:1px solid var(--line);padding-top:16px;color:#d4dbd1!important;font-family:var(--display);font-size:20px;line-height:1.4}
+    .score-table{width:100%;border-collapse:collapse;margin-top:30px;font-size:13px}
+    .score-table th,.score-table td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+    .score-table th{font:600 10px/1.3 var(--utility);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+    .score-table td:first-child{font-family:var(--utility);color:var(--copper);white-space:nowrap}
+    .story-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line)}
+    .story{background:var(--night);padding:28px;min-height:290px}
+    .story h3{font-size:26px;line-height:1.1;margin:14px 0}
+    .story p{color:#9faaa1;font-size:14px}
+    .story strong{color:#cbd3ca;font-weight:500}
+    .recommend{margin-top:34px;padding:26px 30px;background:var(--shelf);max-width:960px}
+    .recommend b{color:var(--copper);font-family:var(--utility);font-size:12px;text-transform:uppercase;letter-spacing:.1em}
+    .principles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 50px;max-width:1100px}
+    .principle{border-top:1px solid var(--line);padding:18px 0}
+    .principle h3{font:600 13px/1.3 var(--utility);letter-spacing:.05em;margin:0 0 8px;color:#d2d9d0}
+    .principle p{margin:0;color:#98a49b}
+    .files{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);max-width:1100px}
+    .files a{display:block;background:var(--night);padding:20px 22px;text-decoration:none}
+    .files a:hover{background:var(--shelf)}
+    .files b{display:block;font:600 13px/1.3 var(--utility);color:#d0d8cf;margin-bottom:5px}
+    .files span{font-size:13px;color:#89978e}
+    .next{margin-top:34px;padding:28px 30px;border:1px solid var(--copper);max-width:1100px}
+    .next h3{font-size:28px;margin:0 0 8px}.next p{margin:0;color:#aeb9af;max-width:70ch}
+    footer{padding:48px 0 70px;color:#78867d;font:12px/1.6 var(--utility)}
+    dialog{border:0;padding:0;background:rgba(6,10,9,.96);color:var(--paper);width:100vw;max-width:none;height:100vh;max-height:none;margin:0}
+    dialog::backdrop{background:#060a09}
+    .viewer{width:100%;height:100%;display:grid;grid-template-rows:auto 1fr}
+    .viewer-bar{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line);font:12px/1 var(--utility)}
+    .viewer-close{appearance:none;border:1px solid var(--line);background:transparent;color:var(--paper);font:inherit;padding:8px 11px;cursor:pointer}
+    .viewer-stage{display:grid;place-items:center;overflow:auto;padding:18px}
+    .viewer-stage img{max-width:none;width:auto;height:auto;max-height:calc(100vh - 84px);box-shadow:0 20px 80px #000}
+    @media(max-width:960px){
+      .mast{grid-template-columns:1fr;align-items:start;min-height:auto;padding-top:80px}.brief{max-width:620px}.contact{grid-template-columns:1fr}.section-head{grid-template-columns:1fr}.finalist,.finalist:nth-child(even){grid-template-columns:1fr}.finalist:nth-child(even) .final-art{order:0}.story-grid{grid-template-columns:repeat(2,1fr)}
+    }
+    @media(max-width:620px){
+      .shell{width:min(100% - 24px,1500px)}h1{font-size:58px}.mast{padding-top:54px}.brief{padding-left:18px}section{padding:60px 0}.story-grid,.principles,.files{grid-template-columns:1fr}.story{min-height:auto}.triptych-labels{grid-template-columns:1fr}.contact-list{gap:56px}.finalist-grid{gap:70px}
+    }
+    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.image-button::after{transition:none}}
+  </style>
+</head>
+<body>
+  <header class="shell mast">
+    <div>
+      <div class="kicker">Design review · 18 directions · 4 stress tests</div>
+      <h1>The tree, before the site.</h1>
+      <p class="lede">A deliberately broad search for the visual and narrative language of Omar's bonsai biography.</p>
+    </div>
+    <div class="brief">
+      <p>This is not a proposal to implement. The images are instruments for identifying rules worth carrying forward—and failures worth refusing.</p>
+      <p>Begin with instinct. Open the images before reading the analysis. The dossier never chooses a winner on your behalf.</p>
+      <nav class="jump" aria-label="Review sections">
+        <a href="#directions">18 directions</a>
+        <a href="#developed">4 developed</a>
+        <a href="#story">Story forms</a>
+        <a href="#rules">Guardrails</a>
+        <a href="#documents">Documents</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section id="directions">
+      <div class="shell">
+        <div class="section-head"><div class="section-index">I · Diverge</div><div><h2>Eighteen constructions, not eighteen palettes.</h2><p class="section-intro">Six sheets test different image-making systems. Each contains three directions, read left to right. The repeated subject is intentional; the repeated model tendencies are evidence to critique.</p></div></div>
+        <p class="notice">The image model repeatedly makes the tree older, larger, and more resolved than the opening of the real story should be. Judge medium and composition here; do not accept its default bonsai biography.</p>
+        <div class="contact-list">
+          <article class="contact">
+            <div><div class="family-index">Family 1 · Print</div><h3>Naturalistic woodblock</h3><p class="contact-copy">Hiroshige supplies the structural base: occlusion, weather vectors, value bands, carved silhouettes, and negative space.</p><p class="construction">Construction: key-line + separated color blocks + bokashi + weather field + paper.</p></div>
+            <div><button class="image-button" data-title="Naturalistic woodblock directions"><img src="assets/directions/01-woodblock-triptych.png" alt="Three naturalistic woodblock approaches to the rainy bonsai garden"></button><div class="triptych-labels"><a href="visual-directions.md#1-hiroshige-rain-gate"><span>01</span>Hiroshige rain gate</a><a href="visual-directions.md#2-hasui-after-rain-nocturne"><span>02</span>After-rain nocturne</a><a href="visual-directions.md#3-garden-current"><span>03</span>Garden current</a></div></div>
+          </article>
+          <article class="contact">
+            <div><div class="family-index">Family 2 · Paint</div><h3>Watercolor and gouache</h3><p class="contact-copy">Observed light, humidity, material wear, and signs of care bring warmth without dictating a studio-specific drawing style.</p><p class="construction">Construction: pencil observation + transparent atmosphere + selective opaque focal paint.</p></div>
+            <div><button class="image-button" data-title="Watercolor and gouache directions"><img src="assets/directions/02-watercolor-gouache-triptych.png" alt="Three watercolor and gouache approaches to the bonsai garden"></button><div class="triptych-labels"><a href="visual-directions.md#4-observed-rainy-garden"><span>04</span>Observed rainy garden</a><a href="visual-directions.md#5-lived-in-gouache-clearing"><span>05</span>Lived-in clearing</a><a href="visual-directions.md#6-blue-hour-memory-reflection"><span>06</span>Memory reflection</a></div></div>
+          </article>
+          <article class="contact">
+            <div><div class="family-index">Family 3 · Observe</div><h3>Botanical landscape</h3><p class="contact-copy">Species coherence and habitat explain how this exact tree carries wire, damage, recovery, and care across years.</p><p class="construction">Construction: diagnostic morphology + habitat gradient + selective paper-margin memory.</p></div>
+            <div><button class="image-button" data-title="Botanical landscape directions"><img src="assets/directions/03-botanical-landscape-triptych.png" alt="Three botanically observed approaches to the bonsai garden"></button><div class="triptych-labels"><a href="visual-directions.md#7-living-botanical-plate"><span>07</span>Living botanical plate</a><a href="visual-directions.md#8-cultivated-ecosystem-portrait"><span>08</span>Cultivated ecosystem</a><a href="visual-directions.md#9-nocturnal-ecological-event"><span>09</span>Nocturnal event</a></div></div>
+          </article>
+          <article class="contact">
+            <div><div class="family-index">Family 4 · Dilute</div><h3>Ink and transparent wash</h3><p class="contact-copy">Blankness, brush density, and causal wash order offer the quietest and most austere alternative.</p><p class="construction">Construction: paper + pale wash + dark intervention + rare color + selective contour.</p></div>
+            <div><button class="image-button" data-title="Ink and transparent wash directions"><img src="assets/directions/04-ink-wash-triptych.png" alt="Three ink and transparent wash approaches to the bonsai garden"></button><div class="triptych-labels"><a href="visual-directions.md#10-fog-grove"><span>10</span>Fog grove</a><a href="visual-directions.md#11-haboku-storm"><span>11</span>Haboku storm</a><a href="visual-directions.md#12-blue-green-nanga-restraint"><span>12</span>Blue-green restraint</a></div></div>
+          </article>
+          <article class="contact">
+            <div><div class="family-index">Family 5 · Layer</div><h3>Painted multiplane stage</h3><p class="contact-copy">A finished painting decomposes into a few physical planes. Depth is a later behavior, not the source of the image.</p><p class="construction">Construction: cut painted planes + translucent weather + shallow separation.</p></div>
+            <div><button class="image-button" data-title="Painted multiplane directions"><img src="assets/directions/05-painted-diorama-triptych.png" alt="Three painted multiplane and diorama approaches to the bonsai garden"></button><div class="triptych-labels"><a href="visual-directions.md#13-restrained-shadow-theatre"><span>13</span>Shadow theatre</a><a href="visual-directions.md#14-painted-garden-proscenium"><span>14</span>Garden proscenium</a><a href="visual-directions.md#15-seasonal-layer-exchange"><span>15</span>Seasonal layers</a></div></div>
+          </article>
+          <article class="contact">
+            <div><div class="family-index">Family 6 · Weather</div><h3>Cinematic environment</h3><p class="contact-copy">Believable materials sit beneath a simplified weather and light system. This family has the highest risk of generic concept-art convergence.</p><p class="construction">Construction: observed perspective + localized detail + graphic weather + shaped light.</p></div>
+            <div><button class="image-button" data-title="Cinematic environment directions"><img src="assets/directions/06-cinematic-weather-triptych.png" alt="Three cinematic weather approaches to the bonsai garden"></button><div class="triptych-labels"><a href="visual-directions.md#16-graphic-rain-cinema"><span>16</span>Graphic rain</a><a href="visual-directions.md#17-clearing-event"><span>17</span>Clearing event</a><a href="visual-directions.md#18-environmental-matte-vignette"><span>18</span>Matte vignette</a></div></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="developed">
+      <div class="shell">
+        <div class="section-head"><div class="section-index">II · Stress test</div><div><h2>Four questions at higher fidelity.</h2><p class="section-intro">These are not four winners. Each was developed to expose a different tradeoff that the contact sheets could not settle.</p></div></div>
+        <div class="finalist-grid">
+          <article class="finalist"><div class="final-art"><button class="image-button" data-title="A — Observed woodblock rain"><img src="assets/developed/01-observed-woodblock-rain.png" alt="Naturalistic woodblock study of a juniper bonsai in a rainy pond garden"></button></div><div class="final-copy"><div class="tag">A · Structure</div><h3>Observed woodblock rain</h3><p>Hiroshige remains visible in the frame, value bands, rain, and paper. The juniper and workshop receive more observation without abandoning print logic.</p><p class="question">Does this retain enough watercolor life, or does the print system feel too historical and controlled?</p></div></article>
+          <article class="finalist"><div class="final-art"><button class="image-button" data-title="B — Lived-in gouache clearing"><img src="assets/developed/02-lived-in-gouache-clearing.png" alt="Watercolor and gouache study of a warm workshop and bonsai after rain"></button></div><div class="final-copy"><div class="tag">B · Warmth</div><h3>Lived-in gouache clearing</h3><p>Material, light, and evidence of care take priority. This establishes the upper realism boundary and the danger of becoming generically cinematic.</p><p class="question">Which qualities feel inhabited—and which cross into photorealistic concept art?</p></div></article>
+          <article class="finalist"><div class="final-art"><button class="image-button" data-title="C — Living botanical plate"><img src="assets/developed/03-living-botanical-plate.png" alt="Botanical field-plate study with a mature bonsai and faint memory fragments"></button></div><div class="final-copy"><div class="tag">C · Biography</div><h3>Living botanical plate</h3><p>The present tree stays in its habitat while earlier states live as paper-margin observations. Memory becomes material without a timeline interface.</p><p class="question">Does the plate structure feel personal and alive, or too explanatory?</p></div></article>
+          <article class="finalist"><div class="final-art"><button class="image-button" data-title="D — Painted multiplane garden"><img src="assets/developed/04-painted-multiplane-garden.png" alt="Physical painted multiplane study of a bonsai garden as rain clears"></button></div><div class="final-copy"><div class="tag">D · Depth</div><h3>Painted multiplane garden</h3><p>The scene advertises a future shallow-depth construction while keeping every visible surface painted and materially flat.</p><p class="question">Does visible layering add meaning, or does it reintroduce the same artificiality as 3D?</p></div></article>
+        </div>
+        <table class="score-table">
+          <thead><tr><th>Direction</th><th>What it tests</th><th>Primary risk</th></tr></thead>
+          <tbody><tr><td>A · Woodblock</td><td>Hiroshige structure + observation</td><td>Historical pastiche</td></tr><tr><td>B · Gouache</td><td>Warmth + material life</td><td>Photoreal genericism</td></tr><tr><td>C · Botanical</td><td>Species + memory</td><td>Explanatory diagram</td></tr><tr><td>D · Multiplane</td><td>Paint + shallow depth</td><td>2.5D wallpaper</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="story">
+      <div class="shell">
+        <div class="section-head"><div class="section-index">III · Story</div><div><h2>Six ways years could move.</h2><p class="section-intro">Each architecture preserves the same biography but changes what the visitor believes scrolling means.</p></div></div>
+        <div class="story-grid">
+          <article class="story"><div class="family-index">A</div><h3>Continuous threshold</h3><p>The tree stays stable while the world moves from workshop, through a threshold, to pond. <strong>Clearest chronology; least game-like.</strong></p></article>
+          <article class="story"><div class="family-index">B</div><h3>Growth rings</h3><p>Biography expands in conceptual rings around one present tree. <strong>Strong continuity; less literal time.</strong></p></article>
+          <article class="story"><div class="family-index">C</div><h3>Weather ledger</h3><p>Six authored weather states punctuate eras. <strong>Strong Hiroshige fit; risk of literal emotion.</strong></p></article>
+          <article class="story"><div class="family-index">D</div><h3>Workbench archive</h3><p>Tools, photos, wire, soil, and notes open bounded memories before the bench becomes pond. <strong>Most artifact-rich.</strong></p></article>
+          <article class="story"><div class="family-index">E</div><h3>Two reflections</h3><p>The tree shows visible chronology while pond reflection carries remembered experience. <strong>Poetic; higher accessibility risk.</strong></p></article>
+          <article class="story"><div class="family-index">F</div><h3>One day, many years</h3><p>Dawn through night carries the whole biography. <strong>Ambient continuity; possible false inevitability.</strong></p></article>
+        </div>
+        <div class="recommend"><b>One combination hypothesis</b><p>Continuous threshold as the spine, workbench archive for memory entry, and weather ledger only at chapter boundaries. Scroll changes time; taps reveal depth. Other synthesis hypotheses remain open in the README.</p></div>
+      </div>
+    </section>
+
+    <section id="rules">
+      <div class="shell">
+        <div class="section-head"><div class="section-index">IV · Protect</div><div><h2>Rules that prevent the idea from becoming features.</h2></div></div>
+        <div class="principles">
+          <div class="principle"><h3>Scroll changes time</h3><p>Never use scroll as free locomotion or a camera toy.</p></div>
+          <div class="principle"><h3>Taps reveal depth</h3><p>A local action may open one memory and return to the same place.</p></div>
+          <div class="principle"><h3>Damage persists</h3><p>The missing branch, jin, shari, and canopy void remain in every mature state.</p></div>
+          <div class="principle"><h3>Care does not complete</h3><p>No health meter, daily streak, score, feeding loop, or final perfected tree.</p></div>
+          <div class="principle"><h3>Weather is authored</h3><p>Finite complete states change value, edge, reflection, posture, sound, and life.</p></div>
+          <div class="principle"><h3>Motion has rests</h3><p>Zero to two noticeable ambient events per minute; one transition event at a chapter.</p></div>
+          <div class="principle"><h3>Prose remains a document</h3><p>The whole biography works as semantic HTML with images and motion disabled.</p></div>
+          <div class="principle"><h3>Depth must preserve the image</h3><p>No WebGL or parallax until a finished still proves what must survive translation.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="documents">
+      <div class="shell">
+        <div class="section-head"><div class="section-index">V · Read</div><div><h2>The complete dossier.</h2><p class="section-intro">The hub stays brief. These documents preserve the evidence, caveats, factual corrections, and next-step boundaries.</p></div></div>
+        <div class="files">
+          <a href="README.md"><b>README</b><span>Purpose, constraints, failures, inventory, and competing hypotheses.</span></a>
+          <a href="reference-atlas.md"><b>Reference atlas</b><span>Works, construction rules, motion paths, and imitation hazards.</span></a>
+          <a href="visual-directions.md"><b>Visual directions</b><span>All eighteen approaches, qualitative evaluation, developed studies, and cross-family findings.</span></a>
+          <a href="juniper-biography.md"><b>Juniper biography</b><span>Species guidance, practice-informed lifecycle, immersion correction, and ten visible states.</span></a>
+          <a href="story-architecture.md"><b>Story architecture</b><span>Six structures, chapter sequence, symbols, prose, and memory.</span></a>
+          <a href="interaction-principles.md"><b>Interaction principles</b><span>Precedents, ambient score, weather, accessibility, mobile, and non-features.</span></a>
+          <a href="implementation-ladder.md"><b>Implementation ladder</b><span>Stage gates that keep engineering from compensating for weak art.</span></a>
+          <a href="generation-prompts.md"><b>Generation notes</b><span>The prompt set, common constraints, and image-model biases visible in the artifacts.</span></a>
+          <a href="reaction-worksheet.md"><b>Reaction worksheet</b><span>A short way to respond direction by direction.</span></a>
+          <a href="glossary.md"><b>Glossary</b><span>Art, web, and bonsai terms used throughout the dossier.</span></a>
+        </div>
+        <div class="next"><h3>End with rules, not a winner.</h3><p>Complete the reaction worksheet by naming what feels alive, what feels false, and which observable rules should survive. Then choose one next experiment that tests those rules without committing the site to a final medium.</p></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="shell">A divergent design dossier assembled on 2026-08-30. Its visual outputs are exploratory evidence, not a selected direction.</footer>
+
+  <dialog id="viewer" aria-labelledby="viewer-title">
+    <div class="viewer"><div class="viewer-bar"><span id="viewer-title"></span><button class="viewer-close" type="button">Close</button></div><div class="viewer-stage"><img alt=""></div></div>
+  </dialog>
+  <script>
+    const viewer=document.querySelector('#viewer')
+    const viewerImage=viewer.querySelector('img')
+    const viewerTitle=viewer.querySelector('#viewer-title')
+    document.querySelectorAll('.image-button').forEach(button=>button.addEventListener('click',()=>{
+      const source=button.querySelector('img')
+      viewerImage.src=source.src
+      viewerImage.alt=source.alt
+      viewerTitle.textContent=button.dataset.title
+      viewer.showModal()
+    }))
+    viewer.querySelector('.viewer-close').addEventListener('click',()=>viewer.close())
+    viewer.addEventListener('click',event=>{if(event.target===viewer) viewer.close()})
+  </script>
+</body>
+</html>
