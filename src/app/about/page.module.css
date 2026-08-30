@@ -1,0 +1,150 @@
+.page {
+  min-height: 100svh;
+  display: grid;
+  grid-template-columns: minmax(340px, 43vw) 1fr;
+  grid-template-rows: auto 1fr auto;
+  color: #d8d2bb;
+  background:
+    linear-gradient(90deg, rgba(20, 29, 26, 0.98) 0 43%, rgba(20, 29, 26, 0.18) 68%, rgba(20, 29, 26, 0.32)),
+    url("/images/bonsai-garden-rain.png") 70% center / cover fixed;
+  font-family: "Avenir Next", "Hiragino Kaku Gothic ProN", sans-serif;
+}
+
+.page::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 43vw;
+  width: 1px;
+  pointer-events: none;
+  background: rgba(203, 192, 158, 0.3);
+  box-shadow: 18px 0 60px rgba(5, 11, 9, 0.38);
+}
+
+.page > * {
+  position: relative;
+}
+
+.page header a {
+  color: inherit;
+  font-size: 0.7rem;
+  font-weight: 650;
+  letter-spacing: 0.1em;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.page header {
+  grid-column: 1;
+  padding: clamp(24px, 4vw, 64px) clamp(24px, 5vw, 76px) 0;
+}
+
+.page article {
+  grid-column: 1;
+  width: 100%;
+  align-self: center;
+  padding: 10vh clamp(24px, 5vw, 76px);
+}
+
+.eyebrow {
+  margin: 0 0 1.2rem;
+  font-size: 0.67rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.page h1 {
+  margin: 0;
+  font-family: "Yu Mincho", "Hiragino Mincho ProN", "Iowan Old Style", Georgia, serif;
+  max-width: 6ch;
+  font-size: clamp(3.2rem, 6vw, 6.5rem);
+  font-weight: 400;
+  letter-spacing: -0.055em;
+  line-height: 0.88;
+}
+
+.intro {
+  max-width: 28rem;
+  margin: 2.2rem 0 4rem;
+  font-family: "Yu Mincho", "Hiragino Mincho ProN", "Iowan Old Style", Georgia, serif;
+  font-size: clamp(1.05rem, 1.65vw, 1.42rem);
+  line-height: 1.5;
+}
+
+.page nav {
+  display: grid;
+  border-top: 1px solid rgba(37, 42, 37, 0.28);
+}
+
+.page nav a {
+  display: flex;
+  justify-content: space-between;
+  padding: 1rem 0;
+  border-bottom: 1px solid rgba(37, 42, 37, 0.28);
+  color: inherit;
+  font-size: 0.8rem;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.page nav a span {
+  transition: transform 160ms ease;
+}
+
+.page nav a:hover span {
+  transform: translate(3px, -3px);
+}
+
+.page a:focus-visible {
+  outline: 2px solid #c8b894;
+  outline-offset: 6px;
+}
+
+.note {
+  grid-column: 2;
+  margin: 0;
+  padding: 0 clamp(24px, 4vw, 64px) clamp(24px, 4vw, 64px);
+  justify-self: end;
+  align-self: end;
+  color: rgba(230, 222, 195, 0.86);
+  text-shadow: 0 2px 20px rgba(0, 0, 0, 0.8);
+  font: 0.66rem/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0.04em;
+}
+
+@media (max-width: 620px) {
+  .page {
+    grid-template-columns: 1fr;
+    background:
+      linear-gradient(rgba(20, 29, 26, 0.84), rgba(20, 29, 26, 0.94)),
+      url("/images/bonsai-garden-rain.png") 57% center / cover fixed;
+  }
+
+  .page::before {
+    display: none;
+  }
+
+  .page header,
+  .page article,
+  .note {
+    grid-column: 1;
+  }
+
+  .page article {
+    margin: 7vh 0 4vh;
+  }
+
+  .note {
+    justify-self: start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page nav a span {
+    transition: none;
+  }
+}

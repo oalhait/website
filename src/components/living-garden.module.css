@@ -1,0 +1,324 @@
+.scene {
+  --soot: #171a17;
+  --rain-paper: #c8b894;
+  --pond-slate: #596c6e;
+  --juniper: #25352b;
+  --bark-rust: #6b3f2b;
+  --mist: #b7b6a0;
+  position: relative;
+  isolation: isolate;
+  min-height: 100svh;
+  overflow: hidden;
+  background: var(--soot);
+  color: var(--rain-paper);
+}
+
+.painting {
+  z-index: -7;
+  object-fit: cover;
+  object-position: center center;
+  transform: scale(1.008);
+  filter: saturate(0.91) contrast(1.035) brightness(0.94);
+}
+
+.pondSheen {
+  position: absolute;
+  z-index: -5;
+  inset: 51% -4% -12%;
+  clip-path: polygon(0 8%, 26% 2%, 52% 10%, 75% 4%, 100% 0, 100% 100%, 0 100%);
+  background:
+    linear-gradient(105deg, transparent 0 24%, rgba(192, 199, 180, 0.09) 38%, transparent 53%, rgba(211, 209, 185, 0.05) 66%, transparent 78%);
+  background-size: 190% 100%;
+  mix-blend-mode: screen;
+  opacity: 0.33;
+  transform: skewX(-0.5deg);
+  animation: waterDrift 18s linear infinite;
+  pointer-events: none;
+}
+
+.mist {
+  position: absolute;
+  z-index: -4;
+  inset: 30% -20% 28%;
+  background:
+    radial-gradient(ellipse at 34% 60%, rgba(191, 194, 176, 0.18), transparent 42%),
+    radial-gradient(ellipse at 76% 42%, rgba(172, 181, 170, 0.12), transparent 37%);
+  filter: blur(18px);
+  mix-blend-mode: screen;
+  opacity: 0.36;
+  animation: mistPass 32s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+.rainCanvas {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  mix-blend-mode: screen;
+  opacity: 0.82;
+  touch-action: manipulation;
+}
+
+.runoff {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  right: 0;
+  width: min(33vw, 650px);
+  height: 31vh;
+  pointer-events: none;
+}
+
+.runoff i {
+  position: absolute;
+  top: 2.5vh;
+  left: var(--runoff-x);
+  display: block;
+  width: 1px;
+  height: var(--runoff-height);
+  transform-origin: top;
+  background: linear-gradient(to bottom, rgba(236, 232, 207, 0.08), rgba(228, 232, 214, 0.72) 30%, rgba(218, 224, 210, 0.12));
+  box-shadow: 1px 0 rgba(38, 49, 46, 0.3);
+  animation: runoffPulse 3.1s var(--runoff-delay) ease-in-out infinite;
+}
+
+.runoff i::after {
+  content: "";
+  position: absolute;
+  left: -1px;
+  bottom: -7px;
+  width: 3px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(223, 229, 214, 0.52);
+  filter: blur(0.25px);
+  animation: runoffDrop 1.55s var(--runoff-delay) cubic-bezier(0.5, 0, 0.8, 0.6) infinite;
+}
+
+.weatherWash {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  background:
+    linear-gradient(112deg, rgba(28, 37, 35, 0.14), transparent 28%, rgba(195, 191, 164, 0.03) 62%, rgba(19, 28, 27, 0.2)),
+    linear-gradient(to bottom, rgba(19, 25, 23, 0.15), transparent 34%, rgba(16, 26, 25, 0.15));
+  mix-blend-mode: multiply;
+  animation: weatherBreath 46s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+.vignette {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  background:
+    linear-gradient(to bottom, rgba(11, 16, 14, 0.46), transparent 18%, transparent 67%, rgba(10, 16, 15, 0.48)),
+    radial-gradient(ellipse at center, transparent 52%, rgba(10, 14, 13, 0.38) 110%);
+  pointer-events: none;
+}
+
+.header {
+  position: absolute;
+  z-index: 6;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: clamp(22px, 3vw, 44px) clamp(22px, 4vw, 68px);
+  font-family: "Avenir Next", "Hiragino Kaku Gothic ProN", sans-serif;
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 16px rgba(0, 0, 0, 0.72);
+}
+
+.header a {
+  color: rgba(229, 222, 196, 0.86);
+  text-decoration: none;
+  transition: color 180ms ease;
+}
+
+.header a:hover {
+  color: #f2ecd6;
+}
+
+.home {
+  letter-spacing: 0.04em;
+  text-transform: lowercase;
+}
+
+.caption {
+  position: absolute;
+  z-index: 6;
+  left: clamp(22px, 4vw, 68px);
+  bottom: clamp(24px, 4vw, 58px);
+  max-width: 28rem;
+  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.84);
+  pointer-events: none;
+}
+
+.caption p {
+  margin: 0;
+  font-family: "Yu Mincho", "Hiragino Mincho ProN", "Iowan Old Style", Georgia, serif;
+  font-size: clamp(1.08rem, 1.65vw, 1.72rem);
+  font-weight: 400;
+  letter-spacing: 0.012em;
+  color: rgba(233, 226, 202, 0.92);
+}
+
+.weather {
+  position: absolute;
+  z-index: 7;
+  right: clamp(22px, 4vw, 68px);
+  bottom: clamp(22px, 3.8vw, 56px);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  color: rgba(225, 221, 201, 0.75);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.64rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.weather span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.weather span b {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #c5c7ae;
+  box-shadow: 0 0 9px rgba(210, 216, 193, 0.8);
+  animation: weatherSignal 2.8s ease-in-out infinite;
+}
+
+.weather button {
+  appearance: none;
+  border: 0;
+  border-left: 1px solid rgba(222, 217, 194, 0.3);
+  padding: 2px 0 2px 16px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+.weather button:hover {
+  color: #f1ead2;
+}
+
+.weather button:focus-visible,
+.header a:focus-visible {
+  outline: 1px solid rgba(240, 231, 201, 0.9);
+  outline-offset: 7px;
+}
+
+.paused .pondSheen,
+.paused .mist,
+.paused .runoff i,
+.paused .runoff i::after,
+.paused .weather span b,
+.paused .weatherWash {
+  animation-play-state: paused;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@keyframes waterDrift {
+  from { background-position: 0 0; }
+  to { background-position: -90% 0; }
+}
+
+@keyframes mistPass {
+  from { transform: translate3d(-2.5%, 0, 0) scale(1); opacity: 0.24; }
+  to { transform: translate3d(3.5%, -2%, 0) scale(1.08); opacity: 0.42; }
+}
+
+@keyframes runoffPulse {
+  0%, 100% { transform: scaleY(0.76); opacity: 0.34; }
+  45% { transform: scaleY(1.05); opacity: 0.74; }
+  70% { transform: scaleY(0.92); opacity: 0.54; }
+}
+
+@keyframes runoffDrop {
+  0% { transform: translateY(-7px) scale(0.7); opacity: 0; }
+  20% { opacity: 0.72; }
+  100% { transform: translateY(52px) scale(1); opacity: 0; }
+}
+
+@keyframes weatherSignal {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+
+@keyframes weatherBreath {
+  from { opacity: 0.82; filter: saturate(0.92); }
+  to { opacity: 1; filter: saturate(1.04); }
+}
+
+@media (max-width: 720px) {
+  .painting {
+    object-position: 57% center;
+    transform: scale(1.018);
+  }
+
+  .pondSheen {
+    top: 55%;
+    opacity: 0.24;
+  }
+
+  .runoff {
+    display: none;
+  }
+
+  .header {
+    padding-top: max(22px, env(safe-area-inset-top));
+  }
+
+  .caption {
+    bottom: calc(68px + env(safe-area-inset-bottom));
+  }
+
+  .weather {
+    left: 22px;
+    right: 22px;
+    bottom: calc(23px + env(safe-area-inset-bottom));
+    justify-content: space-between;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pondSheen,
+  .mist,
+  .runoff i,
+  .runoff i::after,
+  .weather span b,
+  .weatherWash {
+    animation: none;
+  }
+
+  .rainCanvas {
+    opacity: 0.44;
+  }
+}
