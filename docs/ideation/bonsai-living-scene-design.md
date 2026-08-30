@@ -83,3 +83,18 @@ The perched bird, reeds, and juniper foliage are not isolated source layers. Ani
 - Landing page and `/about` navigation verified in the running app
 - Weather pause verified across canvas, mist, runoff, water light, and weather wash
 - Production build, TypeScript, and five focused scene-geometry tests pass
+
+## Production performance checkpoint
+
+A local production trace was recorded on 2026-08-30 with no CPU or network throttling. These are lab diagnostics, not field-user measurements.
+
+- Largest Contentful Paint: 171 ms
+- Layout shift: 0.00
+- Lighthouse accessibility: 100
+- Lighthouse best practices: 100
+- Lighthouse SEO: 100
+- Lighthouse agentic browsing: 100
+- Render-blocking estimated savings: 0 ms
+- Optimized hero response: 683,186-byte WebP at the audited desktop size
+
+The trace identified the quiet caption as the LCP element rather than the full-bleed image, so the LCP number should not be interpreted as a complete measure of perceived scene readiness on a constrained connection. The image payload is meaningful but appropriate for the visual thesis, and the current audit does not justify lowering its quality. A deployed, throttled, cold-cache trace is the next valid performance checkpoint.
