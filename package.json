@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test --experimental-strip-types src/components/scene-geometry.test.mts src/components/bird-model.test.mjs"
+    "test": "node --test src/components/bird-model.test.mjs src/components/garden/*.test.mjs"
   },
   "dependencies": {
     "react": "^19.0.0",

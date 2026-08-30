@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BirdVisit, PERCH, sampleBird, sceneTransform, toScreen, toScene, VISIT_DURATION } from './bird-model.mjs';
+import { BirdVisit, PERCH, sampleBird, VISIT_DURATION } from './bird-model.mjs';
 
 test('the bird notices, leaves an empty perch, and returns to the exact same place', () => {
   assert.equal(sampleBird(0).phase, 'alert');
@@ -69,16 +69,4 @@ test('reduced motion provides an empty perch without a moving flight path', () =
   assert.deepEqual(bird.state.position, PERCH);
   for (let frame = 0; frame < 180; frame++) bird.tick(0.016);
   assert.equal(bird.state.phase, 'resting');
-});
-
-test('the art-directed crop keeps the perch on desktop, tablet, and mobile', () => {
-  for (const [width, height] of [[1280, 720], [768, 1024], [390, 844], [320, 568], [2560, 1080]]) {
-    const transform = sceneTransform(width, height);
-    const point = toScreen(PERCH, transform);
-    assert.ok(point.x > 24 && point.x < width - 24);
-    assert.ok(point.y > 60 && point.y < height - 60);
-    const roundTrip = toScene(point, transform);
-    assert.ok(Math.abs(roundTrip.x - PERCH.x) < 0.00001);
-    assert.ok(Math.abs(roundTrip.y - PERCH.y) < 0.00001);
-  }
 });

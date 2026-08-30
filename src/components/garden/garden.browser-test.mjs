@@ -14,8 +14,8 @@ export async function verifyPaintedGarden(tab) {
     const bounds = target.getBoundingClientRect();
     return {
       phase: world.dataset.birdPhase,
-      sprite: world.lastElementChild.getAttribute('style'),
-      plate: world.querySelector('img[aria-hidden]').style.opacity,
+      sprite: world.querySelector('[data-bird-sprite]').getAttribute('style'),
+      plate: world.querySelector('[data-empty-perch]').style.opacity,
       disabled: target.getAttribute('aria-disabled'),
       scrollTop: document.querySelector('main').scrollTop,
       pageWidth: document.documentElement.scrollWidth,
@@ -33,7 +33,7 @@ export async function verifyPaintedGarden(tab) {
   assert.ok(before.target.top >= 0 && before.target.bottom <= before.height);
 
   await tab.screenshot({ fullPage: false });
-  const after = await tab.playwright.evaluate(() => document.querySelector('[data-bird-phase]').lastElementChild.getAttribute('style'));
+  const after = await tab.playwright.evaluate(() => document.querySelector('[data-bird-sprite]').getAttribute('style'));
   assert.equal(after, before.sprite, 'pause must hold the bird at the exact same position and pose');
   await tab.playwright.getByRole('button', { name: 'Resume scene', exact: true }).click();
   return { viewport: `${before.width}x${before.height}`, keyboard: 'passed', pause: 'passed', framing: 'passed' };

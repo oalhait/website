@@ -1,9 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef } from "react";
-import { BirdVisit, PERCH, sceneTransform, toScreen } from "./bird-model.mjs";
-import styles from "./living-garden.module.css";
+import { useEffect, useRef, type RefObject } from "react";
+import { BirdVisit, PERCH } from "../bird-model.mjs";
+import styles from "../living-garden.module.css";
 
 const origins = [[253, 330], [232, 321], [196, 343], [238, 236], [229, 233], [210, 278]];
 const labels: Record<string, string> = {
@@ -15,9 +15,7 @@ const labels: Record<string, string> = {
   landing: "The bird is settling onto the roof.",
 };
 
-export default function PaintedGarden({ paused }: { paused: boolean }) {
-  const worldRef = useRef<HTMLDivElement>(null);
-  const paintingRef = useRef<HTMLImageElement>(null);
+export default function GardenBird({ paused, scale, paintingRef }: { paused: boolean; scale: number; paintingRef: RefObject<HTMLImageElement | null> }) {
   const plateRef = useRef<HTMLImageElement>(null);
   const spriteRef = useRef<HTMLDivElement>(null);
   const perchRef = useRef<HTMLButtonElement>(null);
@@ -25,7 +23,7 @@ export default function PaintedGarden({ paused }: { paused: boolean }) {
   const visitRef = useRef(new BirdVisit());
 
   useEffect(() => {
-    const world = worldRef.current;
+    const world = spriteRef.current?.parentElement;
     const painting = paintingRef.current;
     const plate = plateRef.current;
     const sprite = spriteRef.current;
@@ -53,14 +51,6 @@ export default function PaintedGarden({ paused }: { paused: boolean }) {
       perch.setAttribute("aria-disabled", String(!ready || paused || visit.active));
       world.dataset.birdPhase = ready ? bird.phase : "loading";
       if (ready && status.textContent !== labels[bird.phase]) status.textContent = labels[bird.phase];
-    };
-
-    const resize = () => {
-      const transform = sceneTransform(scene.clientWidth, scene.clientHeight);
-      world.style.transform = `translate(${transform.x}px, ${transform.y}px) scale(${transform.scale})`;
-      const anchor = toScreen(PERCH, transform);
-      perch.style.left = `${anchor.x}px`;
-      perch.style.top = `${anchor.y}px`;
     };
 
     const frame = (time: number) => {
@@ -108,9 +98,9 @@ export default function PaintedGarden({ paused }: { paused: boolean }) {
       visibility();
     };
 
-    const observer = new ResizeObserver(resize);
-    observer.observe(scene);
-    resize();
+    perch.style.left = `${PERCH.x}px`;
+    perch.style.top = `${PERCH.y}px`;
+    perch.style.transform = `translate(-50%, -50%) scale(${1 / scale})`;
     perch.addEventListener("pointerenter", enter);
     perch.addEventListener("pointerleave", leave);
     perch.addEventListener("click", approach);
@@ -138,7 +128,6 @@ export default function PaintedGarden({ paused }: { paused: boolean }) {
     return () => {
       disposed = true;
       cancelAnimationFrame(frameId);
-      observer.disconnect();
       perch.removeEventListener("pointerenter", enter);
       perch.removeEventListener("pointerleave", leave);
       perch.removeEventListener("click", approach);
@@ -146,17 +135,12 @@ export default function PaintedGarden({ paused }: { paused: boolean }) {
       document.removeEventListener("visibilitychange", visibility);
       motion.removeEventListener("change", preference);
     };
-  }, [paused]);
+  }, [paused, scale, paintingRef]);
 
   return <>
-    <div className={styles.world} ref={worldRef} data-bird-phase="loading">
-      <Image ref={paintingRef} className={styles.painting} src="/images/bonsai-garden-rain.png"
-        alt="A mature juniper bonsai on a moss-covered island in a rain-filled pond beside a working garden shed"
-        width={1672} height={941} priority unoptimized />
-      <Image ref={plateRef} className={styles.emptyPerch} src="/images/bird/empty-perch.png"
-        alt="" aria-hidden="true" width={1672} height={941} unoptimized loading="eager" />
-      <div ref={spriteRef} className={styles.bird} aria-hidden="true" />
-    </div>
+    <Image ref={plateRef} className={styles.emptyPerch} src="/images/bird/empty-perch.png"
+      alt="" aria-hidden="true" width={1672} height={941} unoptimized loading="eager" data-empty-perch />
+    <div ref={spriteRef} className={styles.bird} aria-hidden="true" data-bird-sprite />
     <button ref={perchRef} className={styles.perch} type="button" disabled
       aria-label="Approach the bird on the workshop roof" aria-describedby="bird-invitation" />
     <p ref={statusRef} className={styles.srOnly} role="status">Preparing the perch.</p>

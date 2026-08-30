@@ -39,7 +39,7 @@ Mobile is an art-directed crop centered on the juniper and workshop. The large f
 
 ## Signature
 
-The memorable element is a **living print surface**: rain falls through the whole composition, gathers into authored eave runoff, and creates individual rings only where it reaches pond water. A visitor may touch the pond to make one additional ripple. The picture remains still enough to read as a print rather than a game.
+The memorable element is a **living print surface**: falling rain creates individual rings where it reaches pond water, and a visitor may touch the pond to disturb it. Eave runoff is a separate decorative animation for now; connecting it to water impacts is a later step. The picture remains still enough to read as a print rather than a game.
 
 ## Generic-default critique
 
@@ -56,41 +56,53 @@ The earlier terminal and generic portfolio modes place interface before subject.
 
 ## Implemented construction
 
-- The selected 1672 × 941 painting is the only scene image and remains responsive through an art-directed `object-fit: cover` crop.
-- Canvas rain uses several drop lengths, speeds, weights, and opacities. Two slow overlapping oscillations vary intensity and wind angle so the loop does not read as a particle preset.
-- Rain impacts generate perspective-compressed ellipses only within a normalized pond region. The island and foreground workbench are explicit exclusions. A pointer press in open water adds one larger optional ring.
-- Eave runoff, mist, water light, and value wash remain CSS layers. The original print still works if every layer is absent.
-- One pause control freezes canvas rain and all continuing CSS ambience. Reduced-motion mode receives a composed static rain field and disables all CSS animation.
+- `GardenWorld` applies one responsive transform to the 1672 × 941 image-coordinate scene. `GardenBackdrop`, `GardenBird`, `PondSurface`, and `Rainfall` occupy that same coordinate space, including their interaction targets.
+- `WaterSystem` owns one `RainPond` simulation and animation clock. Each falling drop has a water landing point; crossing it creates a ripple at that exact point and recycles the drop. There is no unrelated timed ripple generator.
+- A clean-water plate replaces only the pond polygon, with the island cut out. It removes frozen painted rings while retaining watercolor grain. The same polygons govern valid touch/impact locations and rendering, including after the mobile crop.
+- `PondSurface` draws subtle horizontal reflection displacement and expanding, fading ink-colored rings. A touch disturbs a local reflection patch through the same ripple system. This is an authored painted-water effect, not a fluid solver.
+- Eave runoff, mist, and value wash remain CSS effects in `RoofRunoff` and `GardenAtmosphere`. They are separate components but not yet coupled to pond impacts. Static rain marks outside the pond remain in the original illustration.
+- One pause control freezes both simulations and continuing CSS ambience without reseeding rain or water. Reduced-motion preference stops ambient water/rain animation; tab hiding stops the water clock. The original print remains if the water asset cannot load.
 - `/about` uses the workshop threshold as its layout: practical information occupies the dark interior plane while the garden remains visible beyond it.
 
 ## Browser-led rejections
 
-- Repeating radial-gradient water rings were immediately legible as a digital pattern when paused. They were removed; only causal canvas impacts remain.
+- Repeating radial-gradient water rings were immediately legible as a digital pattern. The earlier randomly spawned canvas rings also lacked a causal landing event, and the source image still contained frozen rings. The living-pond pass replaces both: a clean plate plus drop-generated impacts.
 - Eight evenly spaced runoff streams read as cords rather than water. The system now uses four irregular streams and removes them entirely in the portrait crop, where the painted runoff is already sufficient.
 - A cream page with a large serif name made `/about` indistinguishable from a generic portfolio. The threshold composition replaced it.
 - The first animation loop allowed a small negative frame delta after navigation, which could create an invalid negative ellipse radius. Frame time is now clamped and covered by a regression test.
 
 ## Deliberate holds
 
-The reeds and juniper foliage are not isolated source layers. Their motion remains out of this build until proper painted separations exist. The bird now has a separately painted pose atlas and a local removal plate; that solution does not yet generalize to foliage or fish.
+The juniper, island, workshop, pine, and reeds are still part of the original background artwork. Splitting the runtime components does not make those painted objects independently movable: they need their own art separations and removal plates. The bird and water have those separations now. Tree growth, story scrolling, fish, actual-location weather, and care mechanics remain outside this pass.
 
 ### Painted-bird study — integrated
 
 Omar approved integrating the [2026-08-30 bird prototype](../prototypes/2026-08-30-painted-bird/README.md) into the landing page. The live garden now uses its painted pose atlas, tightly masked empty-perch plate, and shared image-coordinate transform, with hover/tap/keyboard activation and the scene's pause control. The important finding is that full-frame object removal subtly changed the surrounding art: only the local removal patch should be composited onto the original. The atlas also required a white-matte correction because a generated checkerboard was not actual alpha transparency. Its multiply compositing is specific to this dark bird over the existing light paper sky, not yet a reusable asset pipeline for the tree or fish.
 
-## Verified viewports and behavior
+## Living-pond verification
 
 - Desktop: 1280 × 720
-- Tablet portrait: 768 × 1024
+- Tablet portrait: 768 × 1024 covered by shared-coordinate tests
 - Mobile portrait: 390 × 844
 - No horizontal overflow in any checked viewport
 - Landing page and `/about` navigation verified in the running app
-- Weather pause verified across canvas, mist, runoff, water light, and weather wash
-- Production build, TypeScript, and five focused scene-geometry tests pass
+- Browser checks verify one disturbance per water touch, no disturbance on island touches, frozen water/rain state under pause, resume, and bird keyboard/takeoff behavior after the split
+- The browser also checks that the pond surface is visibly above the original painting; advancing simulation counters alone cannot prove the water is displayed
+- Reduced motion was covered by unit tests; OS-level browser verification was not rerun for this pass
+- 28 focused tests cover bird, shared coordinates, causal rain/pond physics, and water/rain rendering; TypeScript and targeted ESLint pass
+- Production build/performance have not been remeasured for this pass; the checkpoint below predates the separate water plate
+
+## Clean pond plate
+
+Source: `public/images/bonsai-garden-rain.png`. Selected edit: `public/images/pond/quiet-water.png` (1672 × 941), made with the built-in image-generation tool. The entire edit is retained for provenance, but only the pond region is rendered. The unmodified source remains the backdrop; shoreline masks protect the rest of the approved composition.
+
+Prompt:
+
+> Use case: precise-object-edit. This exact image is the EDIT TARGET, not loose inspiration. Create a clean WATER SURFACE PLATE for animating this exact painted bonsai garden. Preserve the exact 1672x941 composition, object positions, shorelines, central bonsai island, workshop, left pine, bird, foreground bench, reflections, sepia paper/ink texture, subdued moss/ochre/slate palette. Change ONLY THE POND WATER: remove EVERY frozen circular or elliptical concentric rain ripple, splash, bright drop and diagonal rain streak from the entire visible water surface, including foreground and behind and to the sides of the island. Replace those marks with uninterrupted quietly painted water, subtle irregular horizontal watercolor/woodblock grain and soft stretched reflections. Preserve the dark island reflection and shed reflection in their exact positions. It is still an overcast, wet garden: do not brighten, change palette, smooth away paper grain, make water glassy/photorealistic, or introduce anything new. No drawn circular rings or droplet marks anywhere on the water; real-time code will add all of them. Do not change land, tree, architecture, their silhouettes, perspective or crop. No text. Return full original scene at the same aspect ratio, with only pond cleaned; we will mask in ONLY its water region.
 
 ## Production performance checkpoint
 
-A local production trace was recorded on 2026-08-30 with no CPU or network throttling. These are lab diagnostics, not field-user measurements.
+A local production trace of the original one-image garden was recorded on 2026-08-30 with no CPU or network throttling. These are historical lab diagnostics, not measurements of the current multi-layer scene or field-user measurements.
 
 - Largest Contentful Paint: 171 ms
 - Layout shift: 0.00
@@ -101,4 +113,4 @@ A local production trace was recorded on 2026-08-30 with no CPU or network throt
 - Render-blocking estimated savings: 0 ms
 - Optimized hero response: 683,186-byte WebP at the audited desktop size
 
-The trace identified the quiet caption as the LCP element rather than the full-bleed image, so the LCP number should not be interpreted as a complete measure of perceived scene readiness on a constrained connection. The image payload is meaningful but appropriate for the visual thesis, and the current audit does not justify lowering its quality. A deployed, throttled, cold-cache trace is the next valid performance checkpoint.
+The trace identified the quiet caption as the LCP element rather than the full-bleed image, so the LCP number should not be interpreted as a complete measure of perceived scene readiness on a constrained connection. This historical audit did not justify lowering the original image's quality. The current multi-layer asset payload needs a new throttled, cold-cache trace before deployment.
