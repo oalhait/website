@@ -1,0 +1,47 @@
+.page {
+  min-height: 100svh;
+  background: #e4dbc3;
+  color: #2c3d38;
+  padding: 0 38px 38px;
+  color-scheme: light;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  padding: 16px 0;
+  border-bottom: 1px solid #b0ac95;
+  font-size: 12px;
+}
+
+.header a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; text-decoration: none; }
+.header a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.header a:focus-visible { outline: 2px solid #3f5648; outline-offset: 5px; }
+.intro { padding: 48px 0 34px; }
+.intro h1 { margin: 0; font: 400 32px/1.3 "Yu Mincho", "Hiragino Mincho ProN", Georgia, serif; }
+.intro p { margin: 10px 0 0; font-size: 13px; line-height: 1.7; }
+.comparison { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; }
+.comparison figure { margin: 0; min-width: 0; }
+.comparison figcaption { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 0 0 12px; font-size: 13px; }
+.comparison small { font-size: 11px; color: #4f5c50; }
+.art { display: block; width: 100%; height: auto; aspect-ratio: 2; overflow: hidden; background: #c7bb99; }
+.notes { display: flex; justify-content: space-between; gap: 40px; padding-top: 25px; font-size: 12px; line-height: 1.7; }
+.notes p { max-width: 52ch; margin: 0; }
+
+@media (min-width: 1700px) {
+  .page { padding-inline: max(38px, calc((100vw - 1600px) / 2)); }
+  .intro { padding-top: 64px; }
+}
+
+@media (max-width: 900px) {
+  .comparison { grid-template-columns: 1fr; gap: 30px; }
+  .page { padding: 0 22px 28px; }
+  .intro { padding: 32px 0 28px; }
+  .intro h1 { font-size: 28px; }
+  .notes { flex-direction: column; gap: 10px; }
+}
+
+@media (max-width: 440px) {
+  .comparison figcaption { align-items: start; flex-direction: column; gap: 3px; }
+  .header { padding-block: 14px; }
+}

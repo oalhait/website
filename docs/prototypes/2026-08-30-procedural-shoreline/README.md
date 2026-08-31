@@ -1,6 +1,8 @@
 # Code-only shoreline study
 
-Status: runnable study, awaiting Omar’s visual judgment. Not an approved replacement for the garden.
+Status: visual direction rejected by Omar. Keep as a mechanics experiment, not the visual foundation for the garden.
+
+Omar’s response: “this is really far from what the painting is.” The next iteration tests a still, authored shoreline drawing against an exact reference crop. The key distinction is code-rendered versus procedurally generated: matching the palette and adding depth did not preserve the drawing’s composition, ink detail, or observed shapes.
 
 Open [the study](http://localhost:3000/experiments/shoreline) using the existing `npm run dev` server on port 3000. The original garden remains at `/`. Both live in the saved GitButler checkout; this unit belongs to `omar/procedural-shoreline`.
 
@@ -26,11 +28,11 @@ A new rain ring must not immediately evict an older ring. The initial newest-32 
 
 Geometry can be procedurally varied and still look repetitive. The first reed clusters read as regularly tiered miniature trees. Mixing long basal blades with node-leaved culms, and increasing curve sampling, improved the silhouette. This is not yet the detailed botanical drawing of the reference.
 
-Depth and faithful art direction are separate tests. Camera movement and live reflections demonstrate a real spatial composition. They do not establish that the rendering has the reference’s warmth or specificity. The bank still needs more authored detail, the hills remain simplified planes, and the overall study is more spare than the garden. Do not rebuild the whole scene until Omar judges this slice.
+Depth and faithful art direction are separate tests. Camera movement and live reflections demonstrate a real spatial composition. They do not establish that the rendering has the reference’s warmth or specificity. Omar rejected this visual treatment; do not extend it to the full scene. Continue with the [authored comparison](../2026-08-30-authored-shoreline/decisions.md).
 
 ## Verification and limits
 
-The current `npm test` script runs the garden/bird/shoreline model and renderer suite: 61 passing tests, including 33 new shoreline tests. TypeScript and changed-file ESLint pass. Reproduce the local checks with:
+At this study’s checkpoint, `npm test` passed 61 tests, including 33 new shoreline tests. TypeScript and changed-file ESLint passed. Later studies extend the suite; these commands run the current local checks:
 
 ```sh
 npm test
