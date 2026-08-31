@@ -1,0 +1,79 @@
+.study {
+  position: relative;
+  height: 100svh;
+  min-height: 480px;
+  overflow: clip;
+  isolation: isolate;
+  background: #b9b399;
+  color: #eee5c9;
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: manipulation;
+}
+
+.shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, rgb(27 34 29 / 27%), transparent 15%, transparent 68%, rgb(20 31 28 / 71%));
+  pointer-events: none;
+}
+
+.header {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 28px 38px;
+  font-size: 12px;
+  text-shadow: 0 1px 6px #253a30;
+}
+
+.header a { color: inherit; text-decoration: none; }
+.header span { font-family: ui-monospace, monospace; font-size: 10px; letter-spacing: .07em; }
+
+.footer {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 34px 38px;
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 24px;
+  pointer-events: none;
+}
+
+.caption h1 {
+  margin: 0;
+  font: 400 clamp(23px, 2.4vw, 34px)/1.4 "Yu Mincho", "Hiragino Mincho ProN", Georgia, serif;
+  text-shadow: 0 2px 15px #25332b;
+}
+
+.caption p { margin: 9px 0 0; font-size: 11px; line-height: 1.6; }
+.controls { display: flex; gap: 8px; pointer-events: auto; }
+.controls button {
+  min-height: 44px;
+  padding: 10px 14px;
+  color: #eee5c9;
+  border: 1px solid rgb(221 215 185 / 40%);
+  background: rgb(24 38 32 / 76%);
+  font: 11px "Avenir Next", sans-serif;
+  cursor: pointer;
+}
+.controls button:hover { background: #34483b; }
+.controls button:disabled { opacity: .45; cursor: default; }
+.controls button:focus-visible, .header a:focus-visible { outline: 2px solid #f4ebcc; outline-offset: 4px; }
+.loading { position: absolute; top: 45%; left: 10%; width: 80%; text-align: center; color: #273c32; }
+
+@media (max-width: 700px) {
+  .header { padding: 22px; }
+  .header span { font-size: 9px; }
+  .footer { padding: 24px 22px; flex-direction: column; align-items: start; gap: 20px; }
+  .controls { width: 100%; }
+  .controls button { flex: 1; padding: 10px 8px; font-size: 10px; }
+}
