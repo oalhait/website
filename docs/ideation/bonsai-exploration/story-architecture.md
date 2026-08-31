@@ -2,6 +2,23 @@
 
 The page needs one stable rule: scrolling changes time. Local interaction may reveal depth later, but it does not navigate the story.
 
+## Omar's account: the fourth Sunday
+
+Source: Omar's account and supplied photograph in this conversation, August 30, 2026. These are story inputs, not finished website copy or approval of the proposed sequences below.
+
+- In early 2022, Omar happened upon a cherry blossom festival and met a man displaying forty bonsai trees on two tables.
+- As they got to know each other, the man invited Omar to his place in Thousand Oaks, California, the following weekend to learn more.
+- Omar then joined his bonsai club every month for the next few years, adding to his collection. The meetings were every fourth Sunday.
+- His sensei remains his sensei today, even though Omar can no longer come to Los Angeles every fourth Sunday.
+- He taught foundations of shaping plants into intricate freeform or cascading forms.
+- These Sundays provided a reset from the busyness and pollution of the city and the demands of Omar's career. The practice also taught him to reflect on whether his trajectory aligned with his goals, and to adjust it when necessary.
+- Omar's own metaphor: adjust the wires, add water, snip what does not need to be there, and continue growing. Wire represents discipline; tending is ongoing attention, not a one-time transformation.
+- The supplied `IMG_1201.JPG` records the club together. Omar identifies his sensei as the man at the center and himself as the person to the sensei's right in the black sweater. The photo has not been copied into public website assets or published. Confirm names, caption, and presentation before using it on the site.
+
+This account makes recurring return and learning from another person central to the story, alongside the tree. A promising narrative rhythm is encounter → invitation → repeated fourth Sundays → a practice that continues at a distance. This is a direction to discuss, not an implemented or selected chapter structure.
+
+Chronology guardrail: Omar previously placed the accident before college, whereas the bonsai encounter was in early 2022. The botanical sequence below is a metaphor, not a verified life timeline. An accident chapter after wiring would need an explicit memory/flashback treatment; it must not imply the accident occurred after joining the club.
+
 ## Six possible structures
 
 ### A. Continuous threshold
