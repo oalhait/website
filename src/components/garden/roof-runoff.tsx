@@ -1,12 +1,15 @@
-import type { CSSProperties } from "react";
+import Image from "next/image";
+import type { RefObject } from "react";
 import styles from "../living-garden.module.css";
 
-const streams = [[13, 82, -0.2], [37, 124, -0.8], [64, 94, -2.5], [89, 132, -1.1]];
-
-export default function RoofRunoff() {
-  return <div className={styles.runoff} aria-hidden="true">
-    {streams.map(([x, height, delay]) => <i key={x} style={{
-      "--runoff-x": `${x}%`, "--runoff-height": `${height}px`, "--runoff-delay": `${delay}s`,
-    } as CSSProperties} />)}
-  </div>;
+export default function RoofRunoff({ canvasRef, plateRef }: {
+  canvasRef: RefObject<HTMLCanvasElement | null>;
+  plateRef: RefObject<HTMLImageElement | null>;
+}) {
+  return <>
+    <Image ref={plateRef} className={styles.roofPlate} src="/images/roof/clean-eaves.png"
+      alt="" aria-hidden="true" width={1672} height={941} unoptimized loading="eager" data-roof-plate />
+    <canvas ref={canvasRef} className={styles.roofRunoff} width={1672} height={941}
+      aria-hidden="true" data-roof-runoff />
+  </>;
 }

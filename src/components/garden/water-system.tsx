@@ -4,14 +4,20 @@ import { useEffect, useRef } from "react";
 import { RainPond } from "./pond-model.mjs";
 import PondSurface from "./pond-surface";
 import Rainfall from "./rainfall";
+import RoofRunoff from "./roof-runoff";
+import { RoofWater } from "./roof-model.mjs";
+import { paintRoofWater } from "./roof-renderer.mjs";
 import { paintPond, paintRain } from "./water-renderer.mjs";
 import styles from "../living-garden.module.css";
 
 export default function WaterSystem({ paused }: { paused: boolean }) {
   const pondRef = useRef<HTMLCanvasElement>(null);
   const rainRef = useRef<HTMLCanvasElement>(null);
+  const roofRef = useRef<HTMLCanvasElement>(null);
+  const roofPlateRef = useRef<HTMLImageElement>(null);
   const keyboardRef = useRef<HTMLButtonElement>(null);
   const modelRef = useRef<RainPond | null>(null);
+  const roofModelRef = useRef<RoofWater | null>(null);
 
   useEffect(() => {
     const pond = pondRef.current;
@@ -20,11 +26,16 @@ export default function WaterSystem({ paused }: { paused: boolean }) {
     const world = pond?.parentElement;
     const pondContext = pond?.getContext("2d");
     const rainContext = rain?.getContext("2d");
+    const roof = roofRef.current;
+    const roofPlate = roofPlateRef.current;
+    const roofContext = roof?.getContext("2d");
     if (!pond || !rain || !world || !keyboard || !pondContext || !rainContext) return;
     const model = modelRef.current ??= new RainPond({ dropCount: 42 });
+    const roofModel = roofModelRef.current ??= new RoofWater();
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const image = new window.Image();
     let ready = false;
+    let roofReady = false;
     let disposed = false;
     let frameId = 0;
     let previous = 0;
@@ -33,6 +44,13 @@ export default function WaterSystem({ paused }: { paused: boolean }) {
       if (!ready) return;
       paintPond(pondContext, image, model.time, model.ripples, motion.matches);
       paintRain(rainContext, model.drops, motion.matches);
+      if (roofReady && roofContext && roof) {
+        paintRoofWater(roofContext, roofModel, motion.matches);
+        roof.dataset.time = roofModel.time.toFixed(3);
+        roof.dataset.drops = String(roofModel.drops.length);
+        roof.dataset.impacts = String(roofModel.impactCount);
+        roof.dataset.motion = motion.matches ? "reduced" : paused ? "paused" : "running";
+      }
       pond.dataset.impacts = String(model.impactCount);
       pond.dataset.touches = String(model.touchCount);
       pond.dataset.ripples = String(model.ripples.length);
@@ -41,7 +59,14 @@ export default function WaterSystem({ paused }: { paused: boolean }) {
     };
     const frame = (time: number) => {
       frameId = 0;
-      model.tick((time - previous) / 1000, { paused: paused || document.hidden, reducedMotion: motion.matches });
+      const delta = (time - previous) / 1000;
+      const options = { paused: paused || document.hidden, reducedMotion: motion.matches };
+      model.tick(delta, options);
+      if (roofReady) {
+        for (const impact of roofModel.tick(delta, options)) {
+          model.splash(impact.x, impact.y, { strength: 0.75, source: "roof" });
+        }
+      }
       previous = time;
       draw();
       if (!paused && !document.hidden && !motion.matches) frameId = requestAnimationFrame(frame);
@@ -74,6 +99,16 @@ export default function WaterSystem({ paused }: { paused: boolean }) {
     keyboard.addEventListener("click", keyboardDisturbance);
     document.addEventListener("visibilitychange", visibility);
     motion.addEventListener("change", visibility);
+    roofPlate?.decode().then(() => {
+      if (disposed || !roof || !roofContext) return;
+      roofReady = true;
+      roofPlate.style.opacity = "1";
+      roof.dataset.ready = "true";
+      draw();
+    }).catch(() => {
+      if (disposed || !roof) return;
+      roof.dataset.ready = "false";
+    });
     image.src = "/images/pond/quiet-water.png";
     image.decode().then(() => {
       if (disposed) return;
@@ -99,6 +134,7 @@ export default function WaterSystem({ paused }: { paused: boolean }) {
   return <>
     <PondSurface canvasRef={pondRef} />
     <Rainfall canvasRef={rainRef} />
+    <RoofRunoff canvasRef={roofRef} plateRef={roofPlateRef} />
     <button ref={keyboardRef} className={styles.pondKeyboard} type="button" disabled>Disturb the pond</button>
   </>;
 }

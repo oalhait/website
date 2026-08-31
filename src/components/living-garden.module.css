@@ -129,40 +129,25 @@
   pointer-events: none;
 }
 
-.runoff {
+.roofPlate,
+.roofRunoff {
   position: absolute;
-  z-index: 2;
-  top: 0;
-  right: 0;
-  width: min(33vw, 650px);
-  height: 31vh;
+  inset: 0;
+  width: 1672px;
+  height: 941px;
+  max-width: none;
   pointer-events: none;
 }
 
-.runoff i {
-  position: absolute;
-  top: 2.5vh;
-  left: var(--runoff-x);
-  display: block;
-  width: 1px;
-  height: var(--runoff-height);
-  transform-origin: top;
-  background: linear-gradient(to bottom, rgba(236, 232, 207, 0.08), rgba(228, 232, 214, 0.72) 30%, rgba(218, 224, 210, 0.12));
-  box-shadow: 1px 0 rgba(38, 49, 46, 0.3);
-  animation: runoffPulse 3.1s var(--runoff-delay) ease-in-out infinite;
+.roofPlate {
+  z-index: 2;
+  mask-image: url("/images/roof/runoff-mask.svg");
+  mask-size: 1672px 941px;
+  opacity: 0;
 }
 
-.runoff i::after {
-  content: "";
-  position: absolute;
-  left: -1px;
-  bottom: -7px;
-  width: 3px;
-  height: 8px;
-  border-radius: 50%;
-  background: rgba(223, 229, 214, 0.52);
-  filter: blur(0.25px);
-  animation: runoffDrop 1.55s var(--runoff-delay) cubic-bezier(0.5, 0, 0.8, 0.6) infinite;
+.roofRunoff {
+  z-index: 4;
 }
 
 .weatherWash {
@@ -302,8 +287,6 @@
 }
 
 .paused .mist,
-.paused .runoff i,
-.paused .runoff i::after,
 .paused .weather span b,
 .paused .weatherWash {
   animation-play-state: paused;
@@ -326,18 +309,6 @@
   to { transform: translate3d(3.5%, -2%, 0) scale(1.08); opacity: 0.42; }
 }
 
-@keyframes runoffPulse {
-  0%, 100% { transform: scaleY(0.76); opacity: 0.34; }
-  45% { transform: scaleY(1.05); opacity: 0.74; }
-  70% { transform: scaleY(0.92); opacity: 0.54; }
-}
-
-@keyframes runoffDrop {
-  0% { transform: translateY(-7px) scale(0.7); opacity: 0; }
-  20% { opacity: 0.72; }
-  100% { transform: translateY(52px) scale(1); opacity: 0; }
-}
-
 @keyframes weatherSignal {
   0%, 100% { opacity: 0.35; }
   50% { opacity: 1; }
@@ -349,10 +320,6 @@
 }
 
 @media (max-width: 720px) {
-  .runoff {
-    display: none;
-  }
-
   .header {
     padding-top: max(22px, env(safe-area-inset-top));
   }
@@ -371,8 +338,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .mist,
-  .runoff i,
-  .runoff i::after,
   .weather span b,
   .weatherWash {
     animation: none;
