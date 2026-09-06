@@ -185,3 +185,14 @@ test('identical seeds and interactions produce identical simulation states', () 
   }
   assert.deepEqual(snapshot(a), snapshot(b));
 });
+
+test('waves at the same pond depth propagate equally regardless of impact strength', () => {
+  const pond = new RainPond({ dropCount: 0 });
+  pond.splash(300, 800, { strength: 0.4, source: 'rain' });
+  pond.splash(400, 800, { strength: 1.4, source: 'roof' });
+  for (let frame = 0; frame < 20; frame++) {
+    pond.tick(0.05);
+    assert.equal(pond.ripples[0].radius, pond.ripples[1].radius);
+  }
+  assert.ok(pond.ripples[1].duration > pond.ripples[0].duration);
+});

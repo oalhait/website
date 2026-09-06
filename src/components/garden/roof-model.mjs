@@ -1,5 +1,7 @@
 import { isWaterPoint } from './pond-model.mjs';
 
+const GRAVITY = 1150;
+
 export const EAVES = Object.freeze([
   [1230, 46, 842, 0.52, 1.4], [1258, 54, 820, 0.81, 1.1],
   [1284, 61, 792, 0.67, 0.8], [1302, 65, 785, 0.93, 0.8],
@@ -28,11 +30,15 @@ export class RoofWater {
     this.time += step;
     for (let index = this.drops.length - 1; index >= 0; index--) {
       const drop = this.drops[index];
-      drop.y += drop.speed * step + 0.5 * 1150 * step * step;
-      drop.speed += 1150 * step;
+      const distanceToWater = Math.max(0, drop.landingY - drop.y);
+      const contactSpeed = Math.sqrt(drop.speed ** 2 + 2 * GRAVITY * distanceToWater);
+      drop.y += drop.speed * step + 0.5 * GRAVITY * step * step;
+      drop.speed += GRAVITY * step;
       if (drop.y >= drop.landingY) {
         if (isWaterPoint(drop.x, drop.landingY)) {
-          impacts.push({ x: drop.x, y: drop.landingY });
+          const momentum = drop.width ** 3 * contactSpeed / 1200;
+          const strength = Math.max(0.25, Math.min(1.4, 0.75 * Math.sqrt(momentum)));
+          impacts.push({ x: drop.x, y: drop.landingY, strength });
           this.impactCount++;
         }
         this.drops.splice(index, 1);

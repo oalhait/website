@@ -64,7 +64,7 @@ export default function WaterSystem({ paused }: { paused: boolean }) {
       model.tick(delta, options);
       if (roofReady) {
         for (const impact of roofModel.tick(delta, options)) {
-          model.splash(impact.x, impact.y, { strength: 0.75, source: "roof" });
+          model.splash(impact.x, impact.y, { strength: impact.strength, source: "roof" });
         }
       }
       previous = time;

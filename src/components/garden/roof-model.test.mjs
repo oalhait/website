@@ -75,3 +75,33 @@ test('every returned impact is water and simulations are deterministic', () => {
   }
   assert.deepEqual(a, b);
 });
+
+test('larger and faster arriving roof drops transfer stronger disturbances to water', () => {
+  const impact = (width, speed) => {
+    const roof = new RoofWater();
+    roof.drops.push({ id: -1, x: 1400, y: 699, originY: 90, landingY: 700, speed, width });
+    return roof.tick(0.05)[0];
+  };
+  const small = impact(0.7, 700);
+  const large = impact(1.3, 700);
+  const fast = impact(0.7, 1200);
+  assert.ok(large.strength > small.strength);
+  assert.ok(fast.strength > small.strength);
+  assert.ok(impact(1.6, 1500).strength <= 1.4);
+  const pond = new RainPond({ dropCount: 0 });
+  for (const arrival of [small, large]) pond.splash(arrival.x, arrival.y, { source: 'roof', strength: arrival.strength });
+  assert.ok(pond.ripples[1].strength > pond.ripples[0].strength);
+});
+
+test('impact strength uses velocity at contact, independent of frame overshoot', () => {
+  const arrival = (step) => {
+    const roof = new RoofWater();
+    roof.drops.push({ id: -1, x: 1400, y: 680, originY: 90, landingY: 700, speed: 700, width: 1 });
+    for (let frame = 0; frame < 10; frame++) {
+      const impacts = roof.tick(step);
+      if (impacts.length) return impacts[0];
+    }
+    assert.fail('drop must land');
+  };
+  assert.ok(Math.abs(arrival(0.05).strength - arrival(0.01).strength) < 1e-12);
+});

@@ -88,7 +88,7 @@ export class RainPond {
       y,
       age: 0,
       duration: 1.25 + depth * 0.65 + strength * 0.25,
-      radius: 1.4 * strength,
+      radius: 1.4,
       strength,
       source,
     });
@@ -110,8 +110,7 @@ export class RainPond {
         this.ripples.splice(index, 1);
         continue;
       }
-      const expansion = 1 - (1 - ripple.age / ripple.duration) ** 1.35;
-      ripple.radius = (1.4 + expansion * (22 + waterDepth(ripple.y) * 28)) * ripple.strength;
+      ripple.radius = 1.4 + ripple.age * (15 + waterDepth(ripple.y) * 10);
     }
     for (const drop of this.drops) {
       const nextY = drop.y + drop.speed * step;
