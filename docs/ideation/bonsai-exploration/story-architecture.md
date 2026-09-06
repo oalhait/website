@@ -2,6 +2,10 @@
 
 The page needs one stable rule: scrolling changes time. Local interaction may reveal depth later, but it does not navigate the story.
 
+## Deferred writing todo
+
+- [ ] Write the first-person essay about what bonsai taught me: observing before acting, trimming deliberately, using wire as discipline, providing sustained care, allowing months for growth, accepting irreversible loss, and returning to reflect and adjust. Do this after investing further in the interactive garden; the app work should not invent or finalize the essay in the meantime.
+
 ## Omar's account: the fourth Sunday
 
 Source: Omar's account and supplied photograph in this conversation, August 30, 2026. These are story inputs, not finished website copy or approval of the proposed sequences below.
