@@ -13,6 +13,28 @@ Recorded September 9, 2026, from Omar's direction and the research in this conve
 
 These directions supersede earlier proposals that the visitor never manages the tree or that prose must be the primary teaching mechanism. How personal storytelling and the visitor's own tree coexist remains open.
 
+## Visitor voice
+
+Omar's chosen tone is minimal, esoteric, fairy-esque, and almost ethereal. Use brief, quiet descriptions that suggest a small living world. Leave room for the visitor to discover the meaning through tending. Keep imagery close to soil, wood, rain, light, and the spaces between branches. Avoid explaining the personal lesson after the image has already carried it.
+
+Working copy, offered as a first expression of this direction:
+
+- **Beginning:** Somewhere in these branches, a tree is waiting.
+- **Watering:** The soil has paled. A little rain.
+- **Pruning:** Leave a little sky between the leaves.
+- **Wiring:** Hold gently. Let the wood remember.
+- **Waiting:** Some things happen only while you wait.
+- **Release:** It remembers. You can let go.
+- **Recognition:** Once, you only imagined this.
+- **Return:** Still growing. Still becoming.
+
+Style descriptions:
+
+- **Freeform:** A wandering way toward the light.
+- **Cascade:** Over the edge, toward the river.
+
+These are poetic descriptions, not literal growth rules or quotations from the sensei. Show them at moments that make their meaning visible. Functional controls and accessible instructions should still name the action clearly. The research below remains the factual grounding behind this voice.
+
 ## Research grounding
 
 The following principles are a synthesis of the sources, not a canonical list of bonsai tenets. Omar has asked that they ground the work; he has not yet identified which formulations match his sensei's specific teaching.
