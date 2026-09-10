@@ -1,5 +1,7 @@
 # Story architecture
 
+The September 9 direction in [bonsai-foundation.md](bonsai-foundation.md) adds a visitor-maintained tree, supports freeform and cascading configurations, and selects freeform for Omar's story. Earlier proposals below that exclude visitor care or require prose-led teaching are superseded; the relationship between the authored story and personal tree remains open.
+
 The page needs one stable rule: scrolling changes time. Local interaction may reveal depth later, but it does not navigate the story.
 
 ## Deferred writing todo
