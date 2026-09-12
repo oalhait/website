@@ -1,5 +1,5 @@
-import { TreeStudy } from "@/components/bonsai/tree-study";
+import { redirect } from "next/navigation";
 
 export default function BonsaiPrimitivesPage() {
-  return <TreeStudy />;
+  redirect("/");
 }

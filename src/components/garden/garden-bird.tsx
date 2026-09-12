@@ -23,6 +23,10 @@ export default function GardenBird({ paused, scale, paintingRef }: { paused: boo
   const visitRef = useRef(new BirdVisit());
 
   useEffect(() => {
+    if (perchRef.current) perchRef.current.style.transform = `translate(-50%, -50%) scale(${1 / scale})`;
+  }, [scale]);
+
+  useEffect(() => {
     const world = spriteRef.current?.parentElement;
     const painting = paintingRef.current;
     const plate = plateRef.current;
@@ -100,7 +104,6 @@ export default function GardenBird({ paused, scale, paintingRef }: { paused: boo
 
     perch.style.left = `${PERCH.x}px`;
     perch.style.top = `${PERCH.y}px`;
-    perch.style.transform = `translate(-50%, -50%) scale(${1 / scale})`;
     perch.addEventListener("pointerenter", enter);
     perch.addEventListener("pointerleave", leave);
     perch.addEventListener("click", approach);
@@ -135,7 +138,7 @@ export default function GardenBird({ paused, scale, paintingRef }: { paused: boo
       document.removeEventListener("visibilitychange", visibility);
       motion.removeEventListener("change", preference);
     };
-  }, [paused, scale, paintingRef]);
+  }, [paused, paintingRef]);
 
   return <>
     <Image ref={plateRef} className={styles.emptyPerch} src="/images/bird/empty-perch.png"

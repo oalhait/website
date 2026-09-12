@@ -17,7 +17,7 @@ export type BonsaiTree = Readonly<{
   id: string;
   species: "juniper";
   age: number;
-  pot: "pale-green-diamond";
+  pot: "pale-green-diamond" | "weathered-oval";
   branches: readonly TreeBranch[];
 }>;
 export type TreeCommand =
@@ -40,7 +40,7 @@ export function createTree(input: BonsaiTree): BonsaiTree {
     input.version !== 1 ||
     !input.id ||
     input.species !== "juniper" ||
-    input.pot !== "pale-green-diamond" ||
+    (input.pot !== "pale-green-diamond" && input.pot !== "weathered-oval") ||
     !Number.isFinite(input.age) ||
     input.age < 0
   )
