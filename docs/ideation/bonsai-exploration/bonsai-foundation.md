@@ -17,23 +17,13 @@ These directions supersede earlier proposals that the visitor never manages the 
 
 Omar's chosen tone is minimal, esoteric, fairy-esque, and almost ethereal. Use brief, quiet descriptions that suggest a small living world. Leave room for the visitor to discover the meaning through tending. Keep imagery close to soil, wood, rain, light, and the spaces between branches. Avoid explaining the personal lesson after the image has already carried it.
 
-Working copy, offered as a first expression of this direction:
+On September 12, Omar confirmed the motif but rejected the draft poetry. Those lines are removed and must not be reused as approved copy. Keep functional controls and accessible instructions clear. Develop the story through the visitor's actions before drafting more descriptive text.
 
-- **Beginning:** Somewhere in these branches, a tree is waiting.
-- **Watering:** The soil has paled. A little rain.
-- **Pruning:** Leave a little sky between the leaves.
-- **Wiring:** Hold gently. Let the wood remember.
-- **Waiting:** Some things happen only while you wait.
-- **Release:** It remembers. You can let go.
-- **Recognition:** Once, you only imagined this.
-- **Return:** Still growing. Still becoming.
+## Opening: the unshaped juniper
 
-Style descriptions:
+Confirmed September 12: the visitor starts with a bush of juniper and chooses how to cut and shape it toward either **kengai (cascade)** or **moyogi (freeform / informal upright)**. Omar's authored story continues to use freeform.
 
-- **Freeform:** A wandering way toward the light.
-- **Cascade:** Over the edge, toward the river.
-
-These are poetic descriptions, not literal growth rules or quotations from the sensei. Show them at moments that make their meaning visible. Functional controls and accessible instructions should still name the action clearly. The research below remains the factual grounding behind this voice.
+This establishes the opening material and the visitor's choice. How much guidance accompanies the first cuts, when wiring enters, and how the visitor previews a possible form remain open. Choosing a style does not yet specify a single finished silhouette or an automatic transformation.
 
 ## Research grounding
 
@@ -51,9 +41,9 @@ The interaction column is a design interpretation, not horticultural instruction
 
 ## Style terminology
 
-Keep **freeform** as Omar's chosen description. **Informal upright (moyogi)** is a likely technical correspondence: a curving trunk rises to an apex roughly above its base. Confirm the correspondence with Omar before treating those names as interchangeable throughout the product.
+Keep **freeform** as Omar's chosen description. In his September 12 direction, the visitor chooses between **moyogi** and **kengai**. Use **moyogi (informal upright)** for the freeform direction: a curving trunk rises to an apex roughly above its base.
 
-**Cascade (kengai)** descends below the bottom of the pot. **Semi-cascade (han-kengai)** descends below the rim but remains above the pot's bottom. The precise cascade variant for the configurable tree has not been selected. The two supported directions need not imply every bonsai style is in scope.
+**Cascade (kengai)** descends below the bottom of the pot. **Semi-cascade (han-kengai)** descends below the rim but remains above the pot's bottom. The September 12 opening names kengai; semi-cascade remains reference context rather than an additional selected option. The two supported directions need not imply every bonsai style is in scope.
 
 ## Sources
 
