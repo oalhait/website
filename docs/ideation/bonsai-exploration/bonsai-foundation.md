@@ -70,7 +70,9 @@ Local originals supplied by Omar after the scroll-story discussion. Photos and s
 | `/Users/omar/Downloads/IMG_8518 2.MOV` | Approximately seven seconds, showing additional views of both styled trees. |
 | `/Users/omar/Downloads/acde07a162314660a776f911ea1d20c1.MOV` | Approximately nine seconds, moving between the shallow green pot and the taller pale-green pot. |
 
-The useful visual transition is dense foliage giving way to exposed branch structure and deliberately separated foliage masses. The wire and discarded material make the work legible. These references do not establish years of subsequent growth, the precise order of interventions, cultivar identity, or which styled tree corresponds to the dense shrub. Confirm which tree anchors the story before tracing its branch continuity. Later growth stages would be reconstructions unless Omar supplies further references.
+Omar selected the tree in the tall pale-green patterned pot as the reference for his freeform / moyogi story, over the tree in the shallow green oval pot. Preserve its trunk movement and major branch relationships across the reconstructed stages.
+
+The useful visual transition is dense foliage giving way to exposed branch structure and deliberately separated foliage masses. The wire and discarded material make the work legible. These references do not establish years of subsequent growth, the precise order of interventions, cultivar identity, or whether the selected tree corresponds to the dense shrub photograph. Later growth stages would be reconstructions unless Omar supplies further references.
 
 ## Open design questions
 
