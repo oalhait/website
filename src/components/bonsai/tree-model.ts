@@ -11,6 +11,8 @@ export type TreeBranch = Readonly<{
   bend: number;
   foliage: number;
   wired: boolean;
+  wood?: "living" | "deadwood";
+  role?: "trunk" | "limb" | "shoot" | "root";
 }>;
 export type BonsaiTree = Readonly<{
   version: 1;
@@ -31,6 +33,7 @@ export type TreeResult =
 export type ResolvedBranch = TreeBranch & {
   start: Point;
   control: Point;
+  control2?: Point;
   end: Point;
   heading: number;
 };
@@ -55,6 +58,24 @@ export function createTree(input: BonsaiTree): BonsaiTree {
   const byId = new Map(input.branches.map((b) => [b.id, b]));
   for (const branch of input.branches) {
     if (
+      branch.role === "trunk" &&
+      branch.parentId !== null &&
+      (branch.attachment !== 1 || byId.get(branch.parentId)?.role !== "trunk")
+    )
+      throw new Error(
+        "Trunk sections must continue from the end of another trunk section.",
+      );
+    if (
+      input.branches.filter(
+        (child) => child.parentId === branch.id && child.role === "trunk",
+      ).length > 1
+    )
+      throw new Error("Trunk sections must form one continuous chain.");
+    if (
+      (branch.wood !== undefined &&
+        !["living", "deadwood"].includes(branch.wood)) ||
+      (branch.role !== undefined &&
+        !["trunk", "limb", "shoot", "root"].includes(branch.role)) ||
       !branch.id ||
       !branch.name ||
       typeof branch.wired !== "boolean" ||
@@ -119,22 +140,31 @@ export function applyTreeCommand(
   const selected = tree.branches.find((b) => b.id === command.branchId);
   if (!selected)
     return { ok: false, error: "That branch is no longer on the tree." };
-  if (command.type === "prune") {
-    if (selected.parentId === null)
-      return { ok: false, error: "The trunk cannot be pruned." };
-    const removed = new Set([selected.id]);
+  const affected = new Set([selected.id]);
+  if (command.type === "prune" || command.type === "trim") {
     let previous = 0;
-    while (previous !== removed.size) {
-      previous = removed.size;
+    while (previous !== affected.size) {
+      previous = affected.size;
       for (const branch of tree.branches)
-        if (branch.parentId && removed.has(branch.parentId))
-          removed.add(branch.id);
+        if (branch.parentId && affected.has(branch.parentId))
+          affected.add(branch.id);
     }
+  }
+  if (command.type === "prune") {
+    if (
+      selected.parentId === null ||
+      selected.role === "trunk" ||
+      selected.role === "root"
+    )
+      return {
+        ok: false,
+        error: "The trunk and surface roots cannot be pruned.",
+      };
     return {
       ok: true,
       tree: {
         ...tree,
-        branches: tree.branches.filter((b) => !removed.has(b.id)),
+        branches: tree.branches.filter((b) => !affected.has(b.id)),
       },
     };
   }
@@ -160,7 +190,7 @@ export function applyTreeCommand(
     tree: {
       ...tree,
       branches: tree.branches.map((b) =>
-        b.id !== selected.id
+        !(command.type === "trim" ? affected.has(b.id) : b.id === selected.id)
           ? b
           : {
               ...b,
@@ -186,6 +216,19 @@ export function applyTreeCommand(
 
 export function branchPoint(branch: ResolvedBranch, t: number): Point {
   const u = 1 - t;
+  if (branch.control2)
+    return {
+      x:
+        u ** 3 * branch.start.x +
+        3 * u * u * t * branch.control.x +
+        3 * u * t * t * branch.control2.x +
+        t ** 3 * branch.end.x,
+      y:
+        u ** 3 * branch.start.y +
+        3 * u * u * t * branch.control.y +
+        3 * u * t * t * branch.control2.y +
+        t ** 3 * branch.end.y,
+    };
   return {
     x:
       u * u * branch.start.x +

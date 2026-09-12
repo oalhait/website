@@ -325,3 +325,25 @@
     padding: 2px 4px;
   }
 }
+
+.treeCanvas {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+}
+.treeInteraction {
+  z-index: 4;
+}
+.detailControls {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+}
+.detailControls button {
+  font-size: 9px;
+  color: #c6b594;
+  padding: 4px 0;
+}
+.detailControls button[aria-pressed="true"] {
+  color: #f4e6c5;
+}

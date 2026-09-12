@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { gardenCamera } from "../bonsai/painted-tree";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { gardenCamera, gardenDetailCamera } from "../bonsai/garden-camera";
+import { branchFocus } from "../bonsai/procedural-tree";
 import type { BonsaiTree } from "../bonsai/tree-model";
 import type { CareTool } from "./garden-care";
 import GardenTree from "./garden-tree";
@@ -15,6 +16,7 @@ export default function GardenWorld({
   focus,
   tree,
   tending,
+  fine,
   tool,
   selected,
   onTreeSelect,
@@ -24,6 +26,7 @@ export default function GardenWorld({
   focus: number;
   tree: BonsaiTree;
   tending: boolean;
+  fine: boolean;
   tool: CareTool;
   selected: string;
   onTreeSelect: (id: string) => void;
@@ -32,7 +35,11 @@ export default function GardenWorld({
   const worldRef = useRef<HTMLDivElement>(null);
   const paintingRef = useRef<HTMLImageElement>(null);
   const [size, setSize] = useState({ width: 1672, height: 941 });
-  const transform = gardenCamera(size.width, size.height, focus);
+  const detail = useMemo(() => branchFocus(tree, selected), [tree, selected]);
+  const transform =
+    tending && fine
+      ? gardenDetailCamera(size.width, size.height, detail)
+      : gardenCamera(size.width, size.height, focus);
 
   useEffect(() => {
     const scene = worldRef.current?.parentElement;
@@ -60,6 +67,7 @@ export default function GardenWorld({
       <GardenTree
         tree={tree}
         active={tending}
+        fine={fine}
         selected={selected}
         tool={tool}
         scale={transform.scale}

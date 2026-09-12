@@ -8,7 +8,7 @@ import GardenCare from "./garden/garden-care";
 import type { CareTool } from "./garden/garden-care";
 import { applyTreeCommand } from "./bonsai/tree-model";
 import type { BonsaiTree, TreeCommand } from "./bonsai/tree-model";
-import { gardenTree } from "./bonsai/painted-tree";
+import { gardenTree } from "./bonsai/procedural-tree";
 import { scrollProgress } from "./bonsai/scroll-progress";
 import styles from "./living-garden.module.css";
 import careStyles from "./garden/garden-care.module.css";
@@ -18,9 +18,9 @@ export default function LivingGarden() {
   const bending = useRef(false);
   const [paused, setPaused] = useState(false);
   const [focus, setFocus] = useState(0);
-  const [reducedMotion, setReducedMotion] = useState(false);
   const [tending, setTending] = useState(false);
   const [tool, setTool] = useState<CareTool>("select");
+  const [fine, setFine] = useState(false);
   const [selected, setSelected] = useState("low-left");
   const [snapshots, setSnapshots] = useState<readonly BonsaiTree[]>([
     gardenTree,
@@ -33,7 +33,6 @@ export default function LivingGarden() {
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let frame = 0;
     const update = () => {
-      setReducedMotion(motion.matches);
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
         const bounds = track.current?.getBoundingClientRect();
@@ -64,6 +63,17 @@ export default function LivingGarden() {
       return;
     }
     setSnapshots([...snapshots, result.tree]);
+    if (command.type === "prune") {
+      const cut = tree.branches.find((b) => b.id === command.branchId);
+      const parent = result.tree.branches.find((b) => b.id === cut?.parentId);
+      setSelected(
+        parent && parent.role !== "trunk" && parent.role !== "root"
+          ? parent.id
+          : (result.tree.branches.find(
+              (b) => b.role === "limb" && b.wood === "living",
+            )?.id ?? ""),
+      );
+    }
     setMessage(description);
   }
   function select(id: string, fromTree = false) {
@@ -131,9 +141,10 @@ export default function LivingGarden() {
         <h1 className={styles.srOnly}>Omar Alhait — a living bonsai garden</h1>
         <GardenWorld
           paused={paused}
-          focus={reducedMotion && tending ? 1 : focus}
+          focus={tending ? 1 : focus}
           tree={tree}
           tending={tending}
+          fine={fine}
           tool={tool}
           selected={selected}
           onTreeSelect={(id) => select(id, true)}
@@ -153,6 +164,8 @@ export default function LivingGarden() {
         {tending && (
           <GardenCare
             tree={tree}
+            fine={fine}
+            onFine={() => setFine(!fine)}
             selected={selected}
             tool={tool}
             onTool={changeTool}
@@ -192,6 +205,8 @@ export default function LivingGarden() {
             }}
             onRestore={() => {
               setSnapshots([...snapshots, gardenTree]);
+              setFine(false);
+              setSelected("low-left");
               setMessage("The original tree, restored.");
             }}
             onClose={closeTools}

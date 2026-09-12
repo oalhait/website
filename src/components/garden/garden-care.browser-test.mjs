@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 
 export async function verifyGardenCare(tab) {
+  await tab.goto("http://localhost:3000/");
   await tab.playwright
     .getByRole("button", { name: "Tend the tree ↗", exact: true })
     .click();
@@ -10,32 +11,95 @@ export async function verifyGardenCare(tab) {
   );
   const branchState = () =>
     tab.playwright.evaluate(() =>
-      [...document.querySelectorAll("[data-painted-branch]")].map(
-        (element) => ({
-          id: element.dataset.paintedBranch,
-          bend: Number(element.dataset.bend),
-          wired: element.dataset.wired === "true",
-        }),
-      ),
+      [...document.querySelectorAll("[data-tree-branch]")].map((element) => ({
+        id: element.dataset.treeBranch,
+        bend: Number(element.dataset.bend),
+        wired: element.dataset.wired === "true",
+        path: element.getAttribute("d"),
+      })),
     );
+  const canvasState = () =>
+    tab.playwright.evaluate(() => ({
+      count: Number(
+        document.querySelector("[data-tree-canvas]").dataset.branchCount,
+      ),
+      sprays: Number(
+        document.querySelector("[data-tree-canvas]").dataset.sprayCount,
+      ),
+      width: document.querySelector("[data-tree-canvas]").width,
+      height: document.querySelector("[data-tree-canvas]").height,
+    }));
   const original = await branchState();
-  assert.equal(original.length, 4);
-  assert.ok(original.every((branch) => branch.bend === 0 && !branch.wired));
-  const source = await tab.playwright
-    .getByRole("img", {
-      name: "A mature juniper bonsai on a moss-covered island in a rain-filled pond beside a working garden shed",
+  const originalCanvas = await canvasState();
+  assert.ok(original.length > 100);
+  assert.ok(original.every((branch) => !branch.wired));
+  assert.ok(originalCanvas.sprays > 1000);
+  const originalMask = await tab.playwright.evaluate(
+    () => document.querySelector("[data-procedural-tree] mask").innerHTML,
+  );
+  assert.equal(
+    await tab.playwright.evaluate(
+      () =>
+        [...document.querySelectorAll("[data-procedural-tree] image")].filter(
+          (img) =>
+            img.getAttribute("href") !== "/images/tree/clear-background.png",
+        ).length,
+    ),
+    0,
+  );
+
+  await tab.playwright
+    .getByRole("button", { name: "Explore shoots", exact: true })
+    .click();
+  await tab.playwright
+    .getByRole("button", {
+      name: "Select lower left branch · shoot 1",
       exact: true,
     })
-    .getAttribute("src");
-  assert.equal(source, "/images/bonsai-garden-rain.png");
-
+    .click();
   await tab.playwright
     .getByRole("button", { name: "Prune", exact: true })
     .click();
   await tab.playwright
+    .getByRole("button", {
+      name: "Prune shoot 1 · tip 1 (low-left)",
+      exact: true,
+    })
+    .click();
+  const fineCut = await branchState();
+  assert.equal(fineCut.length, original.length - 1);
+  assert.ok(!fineCut.some((b) => b.id === "low-left/1/1"));
+  assert.deepEqual(
+    fineCut.filter((b) => b.id.startsWith("right-pad")),
+    original.filter((b) => b.id.startsWith("right-pad")),
+  );
+  assert.ok((await canvasState()).sprays < originalCanvas.sprays);
+  assert.equal(
+    await tab.playwright.evaluate(
+      () => document.querySelector("#garden-branch").value,
+    ),
+    "low-left/1",
+  );
+  await tab.playwright
+    .getByRole("button", { name: "Undo tree change", exact: true })
+    .click();
+  assert.deepEqual(await branchState(), original);
+
+  await tab.playwright
+    .getByRole("button", { name: "Larger branches", exact: true })
+    .click();
+  await tab.playwright
     .getByRole("button", { name: "Prune lower left branch", exact: true })
     .click();
-  assert.ok(!(await branchState()).some((branch) => branch.id === "low-left"));
+  assert.ok(
+    !(await branchState()).some((branch) => branch.id.startsWith("low-left")),
+  );
+  assert.equal(
+    await tab.playwright.evaluate(
+      () => document.querySelector("[data-procedural-tree] mask").innerHTML,
+    ),
+    originalMask,
+  );
   await tab.playwright
     .getByRole("button", { name: "Undo tree change", exact: true })
     .click();
@@ -50,22 +114,41 @@ export async function verifyGardenCare(tab) {
   await tab.playwright
     .getByRole("slider", { name: "Bend selected branch", exact: true })
     .press("End");
-  const bent = (await branchState()).find((branch) => branch.id === "low-left");
-  assert.equal(bent.bend, 18);
-  assert.equal(bent.wired, true);
+  const bent = await branchState();
+  assert.equal(bent.find((branch) => branch.id === "low-left").bend, 60);
+  assert.equal(bent.find((branch) => branch.id === "low-left").wired, true);
+  assert.notEqual(
+    bent.find((b) => b.id === "low-left/1/2").path,
+    original.find((b) => b.id === "low-left/1/2").path,
+  );
   await tab.playwright
     .getByRole("button", { name: "Unwrap", exact: true })
     .click();
   const released = (await branchState()).find(
     (branch) => branch.id === "low-left",
   );
-  assert.equal(released.bend, 18);
+  assert.equal(released.bend, 60);
   assert.equal(released.wired, false);
-
   await tab.playwright
     .getByRole("button", { name: "Restore tree", exact: true })
     .click();
   assert.deepEqual(await branchState(), original);
+  assert.equal((await canvasState()).sprays, originalCanvas.sprays);
+
+  await tab.playwright
+    .getByRole("button", { name: "Select", exact: true })
+    .click();
+  await tab.playwright
+    .getByRole("button", { name: "Trim tips", exact: true })
+    .click();
+  assert.ok((await canvasState()).sprays < originalCanvas.sprays);
+  assert.deepEqual(
+    (await branchState()).map((b) => b.path),
+    original.map((b) => b.path),
+  );
+  await tab.playwright
+    .getByRole("button", { name: "Restore tree", exact: true })
+    .click();
   await tab.playwright
     .getByRole("button", { name: "Close care tools", exact: true })
     .click();
@@ -79,13 +162,16 @@ export async function verifyGardenCare(tab) {
   }));
   assert.equal(layout.content, layout.width);
   return {
-    painting: "original",
-    prune: "passed",
+    branches: originalCanvas.count,
+    needleSprays: originalCanvas.sprays,
+    finePrune: "passed",
+    subtreePrune: "passed",
+    stableBackground: "passed",
+    bendDescendants: "passed",
+    trim: "passed",
     undo: "passed",
-    wire: "passed",
-    bend: "passed",
-    release: "passed",
     restore: "passed",
+    focus: "passed",
     overflow: "passed",
   };
 }

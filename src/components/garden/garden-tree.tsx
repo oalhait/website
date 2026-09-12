@@ -1,19 +1,27 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { BonsaiTree } from "../bonsai/tree-model";
 import { drawingNumber } from "../bonsai/tree-model";
 import {
-  coilPath,
-  paintedBranches,
-  paintedBranchPose,
-  paintedBranchTarget,
-} from "../bonsai/painted-tree";
+  branchTargets,
+  layoutBranchTargets,
+  buildTreeDrawing,
+  treeDrawingBounds,
+  resolveGardenTree,
+} from "../bonsai/procedural-tree";
+import { paintTree } from "../bonsai/tree-painter";
 import styles from "./garden-care.module.css";
 
-const branchWires = new Map(
-  paintedBranches.map((part) => [part.branchId, coilPath(part)]),
-);
+const treeClearing =
+  "M698 638 L704 552 754 515 778 478 837 449 842 433 862 416 877 381 927 365 980 375 1011 417 1037 436 1092 461 1096 501 1069 512 1055 548 1082 565 1085 603 1091 640 1062 647 942 647 934 610 879 585 865 629 814 650 758 651Z";
 
 export default function GardenTree({
   tree,
@@ -21,6 +29,7 @@ export default function GardenTree({
   selected,
   tool,
   scale,
+  fine,
   onSelect,
   onReady,
 }: {
@@ -29,22 +38,30 @@ export default function GardenTree({
   selected: string;
   tool: "select" | "prune" | "wire";
   scale: number;
+  fine: boolean;
   onSelect: (branchId: string) => void;
   onReady: (ready: boolean) => void;
 }) {
   const id = useId().replace(/:/g, "");
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [loaded, setLoaded] = useState(false);
   const [ready, setReady] = useState(false);
+  const drawing = useMemo(() => buildTreeDrawing(tree), [tree]);
+  const bounds = useMemo(() => treeDrawingBounds(drawing), [drawing]);
+  const resolved = useMemo(() => resolveGardenTree(tree), [tree]);
+  const targets = useMemo(
+    () => layoutBranchTargets(branchTargets(tree, selected, fine), scale, fine),
+    [tree, selected, scale, fine],
+  );
+  const resolution = Math.max(1, Math.ceil(scale));
   useEffect(() => {
     let disposed = false;
-    const original = new window.Image();
     const background = new window.Image();
-    original.src = "/images/bonsai-garden-rain.png";
     background.src = "/images/tree/clear-background.png";
-    Promise.all([original.decode(), background.decode()])
+    background
+      .decode()
       .then(() => {
-        if (disposed) return;
-        setReady(true);
-        onReady(true);
+        if (!disposed) setLoaded(true);
       })
       .catch(() => {
         if (!disposed) onReady(false);
@@ -53,11 +70,31 @@ export default function GardenTree({
       disposed = true;
     };
   }, [onReady]);
-  const parts = paintedBranches.map((part) => ({
-    part,
-    pose: paintedBranchPose(tree, part.branchId),
-    branch: tree.branches.find((b) => b.id === part.branchId),
-  }));
+  useLayoutEffect(() => {
+    if (!loaded || !canvas.current) return;
+    const ratio = Math.min(
+      4,
+      (window.devicePixelRatio || 1) * resolution,
+      4096 / bounds.width,
+      4096 / bounds.height,
+    );
+    const surface = canvas.current;
+    surface.width = Math.ceil(bounds.width * ratio);
+    surface.height = Math.ceil(bounds.height * ratio);
+    const ctx = surface.getContext("2d");
+    if (!ctx) {
+      setReady(false);
+      onReady(false);
+      return;
+    }
+    ctx.scale(ratio, ratio);
+    ctx.translate(-bounds.x, -bounds.y);
+    const started = performance.now();
+    paintTree(ctx, drawing);
+    surface.dataset.paintMs = (performance.now() - started).toFixed(1);
+    setReady(true);
+    onReady(true);
+  }, [drawing, bounds, resolution, loaded, onReady]);
   return (
     <>
       <svg
@@ -66,26 +103,13 @@ export default function GardenTree({
         height="941"
         viewBox="0 0 1672 941"
         aria-hidden="true"
-        data-painted-tree
+        data-procedural-tree
         data-ready={ready}
       >
         <defs>
-          <filter id={`${id}-soft`} x="-5%" y="-5%" width="110%" height="110%">
-            <feGaussianBlur stdDeviation="2" />
+          <filter id={`${id}-soft`}>
+            <feGaussianBlur stdDeviation="3" />
           </filter>
-          {parts.map(({ part }) => (
-            <mask
-              key={part.branchId}
-              id={`${id}-${part.branchId}`}
-              maskUnits="userSpaceOnUse"
-              x="0"
-              y="0"
-              width="1672"
-              height="941"
-            >
-              <path d={part.outline} fill="white" filter={`url(#${id}-soft)`} />
-            </mask>
-          ))}
           <mask
             id={`${id}-cleared`}
             maskUnits="userSpaceOnUse"
@@ -94,99 +118,102 @@ export default function GardenTree({
             width="1672"
             height="941"
           >
-            {parts
-              .filter(({ pose }) => pose.changed)
-              .map(({ part }) => (
-                <path
-                  key={part.branchId}
-                  d={part.outline}
-                  fill="white"
-                  filter={`url(#${id}-soft)`}
-                />
-              ))}
+            <g fill="white" filter={`url(#${id}-soft)`}>
+              <path d={treeClearing} />
+            </g>
           </mask>
         </defs>
         {ready && (
-          <>
-            <image
-              href="/images/tree/clear-background.png"
-              width="1672"
-              height="941"
-              mask={`url(#${id}-cleared)`}
-            />
-            {parts
-              .filter(({ pose }) => pose.visible)
-              .map(({ part, pose, branch }) => (
-                <g
-                  key={part.branchId}
-                  data-painted-branch={part.branchId}
-                  data-bend={pose.angle}
-                  data-wired={branch?.wired}
-                  transform={`translate(${part.pivot.x} ${part.pivot.y}) rotate(${drawingNumber(pose.angle)}) scale(${drawingNumber(pose.scale)}) translate(${-part.pivot.x} ${-part.pivot.y})`}
-                >
-                  {pose.changed && (
-                    <image
-                      href="/images/bonsai-garden-rain.png"
-                      width="1672"
-                      height="941"
-                      mask={`url(#${id}-${part.branchId})`}
-                    />
-                  )}
-                  {branch?.wired && (
-                    <g className={styles.wire}>
-                      <path
-                        d={branchWires.get(part.branchId)}
-                        stroke="#332e24"
-                        strokeWidth="2.3"
-                        fill="none"
-                      />
-                      <path
-                        d={branchWires.get(part.branchId)}
-                        stroke="#b78b55"
-                        strokeWidth=".9"
-                        fill="none"
-                      />
-                    </g>
-                  )}
-                  {active && selected === part.branchId && (
-                    <path
-                      d={part.outline}
-                      stroke="#eee0b7"
-                      strokeWidth="1"
-                      strokeDasharray="2 7"
-                      fill="none"
-                      opacity=".45"
-                    />
-                  )}
-                </g>
-              ))}
-          </>
+          <image
+            href="/images/tree/clear-background.png"
+            width="1672"
+            height="941"
+            mask={`url(#${id}-cleared)`}
+          />
         )}
       </svg>
+      <canvas
+        ref={canvas}
+        className={styles.treeCanvas}
+        style={{
+          left: bounds.x,
+          top: bounds.y,
+          width: bounds.width,
+          height: bounds.height,
+          visibility: ready ? "visible" : "hidden",
+        }}
+        aria-hidden="true"
+        data-tree-canvas
+        data-branch-count={tree.branches.length}
+        data-spray-count={drawing.sprays.length}
+      />
+      {active && ready && (
+        <svg
+          className={`${styles.treeLayer} ${styles.treeInteraction}`}
+          width="1672"
+          height="941"
+          viewBox="0 0 1672 941"
+          aria-hidden="true"
+        >
+          {fine &&
+            targets.map(({ branch, x, y }) => (
+              <line
+                key={`leader-${branch.id}`}
+                x1={branch.end.x}
+                y1={branch.end.y}
+                x2={x}
+                y2={y}
+                stroke="#ead7a3"
+                strokeWidth={0.5 / scale}
+                opacity=".5"
+              />
+            ))}
+          {resolved
+            .filter((b) => b.role !== "trunk" && b.role !== "root")
+            .map((branch) => (
+              <path
+                key={branch.id}
+                data-tree-branch={branch.id}
+                data-bend={branch.bend}
+                data-wired={branch.wired}
+                d={`M${drawingNumber(branch.start.x)} ${drawingNumber(branch.start.y)} Q${drawingNumber(branch.control.x)} ${drawingNumber(branch.control.y)} ${drawingNumber(branch.end.x)} ${drawingNumber(branch.end.y)}`}
+                fill="none"
+                stroke={selected === branch.id ? "#ead7a3" : "transparent"}
+                strokeWidth={
+                  selected === branch.id
+                    ? 1
+                    : Math.max(branch.radius * 2, 8 / scale)
+                }
+                strokeDasharray={selected === branch.id ? "2 4" : undefined}
+                opacity={selected === branch.id ? 0.7 : 1}
+                style={{
+                  pointerEvents: fine ? "stroke" : "none",
+                  cursor: tool === "prune" ? "crosshair" : "pointer",
+                }}
+                onClick={() => onSelect(branch.id)}
+              />
+            ))}
+        </svg>
+      )}
       {active &&
         ready &&
-        parts
-          .filter(({ pose }) => pose.visible)
-          .map(({ part, pose, branch }) => {
-            const position = paintedBranchTarget(part, pose);
-            return (
-              <button
-                key={part.branchId}
-                className={`${styles.branchTarget} ${tool === "prune" ? styles.scissors : ""}`}
-                style={{
-                  left: position.x,
-                  top: position.y,
-                  transform: `translate(-50%, -50%) scale(${1 / scale})`,
-                }}
-                onClick={() => onSelect(part.branchId)}
-                aria-label={`${tool === "prune" ? "Prune" : tool === "wire" ? "Wire" : "Select"} ${branch?.name.toLowerCase()}`}
-                aria-pressed={selected === part.branchId}
-                data-tree-target={part.branchId}
-              >
-                <span aria-hidden="true" />
-              </button>
-            );
-          })}
+        targets.map(({ branch, x, y }) => (
+          <button
+            key={branch.id}
+            className={`${styles.branchTarget} ${tool === "prune" ? styles.scissors : ""}`}
+            style={{
+              left: x,
+              top: y,
+              transform: `translate(-50%, -50%) scale(${1 / scale})`,
+            }}
+            onClick={() => onSelect(branch.id)}
+            aria-label={`${tool === "prune" ? "Prune" : tool === "wire" ? "Wire" : "Select"} ${branch.name.toLowerCase()}`}
+            aria-pressed={selected === branch.id}
+            data-tree-target={branch.id}
+          >
+            <span aria-hidden="true" />
+          </button>
+        ))}
     </>
   );
 }

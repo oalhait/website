@@ -6,7 +6,7 @@ The purpose of the study is to replace serial refinement of one weak rendering g
 
 ## Start here
 
-- Read [tree-primitives.md](tree-primitives.md) for the typed tree model, painted branch controls, and scroll approach in the actual homepage garden.
+- Read [tree-primitives.md](tree-primitives.md) for the typed procedural tree, granular care controls, and scroll approach in the actual homepage garden.
 
 - Read [bonsai-foundation.md](bonsai-foundation.md) for the latest care-experience direction, configurable styles, and research grounding. Omar's story uses freeform.
 - Open `index.html` for the visual review hub.

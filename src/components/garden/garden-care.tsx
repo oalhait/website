@@ -2,13 +2,15 @@
 
 import { useEffect, useRef } from "react";
 import type { BonsaiTree } from "../bonsai/tree-model";
-import { paintedBranches } from "../bonsai/painted-tree";
+
 import styles from "./garden-care.module.css";
 
 export type CareTool = "select" | "prune" | "wire";
 export default function GardenCare({
   tree,
   selected,
+  fine,
+  onFine,
   tool,
   onTool,
   onSelect,
@@ -25,6 +27,8 @@ export default function GardenCare({
 }: {
   tree: BonsaiTree;
   selected: string;
+  fine: boolean;
+  onFine: () => void;
   tool: CareTool;
   onTool: (tool: CareTool) => void;
   onSelect: (id: string) => void;
@@ -95,11 +99,11 @@ export default function GardenCare({
           <option value="" disabled>
             Choose a branch
           </option>
-          {paintedBranches
-            .filter((part) => tree.branches.some((b) => b.id === part.branchId))
-            .map((part) => (
-              <option key={part.branchId} value={part.branchId}>
-                {tree.branches.find((b) => b.id === part.branchId)?.name}
+          {tree.branches
+            .filter((b) => b.role !== "trunk" && b.role !== "root")
+            .map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.name}
               </option>
             ))}
         </select>
@@ -117,14 +121,27 @@ export default function GardenCare({
           </button>
         )}
       </div>
+      <div className={styles.detailControls}>
+        <button aria-pressed={fine} onClick={onFine}>
+          {fine ? "Larger branches" : "Explore shoots"}
+        </button>
+        {fine &&
+          branch?.parentId &&
+          tree.branches.find((b) => b.id === branch.parentId)?.role !==
+            "trunk" && (
+            <button onClick={() => onSelect(branch.parentId!)}>
+              ↑ Parent branch
+            </button>
+          )}
+      </div>
       {branch?.wired && (
         <label className={styles.bend}>
           Bend{" "}
           <input
             aria-label="Bend selected branch"
             type="range"
-            min="-18"
-            max="18"
+            min="-60"
+            max="60"
             step="1"
             value={branch.bend}
             onChange={(e) => onBend(Number(e.target.value))}
