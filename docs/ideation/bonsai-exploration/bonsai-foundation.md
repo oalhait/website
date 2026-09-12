@@ -2,7 +2,13 @@
 
 Recorded September 9, 2026, from Omar's direction and the research in this conversation. This is grounding for future design, not an implementation specification or finished website copy.
 
-## Confirmed direction
+## Current priority: scroll through the tree's genesis
+
+Omar's latest direction puts the authored scroll story first. The visitor lands in the existing serene landscape with the mature bonsai on its pond island. Scrolling moves back to the dense juniper and then follows its pruning, wiring, growth over years, wire removal, and rewiring toward the form seen at arrival. Omar's tree follows the freeform / moyogi direction. Scissors or hands may show the work; their exact presentation remains open.
+
+Creating and maintaining a visitor-owned tree is deferred. The configurable styles and care research below remain future context, not requirements for this first story. Watering can be suggested within the narrative; the pond setting must not imply that the pot stays submerged. A return to the opening landscape is a proposed closing beat, not yet explicitly selected by Omar.
+
+## Deferred visitor-owned tree direction
 
 - The tree should be configurable for both freeform and cascading styles. Omar's personal story uses freeform.
 - Visitors should be able to maintain their own bonsai that grows over time, with Tamagotchi as a reference for an ongoing relationship with a living thing.
@@ -11,7 +17,7 @@ Recorded September 9, 2026, from Omar's direction and the research in this conve
 - Teach the tenets through interaction and visible consequences, with few words.
 - Omar suggested dreaming up an image, separating it into parts, and wiring those parts into a growing tree. This remains an approach to explore, not a selected rendering architecture.
 
-These directions supersede earlier proposals that the visitor never manages the tree or that prose must be the primary teaching mechanism. How personal storytelling and the visitor's own tree coexist remains open.
+The visitor-owned tree remains a later possibility. The current story uses scrolling to reveal authored actions; the visitor does not choose cuts or a style in this first version.
 
 ## Visitor voice
 
@@ -19,9 +25,9 @@ Omar's chosen tone is minimal, esoteric, fairy-esque, and almost ethereal. Use b
 
 On September 12, Omar confirmed the motif but rejected the draft poetry. Those lines are removed and must not be reused as approved copy. Keep functional controls and accessible instructions clear. Develop the story through the visitor's actions before drafting more descriptive text.
 
-## Opening: the unshaped juniper
+## Deferred interactive opening: the unshaped juniper
 
-Confirmed September 12: the visitor starts with a bush of juniper and chooses how to cut and shape it toward either **kengai (cascade)** or **moyogi (freeform / informal upright)**. Omar's authored story continues to use freeform.
+Earlier September 12 direction, now deferred: the visitor starts with a bush of juniper and chooses how to cut and shape it toward either **kengai (cascade)** or **moyogi (freeform / informal upright)**. Omar's authored story continues to use freeform.
 
 This establishes the opening material and the visitor's choice. How much guidance accompanies the first cuts, when wiring enters, and how the visitor previews a possible form remain open. Choosing a style does not yet specify a single finished silhouette or an automatic transformation.
 
@@ -52,6 +58,19 @@ Keep **freeform** as Omar's chosen description. In his September 12 direction, t
 - [Bonsai Empire: Watering](https://www.bonsaiempire.com/basics/bonsai-care/watering) — individual observation, soil moisture, and thorough watering with drainage.
 - [Bonsai Empire: Pruning](https://www.bonsaiempire.com/basics/styling/pruning) — structural versus maintenance pruning and species-dependent timing.
 - [Bonsai Empire: Wiring](https://www.bonsaiempire.com/basics/styling/wiring) — branch positioning, time to set, and removing wire before it cuts into bark.
+
+## Supplied visual references
+
+Local originals supplied by Omar after the scroll-story discussion. Photos and sampled video frames were inspected; the clips' audio was not reviewed. Originals remain in Downloads and have not been published or copied into app assets.
+
+| File | Visible reference |
+| --- | --- |
+| `/Users/omar/Downloads/IMG_8514.HEIC` | Dense juniper in a round terracotta-colored pot; trunk partly concealed; cut foliage on the workbench. |
+| `/Users/omar/Downloads/IMG_8516.HEIC` | Two styled trees: one in a shallow green oval pot, another in a tall pale-green patterned pot. Exposed branches, reddish wire, separated foliage, tools, and cuttings are visible. |
+| `/Users/omar/Downloads/IMG_8518 2.MOV` | Approximately seven seconds, showing additional views of both styled trees. |
+| `/Users/omar/Downloads/acde07a162314660a776f911ea1d20c1.MOV` | Approximately nine seconds, moving between the shallow green pot and the taller pale-green pot. |
+
+The useful visual transition is dense foliage giving way to exposed branch structure and deliberately separated foliage masses. The wire and discarded material make the work legible. These references do not establish years of subsequent growth, the precise order of interventions, cultivar identity, or which styled tree corresponds to the dense shrub. Confirm which tree anchors the story before tracing its branch continuity. Later growth stages would be reconstructions unless Omar supplies further references.
 
 ## Open design questions
 

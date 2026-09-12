@@ -1,6 +1,6 @@
 # Story architecture
 
-The September 9 direction in [bonsai-foundation.md](bonsai-foundation.md) adds a visitor-maintained tree, supports freeform and cascading configurations, and selects freeform for Omar's story. Earlier proposals below that exclude visitor care or require prose-led teaching are superseded; the relationship between the authored story and personal tree remains open.
+The latest direction in [bonsai-foundation.md](bonsai-foundation.md) prioritizes an authored scroll story: arrive at the mature pond garden, move back to the unshaped juniper, then follow pruning, wiring, growth, and rewiring over years. Omar's story uses freeform / moyogi. Visitor-owned trees and style selection are deferred. Earlier chapter structures below remain proposals where not explicitly selected; the supplied photo and video inventory is in the foundation document.
 
 The page needs one stable rule: scrolling changes time. Local interaction may reveal depth later, but it does not navigate the story.
 
