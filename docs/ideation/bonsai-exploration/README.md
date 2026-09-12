@@ -6,6 +6,8 @@ The purpose of the study is to replace serial refinement of one weak rendering g
 
 ## Start here
 
+- Read [tree-primitives.md](tree-primitives.md) for the implemented tree model, care commands, and scroll study at `/experiments/bonsai-primitives`.
+
 - Read [bonsai-foundation.md](bonsai-foundation.md) for the latest care-experience direction, configurable styles, and research grounding. Omar's story uses freeform.
 - Open `index.html` for the visual review hub.
 - Read `visual-directions.md` for the eighteen approaches, evaluation rubric, and failure risks.

@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test": "node --test src/components/bird-model.test.mjs src/components/garden/*.test.mjs src/components/shoreline/*.test.mjs src/components/shoreline-drawing/*.test.mjs"
+    "test": "node --test src/components/bird-model.test.mjs src/components/garden/*.test.mjs src/components/shoreline/*.test.mjs src/components/shoreline-drawing/*.test.mjs src/components/bonsai/*.test.ts"
   },
   "dependencies": {
     "autoprefixer": "^10.4.17",
