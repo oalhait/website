@@ -6,7 +6,11 @@ Recorded September 9, 2026, from Omar's direction and the research in this conve
 
 Omar's latest direction puts the authored scroll story first. The visitor lands in the existing serene landscape with the mature bonsai on its pond island. Scrolling moves back to the dense juniper and then follows its pruning, wiring, growth over years, wire removal, and rewiring toward the form seen at arrival. Omar's tree follows the freeform / moyogi direction. Scissors or hands may show the work; their exact presentation remains open.
 
-Creating and maintaining a visitor-owned tree is deferred. The configurable styles and care research below remain future context, not requirements for this first story. Watering can be suggested within the narrative; the pond setting must not imply that the pot stays submerged. A return to the opening landscape is a proposed closing beat, not yet explicitly selected by Omar.
+Creating and maintaining a visitor-owned tree is deferred. The configurable styles and care research below remain future context, not requirements for this first story. Watering can be suggested within the narrative; the pond setting must not imply that the pot stays submerged.
+
+Omar approved the six-frame progression: arrival in the mature garden → dense earlier juniper → pruning → first wiring → years of growth and rewiring → return to the opening garden. His central requirement is that it remains the same tree throughout: the visitor sees its genesis as it evolves. Preserve recognizable trunk movement and branch attachments across stages. The surrounding scene may transition, but the tree remains the focus.
+
+The first generated storyboard is a composition and mood study, not approved production artwork or proof of animation continuity. It uses the supplied pale-green-pot tree for identity and the existing garden painting for medium and palette. Later growth needs clearer differentiation, and arrival/return framing still needs precise alignment before animation. Keep the approved live garden artwork unchanged while evaluating this study.
 
 ## Deferred visitor-owned tree direction
 
