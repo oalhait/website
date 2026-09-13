@@ -127,6 +127,27 @@ The lower limb now follows one broad descent with a gentle terminal lift. Its sm
 
 Visual checks should compare both the complete garden and the same branch close-up. Check the amount and placement of deep shadow as well as the palette: two canopies can use the same colors but read very differently when one consists mostly of thin outlines. A crop histogram can help identify that difference, but it includes background and is not a style-match score. Keep the original-artwork toggle available during refinement; functional tests cannot establish aesthetic equivalence.
 
+## Natural-form comparison: correction to the next study
+
+The flowing-branch pass improved the main gesture, but Omar found its foliage further from his intended tree. This is a research conclusion, not another implemented visual change. Reinspection of `IMG_8514.HEIC` and `IMG_8516.HEIC` makes the mismatch clearer: short pointed leaves crowd the shoots, overlapping into substantial irregular clusters. The tall pale-green patterned pot remains the selected reference. Rounded Itoigawa growth was a useful comparison, but must not replace that target.
+
+References inspected at whole-plant, branch, and leaf scales:
+
+- [Wild Sargent juniper](https://www.conifers.org/cu/Juniperus_chinensis_sargentii.php): the Sakhalin spreading shrub photograph shows foliage gathering into uneven connected masses above exposed interior wood. The Kunashir close-up shows pointed leaves alongside compact scale growth. It demonstrates variation, not an identification of Omar’s tree.
+- [Rocky Mountain juniper](https://www.conifers.org/cu/Juniperus_scopulorum.php): Bryce Canyon habit, bark, and foliage photographs show unequal branch development, longitudinal bark strips, and fine hanging sprays. Use this as a structural comparison; its pendant foliage is a different target from the supplied bonsai.
+- [NParks Chinese juniper](https://www.nparks.gov.sg/florafaunaweb/flora/2/9/2976): its scale-foliage photograph makes the branching axes legible. Leaves clothe those axes rather than forming independent rosettes.
+- [Harry Harrington’s top and front views of one wired pad](https://bonsai4me.com/styling-juniper-bonsai-branches-part-two-wiring-and-placement/): multiple small sprays read together as one foliage mass from the front. A two-dimensional rendering that displays every fork separately loses that overlap.
+- [Oregon State’s foliage description](https://landscapeplants.oregonstate.edu/plants/juniperus-chinensis): pointed juvenile leaves and appressed adult scales are distinct forms. A generic blend of unrelated juniper references will not necessarily match the chosen photograph.
+
+Design conclusions from that comparison:
+
+1. Restore fine, narrow, pointed leaf character while keeping the larger cluster contour calm. Rounding every leaf and thickening every green axis made the small forms too blunt. Crisp leaf detail and a soft overall silhouette can coexist.
+2. Build a hierarchy of leaf, leafy shoot, overlapping spray, and larger foliage mass. The current repeated tuft layouts remain individually legible and too similar in size. Vary shoot lengths, overlap, orientation, and density around a shared growth direction; leave gaps between selected larger masses.
+3. Keep the improved main branch sweep, but break the repeated arch and loop pattern in its descendants. Mix longer quiet stretches with a few purposeful bends, uneven forks, and local taper. Naturalism does not mean every branch must be equally curved or every junction exposed.
+4. Use darker interiors and selective edge detail to recover foliage volume in the painting’s palette. Additional blur would hide the anatomy rather than resolve it. Evaluate the branch at its normal scene size as well as in close-up.
+
+The next bounded visual study should compare one connected, leafy secondary branch directly with the supplied photograph before spreading changes across the lower limb. The original-artwork toggle remains a style reference; it cannot substitute for the botanical photo comparison.
+
 ## Compositing and interaction
 
 `GardenTree` reveals the existing clean background plate through one fixed outline that covers the old illustrated tree. That outline never changes in response to pruning, wiring, or trimming. All visible tree changes come from regenerating the canvas. The original painting and pot are retained outside the clearing; the plate is still raster artwork.
