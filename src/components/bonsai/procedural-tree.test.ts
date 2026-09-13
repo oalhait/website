@@ -24,6 +24,65 @@ test("the garden is a reproducible connected tree with individually editable sho
   }
 });
 
+test("the lower limb descends in one broad sweep and gently lifts at its tip", () => {
+  const branch = resolveGardenTree(createGardenTree()).find(
+    (b) => b.id === "low-left",
+  )!;
+  const samples = Array.from({ length: 101 }, (_, i) =>
+    branchPoint(branch, i / 100),
+  );
+  let verticalTurns = 0;
+  let previousSign = 0;
+  for (let i = 1; i < samples.length; i++) {
+    assert.ok(
+      samples[i].x < samples[i - 1].x,
+      "the limb keeps flowing outward",
+    );
+    const sign = Math.sign(samples[i].y - samples[i - 1].y);
+    if (previousSign && sign !== previousSign) verticalTurns++;
+    previousSign = sign;
+  }
+  assert.equal(verticalTurns, 1, "a single lift replaces repeated elbows");
+  assert.ok(
+    samples[100].y < samples[95].y,
+    "the terminal branch lifts toward its pad",
+  );
+  assert.ok(samples[100].y > samples[0].y + 50);
+});
+
+test("authored shoots distribute their bends without abrupt elbows in each tree form", () => {
+  for (const form of [
+    "reference",
+    "upright",
+    "windswept",
+    "cascade",
+  ] as const) {
+    const branches = resolveGardenTree(createGardenTree({ form })).filter((b) =>
+      b.id.startsWith("low-left"),
+    );
+    for (const branch of branches) {
+      let previous = branchPoint(branch, 0);
+      let previousHeading: number | undefined;
+      for (let i = 1; i <= 100; i++) {
+        const point = branchPoint(branch, i / 100);
+        const heading = Math.atan2(point.y - previous.y, point.x - previous.x);
+        if (previousHeading !== undefined) {
+          const turn = Math.atan2(
+            Math.sin(heading - previousHeading),
+            Math.cos(heading - previousHeading),
+          );
+          assert.ok(
+            Math.abs(turn) < Math.PI / 12,
+            `${form}: ${branch.id} has an abrupt elbow`,
+          );
+        }
+        previous = point;
+        previousHeading = heading;
+      }
+    }
+  }
+});
+
 test("pruning a shoot removes its wood and needles and leaves other limbs identical", () => {
   const tree = createGardenTree();
   const before = buildTreeDrawing(tree);
@@ -238,9 +297,8 @@ test("drawing bounds contain every stroke even after large bends", async () => {
 });
 
 test("fine touch handles stay apart and focus follows the selected branch", async () => {
-  const { layoutBranchTargets, branchFocus } = await import(
-    "./procedural-tree.ts"
-  );
+  const { layoutBranchTargets, branchFocus } =
+    await import("./procedural-tree.ts");
   const tree = createGardenTree();
   for (const selected of ["low-left", "low-left/1", "crown"]) {
     const branches = branchTargets(tree, selected, true);

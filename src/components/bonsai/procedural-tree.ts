@@ -1,5 +1,10 @@
 import { defaultTreeConfiguration } from "./tree-configuration.ts";
-import { lowerBranchSpine, lowerBranchStudy } from "./authored-branch.ts";
+import {
+  lowerBranchCurve,
+  lowerBranchStudy,
+  sampleBranchCurve,
+} from "./authored-branch.ts";
+import type { BranchCurve } from "./authored-branch.ts";
 import type { TreeConfiguration } from "./tree-configuration.ts";
 import {
   branchPoint,
@@ -158,6 +163,7 @@ export function createGardenTree(options: GardenTreeOptions = {}): BonsaiTree {
     wood: "living" | "deadwood" = "living",
     role: "trunk" | "limb" | "shoot" | "root" = "limb",
     path?: readonly Point[],
+    curve?: BranchCurve,
   ) {
     const parent = parentId
       ? resolveRawGardenTree(tree).find((b) => b.id === parentId)!
@@ -191,6 +197,14 @@ export function createGardenTree(options: GardenTreeOptions = {}): BonsaiTree {
         end,
       ];
     }
+    if (curve) {
+      const place = role === "shoot" ? (p: Point) => p : formPoint;
+      path = sampleBranchCurve(start, [
+        place(curve[0]),
+        place(curve[1]),
+        place(curve[2]),
+      ]);
+    }
     const heading = Math.atan2(dy, dx) - (path ? 0 : Math.atan2(by, bx));
     const length = Math.hypot(dx, dy) / (path ? 1 : Math.hypot(bx, by));
     const angle = (((heading - base) / radians + 540) % 360) - 180;
@@ -198,7 +212,7 @@ export function createGardenTree(options: GardenTreeOptions = {}): BonsaiTree {
       ? [
           { x: 0, y: 0 },
           ...path
-            .map((p) => (role === "shoot" ? p : formPoint(p)))
+            .map((p) => (role === "shoot" || curve ? p : formPoint(p)))
             .map((p) => ({
               x:
                 ((p.x - start.x) * Math.cos(heading) +
@@ -318,20 +332,21 @@ export function createGardenTree(options: GardenTreeOptions = {}): BonsaiTree {
     "low-left",
     "Lower left branch",
     "trunk-hollow",
-    lowerBranchSpine.at(-1)!,
+    lowerBranchCurve[2],
     5.5,
     0,
     0.8,
     0,
     "living",
     "limb",
-    lowerBranchSpine,
+    undefined,
+    lowerBranchCurve,
   );
   branches[branches.length - 1] = {
     ...branches.at(-1)!,
     foliage: density,
     foliageProfile: [
-      { at: 1, angle: 65, length: 18, shape: "open", light: 0.55 },
+      { at: 1, angle: 20, length: 18, shape: "swept", light: 0.55 },
     ],
   };
   add(
@@ -431,7 +446,11 @@ export function createGardenTree(options: GardenTreeOptions = {}): BonsaiTree {
       });
       for (const study of lowerBranchStudy) {
         const id = `${major}/${study.id}`;
-        const path = study.path.map(place);
+        const curve: BranchCurve = [
+          place(study.curve[0]),
+          place(study.curve[1]),
+          place(study.curve[2]),
+        ];
         const [shoot, tip] = study.id.split("/");
         add(
           id,
@@ -439,21 +458,22 @@ export function createGardenTree(options: GardenTreeOptions = {}): BonsaiTree {
             ? `Shoot ${shoot} · tip ${tip} (${major})`
             : `Lower left branch · shoot ${shoot}`,
           study.parent ? `${major}/${study.parent}` : major,
-          path.at(-1)!,
+          curve[2],
           study.radius,
           0,
           study.attachment,
           study.tufts.length ? density : 0,
           "living",
           "shoot",
-          path,
+          undefined,
+          curve,
         );
         const branch = resolveRawGardenTree(tree).find((b) => b.id === id)!;
         branches[branches.length - 1] = {
           ...branches.at(-1)!,
           foliageProfile: study.tufts.map(
             ([at, heading, length, shape, light]) => {
-              const p = study.path.at(-1)!;
+              const p = study.curve[2];
               const q = place({
                 x: p.x + Math.cos(heading * radians),
                 y: p.y + Math.sin(heading * radians),
