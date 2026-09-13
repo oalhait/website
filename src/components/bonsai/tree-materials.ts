@@ -79,7 +79,7 @@ function authoredTuft(spray: FoliageSpray): NeedleDrawing[] {
       right: Point[] = [];
     for (let i = 0; i <= 16; i++) {
       const t = i / 16,
-        radius = width * (1 - t * 0.87);
+        radius = width * (1 - t * 0.5);
       left.push(world(point(t, radius)));
       right.push(world(point(t, -radius)));
     }
@@ -94,17 +94,17 @@ function authoredTuft(spray: FoliageSpray): NeedleDrawing[] {
     const pairs = Math.max(5, Math.round((length / size) * 12));
     for (let i = 0; i <= pairs; i++) {
       const t = 0.08 + (i / pairs) * 0.91;
-      for (const side of [-1, 1]) {
+      for (const side of [-1, 1, 0]) {
         const phase = seed * 3.13 + i * 2.7 + side;
         const at = Math.min(1, t + (side > 0 ? 0.026 : 0));
-        const base = point(at, side * width * (1 - at * 0.87) * 0.3);
+        const base = point(at, side * width * (1 - at * 0.5) * 0.55);
         const angle =
           heading +
           curl * 0.6 * Math.PI * Math.cos(at * Math.PI * 0.6) +
-          side * (0.37 + (Math.sin(phase) + 1) * 0.13);
+          side * (0.12 + (Math.sin(phase) + 1) * 0.055);
         const leafLength =
-          size * (0.2 + (Math.sin(phase * 1.9) + 1) * 0.03) * (1 - 0.33 * t);
-        const leafWidth = size * (0.034 + (Math.cos(phase) + 1) * 0.008);
+          size * (0.085 + (Math.sin(phase * 1.9) + 1) * 0.012) * (1 - 0.12 * t);
+        const leafWidth = size * (0.035 + (Math.cos(phase) + 1) * 0.007);
         const leafPoint = (along: number, across: number) =>
           world({
             x: base.x + Math.cos(angle) * along - Math.sin(angle) * across,
@@ -114,16 +114,16 @@ function authoredTuft(spray: FoliageSpray): NeedleDrawing[] {
           back: Point[] = [];
         for (let j = 0; j <= 8; j++) {
           const u = j / 8,
-            radius = Math.sin(Math.PI * u) * leafWidth;
+            radius = Math.sqrt(Math.sin(Math.PI * u)) * leafWidth;
           const curve = Math.sin(Math.PI * u) * side * leafLength * 0.12;
           outline.push(leafPoint(u * leafLength, curve + radius));
           back.push(leafPoint(u * leafLength, curve - radius * 0.65));
         }
         const light =
-          0.14 +
+          0.08 +
           spray.tone * 0.22 +
           t * 0.17 +
-          (side < 0 ? 0.13 : 0) +
+          (side === 0 ? 0.06 : side < 0 ? 0.1 : 0) +
           Math.sin(phase * 1.37) * 0.12;
         marks.push({
           outline: [...outline, ...back.reverse()],

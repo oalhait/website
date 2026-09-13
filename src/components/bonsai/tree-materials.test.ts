@@ -162,3 +162,18 @@ test("juniper foliage carries small leaves along branching shoots instead of a s
   }
   assert.deepEqual(needleTuft({ ...spray, shape: "crest" }), marks);
 });
+
+test("juniper scales remain compact around the shoot instead of protruding as long needles", () => {
+  for (const shape of ["crest", "open", "swept", "drooping"] as const) {
+    const leaves = needleTuft({ ...spray, shape }).filter((mark) => mark.fine);
+    for (const leaf of leaves) {
+      assert.ok(
+        Math.hypot(
+          leaf.shadeTo.x - leaf.shadeFrom.x,
+          leaf.shadeTo.y - leaf.shadeFrom.y,
+        ) <
+          spray.length * 0.18,
+      );
+    }
+  }
+});
