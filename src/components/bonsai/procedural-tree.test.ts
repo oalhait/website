@@ -137,7 +137,11 @@ test("trimming a limb thins its descendants without touching neighboring foliage
   for (const branch of trimmed.tree.branches) {
     const original = tree.branches.find((b) => b.id === branch.id)!;
     if (branch.id.startsWith("low-left"))
-      assert.ok(branch.foliage < original.foliage);
+      assert.ok(
+        original.foliage === 0
+          ? branch.foliage === 0
+          : branch.foliage < original.foliage,
+      );
     else assert.deepEqual(branch, original);
   }
 });
@@ -314,5 +318,78 @@ test("a deadwood fork keeps the same girth when the branch array is reordered", 
   assert.deepEqual(
     buildTreeDrawing(tree),
     buildTreeDrawing({ ...tree, branches: [...tree.branches].reverse() }),
+  );
+});
+
+test("authored tufts follow their branch and retain their shapes through care", () => {
+  const tree = createGardenTree();
+  const tip = tree.branches.find((b) => b.id === "low-left/1/1")!;
+  assert.ok(tip.foliageProfile?.length);
+  const resolved = resolveGardenTree(tree).find((b) => b.id === tip.id)!;
+  const sprays = buildTreeDrawing(tree).sprays.filter(
+    (s) => s.branchId === tip.id,
+  );
+  assert.ok(sprays.length);
+  for (const spray of sprays) {
+    const index = Number(spray.id.split("-").at(-1));
+    assert.deepEqual(
+      spray.origin,
+      branchPoint(resolved, tip.foliageProfile![index].at),
+    );
+    assert.equal(spray.shape, tip.foliageProfile![index].shape);
+  }
+  const wired = applyTreeCommand(tree, { type: "wire", branchId: "low-left" });
+  assert.ok(wired.ok);
+  const bent = applyTreeCommand(wired.tree, {
+    type: "bend",
+    branchId: "low-left",
+    degrees: 35,
+  });
+  assert.ok(bent.ok);
+  const moved = buildTreeDrawing(bent.tree).sprays.filter(
+    (s) => s.branchId === tip.id,
+  );
+  assert.deepEqual(
+    moved.map((s) => s.id),
+    sprays.map((s) => s.id),
+  );
+  assert.notDeepEqual(
+    moved.map((s) => s.origin),
+    sprays.map((s) => s.origin),
+  );
+  assert.deepEqual(
+    moved.map((s) => [s.length, s.shape, s.tone]),
+    sprays.map((s) => [s.length, s.shape, s.tone]),
+  );
+  const empty = applyTreeCommand(tree, {
+    type: "configure",
+    changes: { fullness: 0 },
+  });
+  assert.ok(empty.ok);
+  assert.equal(buildTreeDrawing(empty.tree).sprays.length, 0);
+});
+
+test("canvas bounds tolerate engine rounding at integral drawing coordinates", async () => {
+  const { treeDrawingBounds } = await import("./procedural-tree.ts");
+  const sprays = [
+    {
+      id: "rounding",
+      branchId: "tip",
+      origin: { x: 729, y: 590 },
+      length: 12,
+      angle: 0,
+      tone: 0.5,
+    },
+  ];
+  assert.deepEqual(
+    treeDrawingBounds({ wood: [], wires: [], sprays }),
+    treeDrawingBounds({
+      wood: [],
+      wires: [],
+      sprays: sprays.map((s) => ({
+        ...s,
+        origin: { x: s.origin.x - 1e-12, y: s.origin.y + 1e-12 },
+      })),
+    }),
   );
 });

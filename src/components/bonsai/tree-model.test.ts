@@ -208,3 +208,62 @@ test("trimming sparse foliage never increases its fullness", () => {
     result.tree.branches.find((b) => b.id === "right-pad")!.foliage <= 0.03,
   );
 });
+
+test("authored foliage clusters are validated and copied with their branch", () => {
+  const input = {
+    ...nurseryTree,
+    branches: nurseryTree.branches.map((b, i) =>
+      i
+        ? b
+        : {
+            ...b,
+            foliageProfile: [
+              {
+                at: 0.9,
+                angle: -45,
+                length: 12,
+                shape: "crest" as const,
+                light: 0.6,
+              },
+            ],
+          },
+    ),
+  };
+  const tree = createTree(input);
+  assert.deepEqual(
+    tree.branches[0].foliageProfile,
+    input.branches[0].foliageProfile,
+  );
+  assert.notEqual(
+    tree.branches[0].foliageProfile,
+    input.branches[0].foliageProfile,
+  );
+  assert.notEqual(
+    tree.branches[0].foliageProfile![0],
+    input.branches[0].foliageProfile![0],
+  );
+  for (const change of [
+    { at: 1.1 },
+    { angle: Infinity },
+    { length: 0 },
+    { length: 45 },
+    { shape: "unknown" },
+    { light: -1 },
+  ]) {
+    assert.throws(() =>
+      createTree({
+        ...input,
+        branches: input.branches.map((b, i) =>
+          i
+            ? b
+            : {
+                ...b,
+                foliageProfile: [
+                  { ...b.foliageProfile![0], ...change } as never,
+                ],
+              },
+        ),
+      }),
+    );
+  }
+});

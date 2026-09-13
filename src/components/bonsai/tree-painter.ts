@@ -73,7 +73,9 @@ export function paintTree(
       );
       const colors = wood.deadwood
         ? ["#555c4c", "#a39d82", palette.deadwoodLight, palette.deadwood]
-        : ["#2b2a21", "#593f2c", palette.bark, palette.barkLight];
+        : wood.authored
+          ? ["#20251f", "#33352a", "#63563a", "#a89569"]
+          : ["#2b2a21", "#593f2c", palette.bark, palette.barkLight];
       shade.addColorStop(0, colors[0]);
       shade.addColorStop(0.34, colors[1]);
       shade.addColorStop(0.8, colors[2]);
@@ -89,7 +91,13 @@ export function paintTree(
       ctx.fill();
     }
     if (wood.radius > 3) {
-      const pigment = woodPigment(wood, palette, configuration.barkTexture);
+      const pigment = woodPigment(
+        wood,
+        wood.authored
+          ? { ...palette, bark: "#514832", barkLight: "#928267" }
+          : palette,
+        configuration.barkTexture,
+      );
       const surface = document.createElement("canvas");
       surface.width = pigment.width;
       surface.height = pigment.height;
@@ -210,18 +218,25 @@ export function paintTree(
         needle.shadeTo.y,
       );
       shade.addColorStop(0, palette.needles[1]);
-      shade.addColorStop(0.28, palette.needles[2]);
+      shade.addColorStop(
+        0.28,
+        spray.shape && needle.tone < 0.18
+          ? palette.needles[1]
+          : palette.needles[2],
+      );
       shade.addColorStop(0.58, palette.needles[1]);
       shade.addColorStop(1, palette.needles[0]);
       ctx.globalAlpha = 1;
       ctx.fillStyle = shade;
       ctx.fill();
       ctx.strokeStyle = palette.needles[0];
-      ctx.lineWidth = 1.0;
+      ctx.lineWidth = spray.shape ? 0.55 : 1.0;
       ctx.stroke();
       line(ctx, needle.highlight);
       ctx.closePath();
-      ctx.globalAlpha = 0.6 + needle.tone * 0.4;
+      ctx.globalAlpha = spray.shape
+        ? 0.3 + needle.tone * 0.6
+        : 0.6 + needle.tone * 0.4;
       ctx.fillStyle = configuration.foliageColor;
       ctx.fill();
     }

@@ -6,6 +6,13 @@ import type { TreeConfiguration } from "./tree-configuration.ts";
 
 export type BranchId = string;
 export type Point = Readonly<{ x: number; y: number }>;
+export type FoliageCluster = Readonly<{
+  at: number;
+  angle: number;
+  length: number;
+  shape: "crest" | "open" | "swept" | "drooping";
+  light: number;
+}>;
 export type TreeBranch = Readonly<{
   id: BranchId;
   name: string;
@@ -18,6 +25,7 @@ export type TreeBranch = Readonly<{
   foliage: number;
   wired: boolean;
   profile?: readonly Point[];
+  foliageProfile?: readonly FoliageCluster[];
   wood?: "living" | "deadwood";
   role?: "trunk" | "limb" | "shoot" | "root";
 }>;
@@ -78,6 +86,25 @@ export function createTree(input: BonsaiTree): BonsaiTree {
     throw new Error("A tree needs exactly one trunk.");
   const byId = new Map(input.branches.map((b) => [b.id, b]));
   for (const branch of input.branches) {
+    if (
+      branch.foliageProfile &&
+      (branch.foliageProfile.length > 16 ||
+        branch.foliageProfile.some(
+          (cluster) =>
+            ![cluster.at, cluster.angle, cluster.length, cluster.light].every(
+              Number.isFinite,
+            ) ||
+            cluster.at < 0 ||
+            cluster.at > 1 ||
+            Math.abs(cluster.angle) > 180 ||
+            cluster.length <= 0 ||
+            cluster.length > 40 ||
+            cluster.light < 0 ||
+            cluster.light > 1 ||
+            !["crest", "open", "swept", "drooping"].includes(cluster.shape),
+        ))
+    )
+      throw new Error("Invalid authored foliage cluster.");
     if (
       branch.profile &&
       (branch.profile.length < 2 ||
@@ -155,6 +182,11 @@ export function createTree(input: BonsaiTree): BonsaiTree {
     branches: input.branches.map((b) => ({
       ...b,
       ...(b.profile ? { profile: b.profile.map((p) => ({ ...p })) } : {}),
+      ...(b.foliageProfile
+        ? {
+            foliageProfile: b.foliageProfile.map((cluster) => ({ ...cluster })),
+          }
+        : {}),
     })),
   };
 }

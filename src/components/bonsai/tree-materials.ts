@@ -16,7 +16,131 @@ type BarkPatch = Readonly<{
   tone: number;
 }>;
 
+const tuftBlades = {
+  crest: [
+    [-1.25, 0.59, -0.12, 0.065, 0.12],
+    [-0.89, 0.77, 0.14, 0.085, 0.42],
+    [-0.56, 0.89, -0.07, 0.075, 0.9],
+    [-0.26, 0.67, 0.14, 0.07, 0.2],
+    [-0.08, 1.1, -0.08, 0.065, 0.82],
+    [0.23, 0.94, 0.1, 0.085, 0.7],
+    [0.53, 0.78, 0.12, 0.07, 0.42],
+    [0.87, 0.67, -0.1, 0.08, 0.16],
+    [1.31, 0.5, 0.08, 0.065, 0.3],
+  ],
+  open: [
+    [-1.6, 0.65, -0.13, 0.075, 0.2],
+    [-1.12, 0.87, 0.1, 0.07, 0.65],
+    [-0.74, 0.58, 0.08, 0.08, 0.1],
+    [-0.48, 1.02, -0.12, 0.07, 0.78],
+    [-0.1, 0.72, 0.09, 0.09, 0.38],
+    [0.21, 1.07, -0.08, 0.065, 0.9],
+    [0.64, 0.86, 0.16, 0.07, 0.48],
+    [1.14, 0.81, -0.09, 0.08, 0.28],
+    [1.58, 0.55, 0.12, 0.07, 0.14],
+  ],
+  swept: [
+    [-1.2, 0.49, 0.1, 0.06, 0.15],
+    [-0.67, 0.68, -0.13, 0.075, 0.33],
+    [-0.38, 0.82, 0.13, 0.07, 0.7],
+    [-0.14, 1.16, 0.12, 0.065, 0.9],
+    [0.13, 0.92, 0.15, 0.08, 0.48],
+    [0.47, 0.76, 0.08, 0.075, 0.3],
+    [0.95, 0.49, -0.1, 0.065, 0.18],
+  ],
+  drooping: [
+    [-1.59, 0.54, -0.1, 0.06, 0.08],
+    [-1.06, 0.91, -0.11, 0.07, 0.33],
+    [-0.47, 0.71, 0.13, 0.07, 0.7],
+    [0.12, 0.6, -0.11, 0.085, 0.25],
+    [0.71, 0.84, 0.16, 0.07, 0.5],
+    [1.4, 1.01, 0.12, 0.065, 0.12],
+  ],
+} as const;
+
+function authoredTuft(spray: FoliageSpray): NeedleDrawing[] {
+  const point = (along: number, across: number): Point => ({
+    x:
+      spray.origin.x +
+      Math.cos(spray.angle) * along -
+      Math.sin(spray.angle) * across,
+    y:
+      spray.origin.y +
+      Math.sin(spray.angle) * along +
+      Math.cos(spray.angle) * across,
+  });
+  const core = [
+    [-0.04, -0.25],
+    [0.14, -0.46],
+    [0.29, -0.28],
+    [0.4, -0.17],
+    [0.27, 0.08],
+    [0.37, 0.3],
+    [0.15, 0.37],
+    [-0.08, 0.14],
+  ].map(([x, y]) => point(x * spray.length, y * spray.length));
+  const needles: NeedleDrawing[] = [
+    {
+      outline: core,
+      highlight: [],
+      shadeFrom: spray.origin,
+      shadeTo: core[2],
+      tone: 0,
+      shadow: true,
+    },
+  ];
+  tuftBlades[spray.shape!].forEach(([angle, reach, curl, width, light], i) => {
+    const heading = spray.angle + angle;
+    const length = reach * spray.length;
+    const base = point(
+      (i % 3) * spray.length * 0.035,
+      Math.sin(angle) * spray.length * 0.08,
+    );
+    const p = (t: number, side: number): Point => {
+      const bend = Math.sin(t * Math.PI) * length * curl;
+      return {
+        x:
+          base.x +
+          Math.cos(heading) * t * length -
+          Math.sin(heading) * (bend + side),
+        y:
+          base.y +
+          Math.sin(heading) * t * length +
+          Math.cos(heading) * (bend + side),
+      };
+    };
+    const blade = (
+      start: number,
+      end: number,
+      weight: number,
+      shift: number,
+    ) => {
+      const left: Point[] = [],
+        right: Point[] = [];
+      for (let j = 0; j <= 16; j++) {
+        const u = j / 16,
+          t = start + (end - start) * u;
+        const thickness =
+          Math.pow(Math.sin(Math.PI * u), 0.55) * length * width * weight * 1.8;
+        const offset = shift * length * width * Math.sin(t * Math.PI);
+        left.push(p(t, offset + thickness));
+        right.push(p(t, offset - thickness * 0.62));
+      }
+      return [...left, ...right.reverse()];
+    };
+    needles.push({
+      outline: blade(0, 1, 1, 0),
+      highlight: blade(0.43, 0.93, 0.42, -0.4),
+      shadeFrom: p(0.4, -length * width),
+      shadeTo: p(0.4, length * width),
+      tone: light * (0.45 + spray.tone * 0.55),
+    });
+  });
+  return needles;
+}
+
 export function needleTuft(spray: FoliageSpray): NeedleDrawing[] {
+  if (spray.shape) return authoredTuft(spray);
   const needles: NeedleDrawing[] = [];
   const core: Point[] = [];
   for (let i = 0; i < 20; i++) {

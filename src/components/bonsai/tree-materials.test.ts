@@ -106,3 +106,34 @@ test("paper pigment is repeatable and translucent so it preserves the drawing un
   assert.ok(Math.max(...alpha) < 70);
   assert.ok(new Set(alpha).size > 10);
 });
+
+test("authored tuft silhouettes differ and keep their painted marks attached when turned", () => {
+  const shapes = ["crest", "open", "swept", "drooping"] as const;
+  const drawings = shapes.map((shape) => needleTuft({ ...spray, shape }));
+  assert.equal(
+    new Set(drawings.map((d) => JSON.stringify(d))).size,
+    shapes.length,
+  );
+  for (const shape of shapes) {
+    const before = needleTuft({ ...spray, shape });
+    const after = needleTuft({
+      ...spray,
+      shape,
+      origin: { x: 50, y: 60 },
+      angle: spray.angle + Math.PI / 2,
+    });
+    before.forEach((needle, i) => {
+      for (const field of ["outline", "highlight"] as const)
+        needle[field].forEach((p, j) => {
+          assert.ok(
+            Math.hypot(p.x - spray.origin.x, p.y - spray.origin.y) <=
+              spray.length * 2,
+          );
+          const q = after[i][field][j];
+          assert.ok(
+            Math.hypot(q.x - (50 - (p.y - 30)), q.y - (60 + (p.x - 20))) < 1e-8,
+          );
+        });
+    });
+  }
+});

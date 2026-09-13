@@ -1,4 +1,5 @@
 import { defaultTreeConfiguration } from "./tree-configuration.ts";
+import { lowerBranchSpine, lowerBranchStudy } from "./authored-branch.ts";
 import type { TreeConfiguration } from "./tree-configuration.ts";
 import {
   branchPoint,
@@ -11,6 +12,7 @@ import type {
   Point,
   ResolvedBranch,
   TreeBranch,
+  FoliageCluster,
 } from "./tree-model.ts";
 
 export type TreeForm = "reference" | "upright" | "windswept" | "cascade";
@@ -29,6 +31,7 @@ export type WoodDrawing = Readonly<{
   deadwood: boolean;
   radius: number;
   trunk: boolean;
+  authored?: boolean;
 }>;
 export type FoliageSpray = Readonly<{
   id: string;
@@ -37,6 +40,7 @@ export type FoliageSpray = Readonly<{
   angle: number;
   length: number;
   tone: number;
+  shape?: FoliageCluster["shape"];
 }>;
 export type TreeDrawing = Readonly<{
   configuration?: TreeConfiguration;
@@ -314,25 +318,22 @@ export function createGardenTree(options: GardenTreeOptions = {}): BonsaiTree {
     "low-left",
     "Lower left branch",
     "trunk-hollow",
-    { x: 763, y: 606 },
-    5.2,
+    lowerBranchSpine.at(-1)!,
+    5.5,
     0,
     0.8,
-    density * 0.2,
+    0,
     "living",
     "limb",
-    [
-      { x: 884, y: 547 },
-      { x: 867, y: 558 },
-      { x: 850, y: 565 },
-      { x: 836, y: 566 },
-      { x: 828, y: 575 },
-      { x: 811, y: 578 },
-      { x: 799, y: 590 },
-      { x: 781, y: 593 },
-      { x: 763, y: 606 },
-    ],
+    lowerBranchSpine,
   );
+  branches[branches.length - 1] = {
+    ...branches.at(-1)!,
+    foliage: density,
+    foliageProfile: [
+      { at: 1, angle: 65, length: 18, shape: "open", light: 0.55 },
+    ],
+  };
   add(
     "left-pad",
     "Middle left branch",
@@ -394,15 +395,6 @@ export function createGardenTree(options: GardenTreeOptions = {}): BonsaiTree {
     ],
   );
   const pads: Record<string, readonly Point[]> = {
-    "low-left": [
-      { x: 838, y: 549 },
-      { x: 812, y: 554 },
-      { x: 787, y: 549 },
-      { x: 754, y: 570 },
-      { x: 736, y: 596 },
-      { x: 769, y: 607 },
-      { x: 837, y: 582 },
-    ],
     "left-pad": [
       { x: 885, y: 479 },
       { x: 863, y: 472 },
@@ -432,6 +424,55 @@ export function createGardenTree(options: GardenTreeOptions = {}): BonsaiTree {
     ],
   };
   for (const major of majorBranches) {
+    if (major === "low-left") {
+      const place = (p: Point) => ({
+        x: formPoint(p).x + (p.x - 920) * (spread - 1),
+        y: formPoint(p).y,
+      });
+      for (const study of lowerBranchStudy) {
+        const id = `${major}/${study.id}`;
+        const path = study.path.map(place);
+        const [shoot, tip] = study.id.split("/");
+        add(
+          id,
+          tip
+            ? `Shoot ${shoot} · tip ${tip} (${major})`
+            : `Lower left branch · shoot ${shoot}`,
+          study.parent ? `${major}/${study.parent}` : major,
+          path.at(-1)!,
+          study.radius,
+          0,
+          study.attachment,
+          study.tufts.length ? density : 0,
+          "living",
+          "shoot",
+          path,
+        );
+        const branch = resolveRawGardenTree(tree).find((b) => b.id === id)!;
+        branches[branches.length - 1] = {
+          ...branches.at(-1)!,
+          foliageProfile: study.tufts.map(
+            ([at, heading, length, shape, light]) => {
+              const p = study.path.at(-1)!;
+              const q = place({
+                x: p.x + Math.cos(heading * radians),
+                y: p.y + Math.sin(heading * radians),
+              });
+              const origin = place(p);
+              const angle =
+                (((Math.atan2(q.y - origin.y, q.x - origin.x) -
+                  tangent(branch, at)) /
+                  radians +
+                  540) %
+                  360) -
+                180;
+              return { at, angle, length: length * 1.25, shape, light };
+            },
+          ),
+        };
+      }
+      continue;
+    }
     const rng = randomFrom(`${seed}:${major}`);
     const parent = resolveRawGardenTree(tree).find((b) => b.id === major)!;
     pads[major].forEach((p, i) => {
@@ -687,6 +728,7 @@ export function buildTreeDrawing(tree: BonsaiTree): TreeDrawing {
       deadwood: branch.wood === "deadwood",
       radius: branch.radius,
       trunk: branch.role === "trunk",
+      ...(branch.foliageProfile ? { authored: true } : {}),
     });
     if (branch.wired) {
       const points = center.map((p, i) => {
@@ -701,6 +743,25 @@ export function buildTreeDrawing(tree: BonsaiTree): TreeDrawing {
     }
     if (branch.foliage <= 0) continue;
     const leaves = randomFrom(`${tree.id}:${branch.id}:needles`);
+    if (branch.foliageProfile) {
+      branch.foliageProfile.forEach((cluster, i) => {
+        if (
+          ((i + 0.1 + leaves() * 0.65) / branch.foliageProfile!.length) * 0.9 >
+          branch.foliage * configuration.fullness
+        )
+          return;
+        sprays.push({
+          id: `${branch.id}:spray-${i}`,
+          branchId: branch.id,
+          origin: branchPoint(branch, cluster.at),
+          angle: tangent(branch, cluster.at) + cluster.angle * radians,
+          length: cluster.length * configuration.needleLength,
+          tone: cluster.light,
+          shape: cluster.shape,
+        });
+      });
+      continue;
+    }
     for (let i = 0; i < 3; i++) {
       const t = 0.5 + leaves() * 0.5;
       const side = leaves() > 0.5 ? 1 : -1;
@@ -807,13 +868,13 @@ export function treeDrawingBounds(drawing: TreeDrawing) {
   for (const spray of drawing.sprays) include(spray.origin, spray.length * 2);
   for (const wire of drawing.wires) for (const p of wire.points) include(p, 2);
   if (!Number.isFinite(minX)) return { x: 0, y: 0, width: 1, height: 1 };
-  const x = Math.floor(minX) - 3,
-    y = Math.floor(minY) - 3;
+  const x = Math.floor(minX + 1e-8) - 3,
+    y = Math.floor(minY + 1e-8) - 3;
   return {
     x,
     y,
-    width: Math.ceil(maxX) - x + 3,
-    height: Math.ceil(maxY) - y + 3,
+    width: Math.ceil(maxX - 1e-8) - x + 3,
+    height: Math.ceil(maxY - 1e-8) - y + 3,
   };
 }
 
