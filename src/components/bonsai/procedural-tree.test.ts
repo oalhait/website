@@ -427,13 +427,16 @@ test("authored tufts follow their branch and retain their shapes through care", 
   assert.equal(buildTreeDrawing(empty.tree).sprays.length, 0);
 });
 
-test("the secondary branch study carries varied awl sprays only on its own subtree", () => {
+test("the entire lower limb carries overlapping awl sprays while other limbs retain their foliage", () => {
   const tree = createGardenTree();
   const drawing = buildTreeDrawing(tree);
   const study = drawing.sprays.filter(
-    (s) => s.branchId === "low-left/1" || s.branchId.startsWith("low-left/1/"),
+    (s) => s.branchId.startsWith("low-left/"),
   );
-  assert.ok(study.length >= 18);
+  assert.ok(study.length >= 75);
+  const shoots = tree.branches.filter((b) => b.id.startsWith("low-left/"));
+  for (const shoot of shoots)
+    assert.ok(study.filter((s) => s.branchId === shoot.id).length >= 3);
   assert.ok(study.every((s) => s.leafForm === "awl"));
   assert.ok(new Set(study.map((s) => s.length)).size >= 6);
   assert.ok(
