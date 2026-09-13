@@ -1,36 +1,43 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { sampleBranchCurve } from "./authored-branch.ts";
+import { createNaturalLowerBranch } from "./authored-branch.ts";
 
-test("a sampled branch starts beyond its attachment and reaches its exact tip", () => {
-  const start = { x: 5, y: 8 };
-  const end = { x: 35, y: 8 };
-  const points = sampleBranchCurve(start, [
-    { x: 15, y: 8 },
-    { x: 25, y: 8 },
-    end,
-  ]);
-  assert.ok(points.length < 32);
-  assert.deepEqual(points.at(-1), end);
-  for (const point of points) {
-    assert.ok(point.x > start.x && point.x <= end.x);
-    assert.ok(Math.abs(point.y - 8) < 1e-10);
-  }
-  assert.deepEqual(start, { x: 5, y: 8 });
-  assert.deepEqual(end, { x: 35, y: 8 });
+test("natural branch formations repeat by seed without sharing mutable geometry", () => {
+  const first = createNaturalLowerBranch(17);
+  const again = createNaturalLowerBranch(17);
+  assert.deepEqual(first, again);
+  assert.notEqual(first.spine, again.spine);
+  assert.notEqual(first.shoots[0].path, again.shoots[0].path);
+  assert.notDeepEqual(first, createNaturalLowerBranch(32));
 });
 
-test("a branch curve follows its shaped arch without overshooting its controls", () => {
-  const points = sampleBranchCurve({ x: 0, y: 0 }, [
-    { x: 0, y: 20 },
-    { x: 30, y: 20 },
-    { x: 30, y: 0 },
-  ]);
-  assert.deepEqual(points[5], { x: 15, y: 15 });
-  assert.ok(points[0].y > points[0].x);
-  assert.ok(points.at(-2)!.y > 30 - points.at(-2)!.x);
-  for (const point of points) {
-    assert.ok(point.x >= 0 && point.x <= 30);
-    assert.ok(point.y >= 0 && point.y <= 20);
+test("natural variations preserve the reference fork hierarchy and bounded growth", () => {
+  const reference = createNaturalLowerBranch();
+  for (const seed of [0, 1, 32, 99, -17, Number.MAX_SAFE_INTEGER]) {
+    const tree = createNaturalLowerBranch(seed);
+    assert.deepEqual(
+      tree.shoots.map((s) => [s.id, s.parent]),
+      reference.shoots.map((s) => [s.id, s.parent]),
+    );
+    const paths = [tree.spine, ...tree.shoots.map((s) => s.path)];
+    const originals = [reference.spine, ...reference.shoots.map((s) => s.path)];
+    paths.forEach((path, i) =>
+      path.forEach((p, j) => {
+        assert.ok(Number.isFinite(p.x) && Number.isFinite(p.y));
+        assert.ok(
+          Math.hypot(p.x - originals[i][j].x, p.y - originals[i][j].y) < 15,
+        );
+      }),
+    );
+    for (const shoot of tree.shoots) {
+      const parent = tree.shoots.find((p) => p.id === shoot.parent);
+      if (parent) assert.ok(shoot.radius < parent.radius);
+      assert.ok(shoot.attachment > 0 && shoot.attachment <= 1);
+    }
   }
+});
+
+test("natural branch generation rejects invalid seeds", () => {
+  for (const seed of [NaN, Infinity, 0.5])
+    assert.throws(() => createNaturalLowerBranch(seed), /seed/i);
 });

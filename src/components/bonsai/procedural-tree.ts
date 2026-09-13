@@ -1,10 +1,5 @@
 import { defaultTreeConfiguration } from "./tree-configuration.ts";
-import {
-  lowerBranchCurves,
-  lowerBranchStudy,
-  sampleBranchCurve,
-} from "./authored-branch.ts";
-import type { BranchCurve } from "./authored-branch.ts";
+import { createNaturalLowerBranch } from "./authored-branch.ts";
 import type { TreeConfiguration } from "./tree-configuration.ts";
 import {
   branchPoint,
@@ -126,6 +121,7 @@ export function createGardenTree(options: GardenTreeOptions = {}): BonsaiTree {
     !["reference", "upright", "windswept", "cascade"].includes(form)
   )
     throw new Error("Invalid tree form, seed, density or spread.");
+  const naturalLowerBranch = createNaturalLowerBranch(seed);
   const branches: TreeBranch[] = [];
   const tree: BonsaiTree = {
     version: 1,
@@ -164,7 +160,6 @@ export function createGardenTree(options: GardenTreeOptions = {}): BonsaiTree {
     wood: "living" | "deadwood" = "living",
     role: "trunk" | "limb" | "shoot" | "root" = "limb",
     path?: readonly Point[],
-    curves?: readonly BranchCurve[],
   ) {
     const parent = parentId
       ? resolveRawGardenTree(tree).find((b) => b.id === parentId)!
@@ -198,16 +193,6 @@ export function createGardenTree(options: GardenTreeOptions = {}): BonsaiTree {
         end,
       ];
     }
-    if (curves) {
-      const place = role === "shoot" ? (p: Point) => p : formPoint;
-      path = curves.flatMap((curve, i) =>
-        sampleBranchCurve(i ? place(curves[i - 1][2]) : start, [
-          place(curve[0]),
-          place(curve[1]),
-          place(curve[2]),
-        ]),
-      );
-    }
     const heading = Math.atan2(dy, dx) - (path ? 0 : Math.atan2(by, bx));
     const length = Math.hypot(dx, dy) / (path ? 1 : Math.hypot(bx, by));
     const angle = (((heading - base) / radians + 540) % 360) - 180;
@@ -215,7 +200,7 @@ export function createGardenTree(options: GardenTreeOptions = {}): BonsaiTree {
       ? [
           { x: 0, y: 0 },
           ...path
-            .map((p) => (role === "shoot" || curves ? p : formPoint(p)))
+            .map((p) => (role === "shoot" ? p : formPoint(p)))
             .map((p) => ({
               x:
                 ((p.x - start.x) * Math.cos(heading) +
@@ -335,15 +320,14 @@ export function createGardenTree(options: GardenTreeOptions = {}): BonsaiTree {
     "low-left",
     "Lower left branch",
     "trunk-hollow",
-    lowerBranchCurves.at(-1)![2],
+    naturalLowerBranch.spine.at(-1)!,
     5.5,
     0,
     0.8,
     0,
     "living",
     "limb",
-    undefined,
-    lowerBranchCurves,
+    naturalLowerBranch.spine,
   );
   branches[branches.length - 1] = {
     ...branches.at(-1)!,
@@ -447,13 +431,9 @@ export function createGardenTree(options: GardenTreeOptions = {}): BonsaiTree {
         x: formPoint(p).x + (p.x - 920) * (spread - 1),
         y: formPoint(p).y,
       });
-      for (const study of lowerBranchStudy) {
+      for (const study of naturalLowerBranch.shoots) {
         const id = `${major}/${study.id}`;
-        const curve: BranchCurve = [
-          place(study.curve[0]),
-          place(study.curve[1]),
-          place(study.curve[2]),
-        ];
+        const path = study.path.map(place);
         const [shoot, tip] = study.id.split("/");
         add(
           id,
@@ -461,22 +441,21 @@ export function createGardenTree(options: GardenTreeOptions = {}): BonsaiTree {
             ? `Shoot ${shoot} · tip ${tip} (${major})`
             : `Lower left branch · shoot ${shoot}`,
           study.parent ? `${major}/${study.parent}` : major,
-          curve[2],
+          path.at(-1)!,
           study.radius,
           0,
           study.attachment,
           study.tufts.length ? density : 0,
           "living",
           "shoot",
-          undefined,
-          [curve],
+          path,
         );
         const branch = resolveRawGardenTree(tree).find((b) => b.id === id)!;
         branches[branches.length - 1] = {
           ...branches.at(-1)!,
           foliageProfile: study.tufts.map(
             ([at, heading, length, shape, light]) => {
-              const p = study.curve[2];
+              const p = study.path.at(-1)!;
               const q = place({
                 x: p.x + Math.cos(heading * radians),
                 y: p.y + Math.sin(heading * radians),

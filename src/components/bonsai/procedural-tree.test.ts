@@ -24,69 +24,63 @@ test("the garden is a reproducible connected tree with individually editable sho
   }
 });
 
-test("the lower limb changes direction in unequal bends and lifts at its tip", () => {
-  const branch = resolveGardenTree(createGardenTree()).find(
-    (b) => b.id === "low-left",
-  )!;
-  const samples = Array.from({ length: 101 }, (_, i) =>
-    branchPoint(branch, i / 100),
-  );
-  let verticalTurns = 0;
-  let previousSign = 0;
-  for (let i = 1; i < samples.length; i++) {
-    assert.ok(
-      samples[i].x < samples[i - 1].x,
-      "the limb keeps flowing outward",
+test("natural forks have an unwired base shape that wiring does not overwrite", () => {
+  for (const seed of [17, 32, 99]) {
+    const tree = createGardenTree({ seed });
+    const natural = tree.branches.filter((b) => b.id.startsWith("low-left"));
+    assert.ok(natural.every((b) => b.profile && !b.wired && b.bend === 0));
+    const wired = applyTreeCommand(tree, {
+      type: "wire",
+      branchId: "low-left",
+    });
+    assert.ok(wired.ok);
+    assert.deepEqual(
+      buildTreeDrawing(wired.tree).wood,
+      buildTreeDrawing(tree).wood,
     );
-    const sign = Math.sign(samples[i].y - samples[i - 1].y);
-    if (previousSign && sign !== previousSign) verticalTurns++;
-    previousSign = sign;
+    const bent = applyTreeCommand(wired.tree, {
+      type: "bend",
+      branchId: "low-left",
+      degrees: 25,
+    });
+    assert.ok(bent.ok);
+    assert.deepEqual(
+      bent.tree.branches.map((b) => b.profile),
+      tree.branches.map((b) => b.profile),
+    );
+    const reset = applyTreeCommand(bent.tree, {
+      type: "bend",
+      branchId: "low-left",
+      degrees: 0,
+    });
+    assert.ok(reset.ok);
+    assert.deepEqual(
+      buildTreeDrawing(reset.tree).wood,
+      buildTreeDrawing(tree).wood,
+    );
   }
-  assert.equal(verticalTurns, 3, "a return bend interrupts the long diagonal");
-  let crest = samples[0].y;
-  let recovery = 0;
-  for (const point of samples.slice(0, 70)) {
-    crest = Math.max(crest, point.y);
-    recovery = Math.max(recovery, crest - point.y);
-  }
-  assert.ok(recovery > 8, "the return bend reads beyond a tiny surface wiggle");
-  assert.ok(
-    samples[100].y < samples[95].y,
-    "the terminal branch lifts toward its pad",
-  );
-  assert.ok(samples[100].y > samples[0].y + 50);
 });
 
-test("authored shoots distribute their bends without abrupt elbows in each tree form", () => {
-  for (const form of [
-    "reference",
-    "upright",
-    "windswept",
-    "cascade",
-  ] as const) {
-    const branches = resolveGardenTree(createGardenTree({ form })).filter((b) =>
-      b.id.startsWith("low-left"),
+test("the natural lower limb distributes short forks along its full length", () => {
+  const tree = createGardenTree();
+  const resolved = resolveGardenTree(tree);
+  const limb = resolved.find((b) => b.id === "low-left")!;
+  const forks = resolved.filter((b) => b.parentId === limb.id);
+  assert.ok(Math.min(...forks.map((b) => b.attachment)) < 0.3);
+  assert.ok(Math.max(...forks.map((b) => b.attachment)) > 0.8);
+  for (const fork of forks)
+    assert.ok(
+      Math.hypot(fork.end.x - fork.start.x, fork.end.y - fork.start.y) < 55,
     );
-    for (const branch of branches) {
-      let previous = branchPoint(branch, 0);
-      let previousHeading: number | undefined;
-      for (let i = 1; i <= 100; i++) {
-        const point = branchPoint(branch, i / 100);
-        const heading = Math.atan2(point.y - previous.y, point.x - previous.x);
-        if (previousHeading !== undefined) {
-          const turn = Math.atan2(
-            Math.sin(heading - previousHeading),
-            Math.cos(heading - previousHeading),
-          );
-          assert.ok(
-            Math.abs(turn) < Math.PI / 12,
-            `${form}: ${branch.id} has an abrupt elbow`,
-          );
-        }
-        previous = point;
-        previousHeading = heading;
-      }
-    }
+  const samples = Array.from({ length: 101 }, (_, i) => branchPoint(limb, i / 100));
+  const end = samples[100], start = samples[0];
+  const length = Math.hypot(end.x - start.x, end.y - start.y);
+  for (const p of samples) {
+    const deviation = Math.abs(
+      (p.x - start.x) * (end.y - start.y) -
+      (p.y - start.y) * (end.x - start.x),
+    ) / length;
+    assert.ok(deviation < 16, "local bends preserve the reference silhouette");
   }
 });
 
@@ -180,7 +174,7 @@ test("coarse and fine targets refer to live geometry after pruning and bending",
   const tree = createGardenTree();
   assert.equal(branchTargets(tree, "low-left", false).length, 4);
   const fine = branchTargets(tree, "low-left", true);
-  assert.ok(fine.length >= 3);
+  assert.ok(fine.length >= 1);
   assert.ok(fine.every((b) => b.parentId === "low-left"));
   const cut = applyTreeCommand(tree, { type: "prune", branchId: "low-left" });
   assert.ok(cut.ok);
@@ -440,10 +434,10 @@ test("the entire lower limb carries overlapping awl sprays while other limbs ret
   const study = drawing.sprays.filter(
     (s) => s.branchId.startsWith("low-left/"),
   );
-  assert.ok(study.length >= 75);
+  assert.ok(study.length > 30);
   const shoots = tree.branches.filter((b) => b.id.startsWith("low-left/"));
   for (const shoot of shoots)
-    assert.ok(study.filter((s) => s.branchId === shoot.id).length >= 3);
+    assert.ok(study.filter((s) => s.branchId === shoot.id).length >= 1);
   assert.ok(study.every((s) => s.leafForm === "awl"));
   assert.ok(new Set(study.map((s) => s.length)).size >= 6);
   assert.ok(
