@@ -427,6 +427,35 @@ test("authored tufts follow their branch and retain their shapes through care", 
   assert.equal(buildTreeDrawing(empty.tree).sprays.length, 0);
 });
 
+test("the secondary branch study carries varied awl sprays only on its own subtree", () => {
+  const tree = createGardenTree();
+  const drawing = buildTreeDrawing(tree);
+  const study = drawing.sprays.filter(
+    (s) => s.branchId === "low-left/1" || s.branchId.startsWith("low-left/1/"),
+  );
+  assert.ok(study.length >= 18);
+  assert.ok(study.every((s) => s.leafForm === "awl"));
+  assert.ok(new Set(study.map((s) => s.length)).size >= 6);
+  assert.ok(
+    drawing.sprays
+      .filter((s) => !study.includes(s))
+      .every((s) => s.leafForm !== "awl"),
+  );
+  const result = applyTreeCommand(tree, {
+    type: "trim",
+    branchId: "low-left/1",
+    amount: 0.4,
+  });
+  assert.ok(result.ok);
+  const trimmed = buildTreeDrawing(result.tree).sprays;
+  for (const spray of trimmed)
+    assert.deepEqual(
+      spray,
+      drawing.sprays.find((s) => s.id === spray.id),
+    );
+  assert.ok(trimmed.length < drawing.sprays.length);
+});
+
 test("canvas bounds tolerate engine rounding at integral drawing coordinates", async () => {
   const { treeDrawingBounds } = await import("./procedural-tree.ts");
   const sprays = [

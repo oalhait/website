@@ -50,6 +50,14 @@ const shootLayouts = {
 function authoredTuft(spray: FoliageSpray): NeedleDrawing[] {
   const marks: NeedleDrawing[] = [];
   const size = spray.length;
+  const awl = spray.leafForm === "awl";
+  const identity = awl
+    ? [...spray.id].reduce(
+        (seed, c) => Math.imul(seed ^ c.charCodeAt(0), 16777619),
+        2166136261,
+      ) >>> 0
+    : 0;
+  const variation = (i: number) => Math.sin(identity * 0.001 + i * 2.399);
   const world = (point: Point): Point => ({
     x:
       spray.origin.x +
@@ -74,12 +82,12 @@ function authoredTuft(spray: FoliageSpray): NeedleDrawing[] {
         y: start.y + Math.sin(heading) * length * t + Math.cos(heading) * bend,
       };
     };
-    const width = size * 0.09;
+    const width = awl ? length * 0.032 : size * 0.09;
     const left: Point[] = [],
       right: Point[] = [];
     for (let i = 0; i <= 16; i++) {
       const t = i / 16,
-        radius = width * (1 - t * 0.5);
+        radius = width * (1 - t * (awl ? 0.8 : 0.5));
       left.push(world(point(t, radius)));
       right.push(world(point(t, -radius)));
     }
@@ -91,20 +99,30 @@ function authoredTuft(spray: FoliageSpray): NeedleDrawing[] {
       tone: 0.18,
       shadow: true,
     });
-    const pairs = Math.max(5, Math.round((length / size) * 12));
+    const pairs = Math.max(5, Math.round((length / size) * (awl ? 18 : 12)));
     for (let i = 0; i <= pairs; i++) {
       const t = 0.08 + (i / pairs) * 0.91;
       for (const side of [-1, 1, 0]) {
-        const phase = seed * 3.13 + i * 2.7 + side;
+        const phase =
+          seed * 3.13 + i * 2.7 + side + (awl ? variation(seed) : 0);
         const at = Math.min(1, t + (side > 0 ? 0.026 : 0));
         const base = point(at, side * width * (1 - at * 0.5) * 0.55);
         const angle =
           heading +
           curl * 0.6 * Math.PI * Math.cos(at * Math.PI * 0.6) +
-          side * (0.12 + (Math.sin(phase) + 1) * 0.055);
+          side *
+            (awl
+              ? 0.3 + (Math.sin(phase) + 1) * 0.07
+              : 0.12 + (Math.sin(phase) + 1) * 0.055);
         const leafLength =
-          size * (0.085 + (Math.sin(phase * 1.9) + 1) * 0.012) * (1 - 0.12 * t);
-        const leafWidth = size * (0.035 + (Math.cos(phase) + 1) * 0.007);
+          size *
+          (awl
+            ? 0.15 + (Math.sin(phase * 1.9) + 1) * 0.02
+            : 0.085 + (Math.sin(phase * 1.9) + 1) * 0.012) *
+          (1 - (awl ? 0.28 : 0.12) * t);
+        const leafWidth = awl
+          ? leafLength * (0.12 + (Math.cos(phase) + 1) * 0.015)
+          : size * (0.035 + (Math.cos(phase) + 1) * 0.007);
         const leafPoint = (along: number, across: number) =>
           world({
             x: base.x + Math.cos(angle) * along - Math.sin(angle) * across,
@@ -114,8 +132,12 @@ function authoredTuft(spray: FoliageSpray): NeedleDrawing[] {
           back: Point[] = [];
         for (let j = 0; j <= 8; j++) {
           const u = j / 8,
-            radius = Math.sqrt(Math.sin(Math.PI * u)) * leafWidth;
-          const curve = Math.sin(Math.PI * u) * side * leafLength * 0.12;
+            radius =
+              (awl
+                ? Math.sin(Math.PI * u) * (1 - u * 0.65)
+                : Math.sqrt(Math.sin(Math.PI * u))) * leafWidth;
+          const curve =
+            Math.sin(Math.PI * u) * side * leafLength * (awl ? 0.025 : 0.12);
           outline.push(leafPoint(u * leafLength, curve + radius));
           back.push(leafPoint(u * leafLength, curve - radius * 0.65));
         }
@@ -145,17 +167,19 @@ function authoredTuft(spray: FoliageSpray): NeedleDrawing[] {
     0,
   );
   shootLayouts[spray.shape!].forEach(([at, heading, length], i) => {
+    const direction = heading + (awl ? variation(i + 3) * 0.13 : 0);
+    const extent = length * (awl ? 0.95 + variation(i + 7) * 0.14 : 1);
     const axis = shoot(
-      spine(at),
-      heading,
-      size * length,
+      spine(at + (awl ? variation(i + 2) * 0.035 : 0)),
+      direction,
+      size * extent,
       i % 2 ? 0.12 : -0.09,
       i + 1,
     );
     if (length > 0.5)
       shoot(
         axis(0.58),
-        heading + (i % 2 ? 0.53 : -0.53),
+        direction + (i % 2 ? 0.53 : -0.53),
         size * 0.23,
         0.07,
         i + 8,

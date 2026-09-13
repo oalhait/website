@@ -177,3 +177,71 @@ test("juniper scales remain compact around the shoot instead of protruding as lo
     }
   }
 });
+
+test("awl foliage has fine pointed leaves with narrower tips than shoulders", () => {
+  const leaves = needleTuft({
+    ...spray,
+    shape: "crest",
+    leafForm: "awl",
+  }).filter((mark) => mark.fine);
+  assert.ok(leaves.length > 80);
+  for (const leaf of leaves) {
+    const dx = leaf.shadeTo.x - leaf.shadeFrom.x;
+    const dy = leaf.shadeTo.y - leaf.shadeFrom.y;
+    const length = Math.hypot(dx, dy);
+    const projections = leaf.outline.map((p) => ({
+      along:
+        ((p.x - leaf.shadeFrom.x) * dx + (p.y - leaf.shadeFrom.y) * dy) /
+        length,
+      across:
+        (-(p.x - leaf.shadeFrom.x) * dy + (p.y - leaf.shadeFrom.y) * dx) /
+        length,
+    }));
+    const width =
+      Math.max(...projections.map((p) => p.across)) -
+      Math.min(...projections.map((p) => p.across));
+    assert.ok(
+      length / width > 2.8,
+      "leaves remain slender rather than rounded scales",
+    );
+    const shoulder = Math.max(
+      ...projections
+        .filter((p) => p.along < length * 0.55)
+        .map((p) => Math.abs(p.across)),
+    );
+    const tip = Math.max(
+      ...projections
+        .filter((p) => p.along > length * 0.75)
+        .map((p) => Math.abs(p.across)),
+    );
+    assert.ok(tip < shoulder * 0.65);
+  }
+});
+
+test("awl sprays vary by identity while preserving their marks when moved", () => {
+  const source = {
+    ...spray,
+    shape: "swept" as const,
+    leafForm: "awl" as const,
+  };
+  const before = needleTuft(source);
+  assert.deepEqual(needleTuft(source), before);
+  assert.notDeepEqual(needleTuft({ ...source, id: "another-spray" }), before);
+  const moved = needleTuft({
+    ...source,
+    origin: { x: 50, y: 60 },
+    angle: source.angle + Math.PI / 2,
+  });
+  before.forEach((mark, i) =>
+    mark.outline.forEach((p, j) => {
+      const q = moved[i].outline[j];
+      assert.ok(
+        Math.hypot(q.x - (50 - (p.y - 30)), q.y - (60 + (p.x - 20))) < 1e-8,
+      );
+      assert.ok(
+        Math.hypot(p.x - spray.origin.x, p.y - spray.origin.y) <=
+          spray.length * 2,
+      );
+    }),
+  );
+});

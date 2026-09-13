@@ -46,6 +46,7 @@ export type FoliageSpray = Readonly<{
   length: number;
   tone: number;
   shape?: FoliageCluster["shape"];
+  leafForm?: FoliageCluster["leafForm"];
 }>;
 export type TreeDrawing = Readonly<{
   configuration?: TreeConfiguration;
@@ -486,7 +487,14 @@ export function createGardenTree(options: GardenTreeOptions = {}): BonsaiTree {
                   540) %
                   360) -
                 180;
-              return { at, angle, length: length * 1.25, shape, light };
+              return {
+                at,
+                angle,
+                length: length * 1.25,
+                shape,
+                light,
+                ...(study.leafForm ? { leafForm: study.leafForm } : {}),
+              };
             },
           ),
         };
@@ -778,6 +786,7 @@ export function buildTreeDrawing(tree: BonsaiTree): TreeDrawing {
           length: cluster.length * configuration.needleLength,
           tone: cluster.light,
           shape: cluster.shape,
+          ...(cluster.leafForm ? { leafForm: cluster.leafForm } : {}),
         });
       });
       continue;

@@ -11,6 +11,7 @@ export type FoliageCluster = Readonly<{
   angle: number;
   length: number;
   shape: "crest" | "open" | "swept" | "drooping";
+  leafForm?: "scale" | "awl";
   light: number;
 }>;
 export type TreeBranch = Readonly<{
@@ -101,6 +102,8 @@ export function createTree(input: BonsaiTree): BonsaiTree {
             cluster.length > 40 ||
             cluster.light < 0 ||
             cluster.light > 1 ||
+            (cluster.leafForm !== undefined &&
+              !["scale", "awl"].includes(cluster.leafForm)) ||
             !["crest", "open", "swept", "drooping"].includes(cluster.shape),
         ))
     )

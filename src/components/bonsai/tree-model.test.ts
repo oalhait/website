@@ -223,6 +223,7 @@ test("authored foliage clusters are validated and copied with their branch", () 
                 angle: -45,
                 length: 12,
                 shape: "crest" as const,
+                leafForm: "awl" as const,
                 light: 0.6,
               },
             ],
@@ -248,6 +249,7 @@ test("authored foliage clusters are validated and copied with their branch", () 
     { length: 0 },
     { length: 45 },
     { shape: "unknown" },
+    { leafForm: "unknown" },
     { light: -1 },
   ]) {
     assert.throws(() =>
