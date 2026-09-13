@@ -1,5 +1,12 @@
+import {
+  needleTuft,
+  barkSurface,
+  woodPigment,
+  paperPigment,
+} from "./tree-materials.ts";
 import { defaultTreeConfiguration } from "./tree-configuration.ts";
 import type { Point } from "./tree-model.ts";
+import { treeDrawingBounds } from "./procedural-tree.ts";
 import type { TreeDrawing } from "./procedural-tree.ts";
 
 export type TreePalette = Readonly<{
@@ -11,12 +18,12 @@ export type TreePalette = Readonly<{
   needles: readonly [string, string, string, string];
 }>;
 export const gardenPalette: TreePalette = {
-  ink: "#242a23",
-  bark: "#886240",
+  ink: "#232521",
+  bark: "#80563e",
   barkLight: "#ba9365",
   deadwood: "#c7b995",
   deadwoodLight: "#dfd0a7",
-  needles: ["#243028", "#48523b", "#858365", "#b8b18a"],
+  needles: ["#242824", "#44483e", "#858675", "#b2b09b"],
 };
 
 function line(ctx: CanvasRenderingContext2D, points: readonly Point[]) {
@@ -46,45 +53,111 @@ export function paintTree(
         : palette.bark;
     ctx.fill();
     ctx.strokeStyle = palette.ink;
-    ctx.lineWidth = wood.radius > 4 ? 1.1 : 0.55;
+    ctx.lineWidth = wood.radius > 4 ? 1.8 : 0.85;
     ctx.save();
     ctx.clip();
-    if (wood.trunk) {
-      for (let i = 2; i < wood.center.length - 2; i += 2) {
-        const p = wood.center[i],
-          next = wood.center[i + 1],
-          r = wood.radii[i];
-        const a = Math.atan2(next.y - p.y, next.x - p.x);
-        for (let j = 0; j < 6; j++) {
-          const phase = i * 17.7 + j * 13.1;
-          const side = Math.sin(phase) * r * 0.9;
+    for (let i = 1; i < wood.center.length; i++) {
+      const p = wood.center[i - 1],
+        q = wood.center[i];
+      const angle = Math.atan2(q.y - p.y, q.x - p.x);
+      const nx = -Math.sin(angle),
+        ny = Math.cos(angle);
+      const r = wood.radii[i - 1],
+        nextRadius = wood.radii[i];
+      const light = nx * -0.7 + ny * -0.7 > 0 ? 1 : -1;
+      const shade = ctx.createLinearGradient(
+        p.x - nx * r * light,
+        p.y - ny * r * light,
+        p.x + nx * r * light,
+        p.y + ny * r * light,
+      );
+      const colors = wood.deadwood
+        ? ["#555c4c", "#a39d82", palette.deadwoodLight, palette.deadwood]
+        : ["#2b2a21", "#593f2c", palette.bark, palette.barkLight];
+      shade.addColorStop(0, colors[0]);
+      shade.addColorStop(0.34, colors[1]);
+      shade.addColorStop(0.8, colors[2]);
+      shade.addColorStop(1, colors[3]);
+      line(ctx, [
+        { x: p.x + nx * r, y: p.y + ny * r },
+        { x: q.x + nx * nextRadius, y: q.y + ny * nextRadius },
+        { x: q.x - nx * nextRadius, y: q.y - ny * nextRadius },
+        { x: p.x - nx * r, y: p.y - ny * r },
+      ]);
+      ctx.closePath();
+      ctx.fillStyle = shade;
+      ctx.fill();
+    }
+    if (wood.radius > 3) {
+      const pigment = woodPigment(wood, palette, configuration.barkTexture);
+      const surface = document.createElement("canvas");
+      surface.width = pigment.width;
+      surface.height = pigment.height;
+      const material = surface.getContext("2d");
+      if (material) {
+        const data = material.createImageData(pigment.width, pigment.height);
+        data.data.set(pigment.pixels);
+        material.putImageData(data, 0, 0);
+        let distance = 0;
+        for (let i = 1; i < wood.center.length; i++) {
+          const p = wood.center[i - 1],
+            q = wood.center[i],
+            dx = q.x - p.x,
+            dy = q.y - p.y,
+            length = Math.hypot(dx, dy);
+          if (length < 0.001) continue;
+          const r = Math.max(wood.radii[i - 1], wood.radii[i]);
           ctx.save();
-          ctx.translate(p.x - Math.sin(a) * side, p.y + Math.cos(a) * side);
-          ctx.rotate(a + Math.sin(phase * 2) * 0.35);
-          const length = 1.5 + (Math.sin(phase * 3) + 1) * 2.8,
-            width = 0.4 + (Math.cos(phase * 4) + 1) * r * 0.07;
-          ctx.beginPath();
-          for (let k = 0; k < 8; k++) {
-            const angle = (k / 8) * Math.PI * 2,
-              ragged = 0.7 + Math.sin(phase + k * 9) * 0.25;
-            const x = Math.cos(angle) * length * ragged,
-              y = Math.sin(angle) * width * ragged;
-            if (k) ctx.lineTo(x, y);
-            else ctx.moveTo(x, y);
-          }
-          ctx.closePath();
-          ctx.globalAlpha = configuration.barkTexture * (j === 0 ? 0.85 : 0.7);
-          ctx.fillStyle =
-            j === 0
-              ? palette.barkLight
-              : j === 1
-                ? "#a2784c"
-                : j < 4
-                  ? palette.bark
-                  : palette.ink;
-          ctx.fill();
+          ctx.translate(p.x, p.y);
+          ctx.transform(
+            -dy / length,
+            dx / length,
+            dx / length,
+            dy / length,
+            0,
+            0,
+          );
+          ctx.drawImage(
+            surface,
+            0,
+            (distance / pigment.length) * pigment.height,
+            pigment.width,
+            Math.max(0.1, (length / pigment.length) * pigment.height),
+            -r,
+            -0.1,
+            r * 2,
+            length + 0.2,
+          );
           ctx.restore();
+          distance += length;
         }
+      }
+    }
+    if (!wood.deadwood && wood.radius > 3) {
+      const surface = barkSurface(wood);
+      for (const ridge of surface.ridges) {
+        line(ctx, ridge.outline);
+        ctx.closePath();
+        ctx.globalAlpha = configuration.barkTexture * (0.1 + ridge.tone * 0.1);
+        ctx.fillStyle = ridge.tone > 0.5 ? palette.bark : "#493022";
+        ctx.fill();
+        line(ctx, ridge.edge);
+        ctx.strokeStyle = palette.barkLight;
+        ctx.lineWidth = 0.6;
+        ctx.globalAlpha = configuration.barkTexture * 0.35;
+        ctx.stroke();
+      }
+      for (const hollow of surface.hollows) {
+        line(ctx, hollow.outline);
+        ctx.closePath();
+        ctx.fillStyle = "#211f19";
+        ctx.globalAlpha = configuration.barkTexture * 0.9;
+        ctx.fill();
+        line(ctx, hollow.edge);
+        ctx.strokeStyle = "#aa8051";
+        ctx.lineWidth = 0.7;
+        ctx.globalAlpha = configuration.barkTexture * 0.7;
+        ctx.stroke();
       }
     }
     wood.grain.forEach((points, i) => {
@@ -95,11 +168,11 @@ export function paintTree(
             ? palette.deadwoodLight
             : palette.barkLight
           : palette.ink;
-      ctx.globalAlpha = (wood.trunk ? 0.7 : 0.8) * configuration.barkTexture;
-      ctx.lineWidth = i % 4 === 0 ? (wood.trunk ? 1.4 : 0.8) : 0.4;
+      ctx.globalAlpha = (wood.trunk ? 0.22 : 0.45) * configuration.barkTexture;
+      ctx.lineWidth = i % 4 === 0 ? 0.75 : 0.35;
       ctx.stroke();
     });
-    ctx.globalAlpha = 0.55 * configuration.barkTexture;
+    ctx.globalAlpha = 0.28 * configuration.barkTexture;
     for (let i = 2; i < wood.center.length; i += 2) {
       const p = wood.center[i],
         r = wood.radii[i];
@@ -113,7 +186,7 @@ export function paintTree(
     }
     ctx.restore();
     ctx.strokeStyle = palette.ink;
-    ctx.lineWidth = wood.radius > 4 ? 1.1 : 0.55;
+    ctx.lineWidth = wood.radius > 4 ? 1.8 : 0.85;
     const half = wood.outline.length / 2;
     line(ctx, wood.outline.slice(0, half));
     ctx.stroke();
@@ -121,57 +194,36 @@ export function paintTree(
     ctx.stroke();
   }
   for (const spray of drawing.sprays) {
-    const { origin, angle, length, tone } = spray;
-    const dx = Math.cos(angle),
-      dy = Math.sin(angle);
-    const tip = { x: origin.x + dx * length, y: origin.y + dy * length };
-    ctx.globalAlpha = 0.93;
-    ctx.strokeStyle = palette.needles[0];
-    ctx.lineWidth = 0.65;
-    line(ctx, [origin, tip]);
-    ctx.stroke();
-    for (let i = 0; i < 7; i++) {
-      const variation = Math.sin(tone * 113 + i * 31.7);
-      const t = 0.12 + (i % 3) * 0.13;
-      const p = {
-        x: origin.x + dx * length * t,
-        y: origin.y + dy * length * t,
-      };
-      const a = angle + (i / 6 - 0.5) * 2.65 + variation * 0.19;
-      const size = length * (0.7 + Math.sin(i * 13.9 + tone * 37) * 0.24);
-      const end = { x: p.x + Math.cos(a) * size, y: p.y + Math.sin(a) * size };
-      const curve = variation * size * 0.13;
-      const middle = {
-        x: (p.x + end.x) / 2 - Math.sin(a) * curve,
-        y: (p.y + end.y) / 2 + Math.cos(a) * curve,
-      };
-      const width = 2.3 + tone * 1.2;
-      ctx.beginPath();
-      ctx.moveTo(p.x, p.y);
-      ctx.quadraticCurveTo(
-        middle.x - Math.sin(a) * width,
-        middle.y + Math.cos(a) * width,
-        end.x,
-        end.y,
-      );
-      ctx.quadraticCurveTo(
-        middle.x + Math.sin(a) * width,
-        middle.y - Math.cos(a) * width,
-        p.x,
-        p.y,
-      );
+    for (const needle of needleTuft(spray)) {
+      line(ctx, needle.outline);
       ctx.closePath();
-      ctx.fillStyle = palette.needles[0];
+      if (needle.shadow) {
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = palette.needles[0];
+        ctx.fill();
+        continue;
+      }
+      const shade = ctx.createLinearGradient(
+        needle.shadeFrom.x,
+        needle.shadeFrom.y,
+        needle.shadeTo.x,
+        needle.shadeTo.y,
+      );
+      shade.addColorStop(0, palette.needles[1]);
+      shade.addColorStop(0.28, palette.needles[2]);
+      shade.addColorStop(0.58, palette.needles[1]);
+      shade.addColorStop(1, palette.needles[0]);
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = shade;
       ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(p.x, p.y);
-      ctx.quadraticCurveTo(middle.x, middle.y, end.x, end.y);
-      ctx.strokeStyle =
-        tone > 0.42 && i % 2 === 0
-          ? configuration.foliageColor
-          : palette.needles[tone > 0.28 ? 2 : 1];
-      ctx.lineWidth = tone > 0.42 ? 1.05 : 0.65;
+      ctx.strokeStyle = palette.needles[0];
+      ctx.lineWidth = 1.0;
       ctx.stroke();
+      line(ctx, needle.highlight);
+      ctx.closePath();
+      ctx.globalAlpha = 0.6 + needle.tone * 0.4;
+      ctx.fillStyle = configuration.foliageColor;
+      ctx.fill();
     }
   }
   ctx.globalAlpha = 1;
@@ -183,6 +235,23 @@ export function paintTree(
     ctx.lineWidth = 0.85;
     ctx.strokeStyle = "#b99260";
     ctx.stroke();
+  }
+  const pigment = paperPigment();
+  const paper = document.createElement("canvas");
+  paper.width = pigment.width;
+  paper.height = pigment.height;
+  const paperContext = paper.getContext("2d");
+  if (paperContext) {
+    const data = paperContext.createImageData(pigment.width, pigment.height);
+    data.data.set(pigment.pixels);
+    paperContext.putImageData(data, 0, 0);
+    const pattern = ctx.createPattern(paper, "repeat");
+    if (pattern) {
+      const bounds = treeDrawingBounds(drawing);
+      ctx.globalCompositeOperation = "source-atop";
+      ctx.fillStyle = pattern;
+      ctx.fillRect(bounds.x, bounds.y, bounds.width, bounds.height);
+    }
   }
   ctx.restore();
 }

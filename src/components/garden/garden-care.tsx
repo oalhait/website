@@ -93,7 +93,6 @@ export default function GardenCare({
           onClick={() => {
             setPane("shape");
             onShape(true);
-            if (fine) onFine();
           }}
         >
           Shape & style

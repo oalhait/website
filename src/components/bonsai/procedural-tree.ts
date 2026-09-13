@@ -104,7 +104,7 @@ export function resolveGardenTree(tree: BonsaiTree): ResolvedBranch[] {
 const tangent = branchDirection;
 
 export function createGardenTree(options: GardenTreeOptions = {}): BonsaiTree {
-  const { seed = 17, density = 0.75, spread = 1, form = "reference" } = options;
+  const { seed = 17, density = 0.9, spread = 1, form = "reference" } = options;
   if (
     !Number.isSafeInteger(seed) ||
     !Number.isFinite(density) ||
@@ -167,6 +167,26 @@ export function createGardenTree(options: GardenTreeOptions = {}): BonsaiTree {
       dy = endpoint.y - start.y;
     const bx = 0.55 + 0.45 * Math.cos(bend * radians),
       by = 0.45 * Math.sin(bend * radians);
+    if (!path && role === "shoot" && radius > 1) {
+      const turn = Math.sin(bend * radians);
+      const nx = -dy,
+        ny = dx;
+      path = [
+        {
+          x: start.x + dx * 0.24 + nx * turn * 0.16,
+          y: start.y + dy * 0.24 + ny * turn * 0.16,
+        },
+        {
+          x: start.x + dx * 0.51 - nx * 0.035,
+          y: start.y + dy * 0.51 - ny * 0.035,
+        },
+        {
+          x: start.x + dx * 0.76 + nx * turn * 0.12,
+          y: start.y + dy * 0.76 + ny * turn * 0.12,
+        },
+        end,
+      ];
+    }
     const heading = Math.atan2(dy, dx) - (path ? 0 : Math.atan2(by, bx));
     const length = Math.hypot(dx, dy) / (path ? 1 : Math.hypot(bx, by));
     const angle = (((heading - base) / radians + 540) % 360) - 180;
@@ -174,7 +194,7 @@ export function createGardenTree(options: GardenTreeOptions = {}): BonsaiTree {
       ? [
           { x: 0, y: 0 },
           ...path
-            .map(formPoint)
+            .map((p) => (role === "shoot" ? p : formPoint(p)))
             .map((p) => ({
               x:
                 ((p.x - start.x) * Math.cos(heading) +
@@ -413,27 +433,38 @@ export function createGardenTree(options: GardenTreeOptions = {}): BonsaiTree {
   };
   for (const major of majorBranches) {
     const rng = randomFrom(`${seed}:${major}`);
+    const parent = resolveRawGardenTree(tree).find((b) => b.id === major)!;
     pads[major].forEach((p, i) => {
       const id = `${major}/${i + 1}`;
       const end = {
         x: formPoint(p).x + (p.x - 920) * (spread - 1) + (rng() - 0.5) * 3,
         y: formPoint(p).y + (rng() - 0.5) * 3,
       };
-      const attachment = 0.25 + (i / 7) * 0.72;
+      let attachment = 0.1,
+        closest = Infinity;
+      for (let j = 2; j <= 38; j++) {
+        const point = branchPoint(parent, j / 40);
+        const distance = Math.hypot(point.x - end.x, point.y - end.y);
+        if (distance < closest) {
+          closest = distance;
+          attachment = Math.max(0.08, j / 40 - 0.08);
+        }
+      }
       add(
         id,
         `${branches.find((b) => b.id === major)!.name} · shoot ${i + 1}`,
         major,
         end,
-        1.6 + rng() * 0.65,
+        2.4 + rng() * 0.75,
         (rng() - 0.5) * 48,
         attachment,
         density * 0.45,
         "living",
         "shoot",
       );
-      for (let j = 0; j < 4; j++) {
-        const theta = -Math.PI + (j / 3) * Math.PI + (rng() - 0.5) * 0.45;
+      for (let j = 0; j < 6; j++) {
+        const theta =
+          -Math.PI - 0.12 + (j / 5) * Math.PI * 1.21 + (rng() - 0.5) * 0.35;
         const reach = 9 + rng() * 10;
         add(
           `${id}/${j + 1}`,
@@ -443,7 +474,7 @@ export function createGardenTree(options: GardenTreeOptions = {}): BonsaiTree {
             x: end.x + Math.cos(theta) * reach,
             y: end.y + Math.sin(theta) * reach * 0.7 + rng() * 3,
           },
-          0.5 + rng() * 0.35,
+          0.6 + rng() * 0.4,
           (rng() - 0.5) * 40,
           0.65 + rng() * 0.35,
           density,
@@ -459,7 +490,7 @@ export function createGardenTree(options: GardenTreeOptions = {}): BonsaiTree {
     "Old deadwood",
     "trunk",
     { x: 1008, y: 575 },
-    11,
+    14,
     0,
     0.17,
     0,
@@ -533,7 +564,7 @@ export function createGardenTree(options: GardenTreeOptions = {}): BonsaiTree {
     "Hollow snag",
     "trunk-hollow",
     { x: 950, y: 594 },
-    2.6,
+    4.4,
     0,
     0.6,
     0,
@@ -585,23 +616,29 @@ export function buildTreeDrawing(tree: BonsaiTree): TreeDrawing {
       left: Point[] = [],
       right: Point[] = [],
       radii: number[] = [];
-    const continuation = resolved.find(
-      (b) => b.parentId === branch.id && b.role === "trunk",
-    );
+    const continuation = resolved
+      .filter(
+        (b) =>
+          b.parentId === branch.id &&
+          b.attachment === 1 &&
+          (b.role === "trunk" ||
+            (branch.wood === "deadwood" && b.wood === "deadwood")),
+      )
+      .sort((a, b) => b.radius - a.radius || a.id.localeCompare(b.id))[0];
     const tipRatio = continuation
       ? continuation.radius / branch.radius
       : branch.role === "trunk"
         ? 0.48
         : branch.wood === "deadwood"
           ? 0.035
-          : 0.12;
+          : 0.3;
     for (let i = 0; i <= count; i++) {
       const t = i / count,
         p = branchPoint(branch, t),
         angle = tangent(branch, t);
       const rough =
         (rng() - 0.5) *
-        Math.min(1.8, branch.radius * 0.26) *
+        Math.min(0.8, branch.radius * 0.16) *
         Math.sin(Math.PI * t);
       const radius =
         branch.radius *
@@ -664,11 +701,16 @@ export function buildTreeDrawing(tree: BonsaiTree): TreeDrawing {
     }
     if (branch.foliage <= 0) continue;
     const leaves = randomFrom(`${tree.id}:${branch.id}:needles`);
-    for (let i = 0; i < 5; i++) {
-      const t = 0.36 + leaves() * 0.64;
+    for (let i = 0; i < 3; i++) {
+      const t = 0.5 + leaves() * 0.5;
       const side = leaves() > 0.5 ? 1 : -1;
-      const angle = tangent(branch, t) + side * (0.1 + leaves() * 0.35);
-      const length = 8 + leaves() * 9;
+      const direction = tangent(branch, t);
+      const turn = Math.atan2(
+        Math.sin(direction + Math.PI / 2),
+        Math.cos(direction + Math.PI / 2),
+      );
+      const angle = -Math.PI / 2 + turn * 0.3 + side * leaves() * 0.15;
+      const length = 9.6 + leaves() * 7.2;
       const tone = leaves();
       const visibility = leaves();
       if (visibility > branch.foliage * configuration.fullness) continue;
@@ -686,12 +728,17 @@ export function buildTreeDrawing(tree: BonsaiTree): TreeDrawing {
   if (trunk.length > 1) {
     const center = trunk.flatMap((w, i) => (i ? w.center.slice(1) : w.center));
     const radii = trunk.flatMap((w, i) => (i ? w.radii.slice(1) : w.radii));
-    const left = trunk.flatMap((w, i) =>
-      w.outline.slice(i ? 1 : 0, w.outline.length / 2),
-    );
-    const right = trunk.flatMap((w, i) =>
-      [...w.outline.slice(w.outline.length / 2)].reverse().slice(i ? 1 : 0),
-    );
+    const left: Point[] = [],
+      right: Point[] = [];
+    for (let i = 0; i < center.length; i++) {
+      const previous = center[Math.max(0, i - 2)],
+        next = center[Math.min(center.length - 1, i + 2)];
+      const angle = Math.atan2(next.y - previous.y, next.x - previous.x);
+      const nx = -Math.sin(angle) * radii[i],
+        ny = Math.cos(angle) * radii[i];
+      left.push({ x: center[i].x + nx, y: center[i].y + ny });
+      right.push({ x: center[i].x - nx, y: center[i].y - ny });
+    }
     const barkRandom = randomFrom(`${tree.id}:trunk-bark`);
     const grain = Array.from({ length: 170 }, () => {
       const first = Math.floor(barkRandom() * (center.length - 8));

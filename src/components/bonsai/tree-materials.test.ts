@@ -1,0 +1,108 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { needleTuft, barkSurface } from "./tree-materials.ts";
+import { buildTreeDrawing, createGardenTree } from "./procedural-tree.ts";
+
+const spray = {
+  id: "tip:1",
+  branchId: "tip",
+  origin: { x: 20, y: 30 },
+  angle: -Math.PI / 2,
+  length: 12,
+  tone: 0.6,
+};
+
+test("needle tufts have filled tapered bodies and bounded highlights", () => {
+  const needles = needleTuft(spray);
+  assert.ok(needles.length >= 9);
+  for (const needle of needles) {
+    assert.ok(needle.outline.length >= 12);
+    for (const p of [...needle.outline, ...needle.highlight]) {
+      assert.ok(Number.isFinite(p.x) && Number.isFinite(p.y));
+      assert.ok(
+        Math.hypot(p.x - spray.origin.x, p.y - spray.origin.y) <
+          spray.length * 2,
+      );
+    }
+    const area = (points: readonly { x: number; y: number }[]) =>
+      Math.abs(
+        points.reduce((sum, p, i) => {
+          const q = points[(i + 1) % points.length];
+          return sum + p.x * q.y - q.x * p.y;
+        }, 0),
+      ) / 2;
+    assert.ok(area(needle.outline) > 1);
+    assert.ok(area(needle.highlight) < area(needle.outline));
+  }
+});
+
+test("moving and rotating a tuft carries its complete painted surfaces without changing its marks", () => {
+  const original = needleTuft(spray);
+  const moved = needleTuft({
+    ...spray,
+    origin: { x: 35, y: 24 },
+    angle: spray.angle + Math.PI / 2,
+  });
+  original.forEach((needle, i) => {
+    for (const field of ["outline", "highlight"] as const)
+      needle[field].forEach((p, j) => {
+        const q = moved[i][field][j];
+        assert.ok(
+          Math.hypot(q.x - (35 - (p.y - 30)), q.y - (24 + (p.x - 20))) < 1e-8,
+        );
+      });
+    assert.equal(needle.tone, moved[i].tone);
+  });
+  assert.deepEqual(needleTuft(spray), original);
+});
+
+test("bark relief stays deterministic and attached to the wood when translated", () => {
+  const wood = buildTreeDrawing(createGardenTree()).wood.find((w) => w.trunk)!;
+  const surface = barkSurface(wood);
+  assert.ok(surface.ridges.length > 5 && surface.hollows.length > 3);
+  assert.deepEqual(barkSurface(wood), surface);
+  const move = (p: { x: number; y: number }) => ({ x: p.x + 40, y: p.y - 20 });
+  const moved = barkSurface({
+    ...wood,
+    center: wood.center.map(move),
+    outline: wood.outline.map(move),
+    grain: wood.grain.map((g) => g.map(move)),
+  });
+  for (const key of ["ridges", "hollows"] as const)
+    surface[key].forEach((patch, i) =>
+      patch.outline.forEach((p, j) =>
+        assert.ok(
+          Math.hypot(
+            moved[key][i].outline[j].x - p.x - 40,
+            moved[key][i].outline[j].y - p.y + 20,
+          ) < 1e-8,
+        ),
+      ),
+    );
+});
+
+test("wood pigment is deterministic opaque color with bounded resolution and adjustable texture", async () => {
+  const { woodPigment } = await import("./tree-materials.ts");
+  const { gardenPalette } = await import("./tree-painter.ts");
+  const wood = buildTreeDrawing(createGardenTree()).wood[0];
+  const pigment = woodPigment(wood, gardenPalette, 0.8);
+  assert.ok(pigment.width <= 96 && pigment.height <= 1024);
+  assert.equal(pigment.pixels.length, pigment.width * pigment.height * 4);
+  for (let i = 3; i < pigment.pixels.length; i += 4)
+    assert.equal(pigment.pixels[i], 255);
+  assert.deepEqual(woodPigment(wood, gardenPalette, 0.8), pigment);
+  assert.notDeepEqual(
+    woodPigment(wood, gardenPalette, 0).pixels,
+    pigment.pixels,
+  );
+});
+
+test("paper pigment is repeatable and translucent so it preserves the drawing underneath", async () => {
+  const { paperPigment } = await import("./tree-materials.ts");
+  const paper = paperPigment();
+  assert.equal(paper.pixels.length, paper.width * paper.height * 4);
+  assert.deepEqual(paperPigment(), paper);
+  const alpha = paper.pixels.filter((_, i) => i % 4 === 3);
+  assert.ok(Math.max(...alpha) < 70);
+  assert.ok(new Set(alpha).size > 10);
+});

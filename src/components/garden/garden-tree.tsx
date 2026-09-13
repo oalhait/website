@@ -55,7 +55,6 @@ export default function GardenTree({
     () => layoutBranchTargets(branchTargets(tree, selected, fine), scale, fine),
     [tree, selected, scale, fine],
   );
-  const resolution = Math.max(1, Math.ceil(scale));
   useEffect(() => {
     let disposed = false;
     const background = new window.Image();
@@ -74,12 +73,8 @@ export default function GardenTree({
   }, [onReady]);
   useLayoutEffect(() => {
     if (!loaded || !canvas.current) return;
-    const ratio = Math.min(
-      4,
-      (window.devicePixelRatio || 1) * resolution,
-      4096 / bounds.width,
-      4096 / bounds.height,
-    );
+    // Match the painting’s native detail so the tree’s grain scales with it.
+    const ratio = Math.min(1, 4096 / bounds.width, 4096 / bounds.height);
     const surface = canvas.current;
     surface.width = Math.ceil(bounds.width * ratio);
     surface.height = Math.ceil(bounds.height * ratio);
@@ -96,7 +91,7 @@ export default function GardenTree({
     surface.dataset.paintMs = (performance.now() - started).toFixed(1);
     setReady(true);
     onReady(true);
-  }, [drawing, bounds, resolution, loaded, onReady]);
+  }, [drawing, bounds, loaded, onReady]);
   return (
     <>
       <svg

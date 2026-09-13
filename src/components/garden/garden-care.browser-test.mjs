@@ -275,3 +275,31 @@ export async function verifyGardenShape(tab) {
     overflow: "passed",
   };
 }
+
+export async function verifyTreeDetailComparison(tab) {
+  await tab.goto("http://localhost:3000/");
+  await tab.playwright
+    .getByRole("button", { name: "Tend the tree ↗", exact: true })
+    .click();
+  await tab.playwright
+    .getByRole("button", { name: "Explore shoots", exact: true })
+    .click();
+  const transform = () =>
+    tab.playwright.evaluate(
+      () => document.querySelector("[data-garden-world]").style.transform,
+    );
+  const detail = await transform();
+  await tab.playwright
+    .getByRole("button", { name: "Shape & style", exact: true })
+    .click();
+  assert.equal(await transform(), detail);
+  await tab.playwright
+    .getByRole("button", { name: "Compare original artwork", exact: true })
+    .click();
+  assert.equal(await transform(), detail);
+  await tab.playwright
+    .getByRole("button", { name: "Return to live tree", exact: true })
+    .click();
+  assert.equal(await transform(), detail);
+  return { detailComparison: "passed" };
+}

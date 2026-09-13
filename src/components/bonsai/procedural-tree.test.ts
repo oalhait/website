@@ -295,3 +295,24 @@ test("trunk roles form one continuous chain instead of ambiguous forks", () => {
     }),
   );
 });
+
+test("deadwood continuations meet at the same thickness without a pinched seam", () => {
+  const drawing = buildTreeDrawing(createGardenTree());
+  const base = drawing.wood.find((w) => w.id === "jin-base")!;
+  const spire = drawing.wood.find((w) => w.id === "jin-high")!;
+  assert.ok(Math.abs(base.radii.at(-1)! - spire.radii[0]) < 1e-8);
+});
+
+test("a deadwood fork keeps the same girth when the branch array is reordered", () => {
+  const original = createGardenTree();
+  const tree = createTree({
+    ...original,
+    branches: original.branches.map((b) =>
+      b.id === "jin-right" ? { ...b, attachment: 1, radius: 6 } : b,
+    ),
+  });
+  assert.deepEqual(
+    buildTreeDrawing(tree),
+    buildTreeDrawing({ ...tree, branches: [...tree.branches].reverse() }),
+  );
+});
