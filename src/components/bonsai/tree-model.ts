@@ -1,3 +1,9 @@
+import {
+  defaultTreeConfiguration,
+  validateTreeConfiguration,
+} from "./tree-configuration.ts";
+import type { TreeConfiguration } from "./tree-configuration.ts";
+
 export type BranchId = string;
 export type Point = Readonly<{ x: number; y: number }>;
 export type TreeBranch = Readonly<{
@@ -11,6 +17,7 @@ export type TreeBranch = Readonly<{
   bend: number;
   foliage: number;
   wired: boolean;
+  profile?: readonly Point[];
   wood?: "living" | "deadwood";
   role?: "trunk" | "limb" | "shoot" | "root";
 }>;
@@ -21,8 +28,18 @@ export type BonsaiTree = Readonly<{
   age: number;
   pot: "pale-green-diamond" | "weathered-oval";
   branches: readonly TreeBranch[];
+  configuration?: TreeConfiguration;
+  form?: "reference" | "upright" | "windswept" | "cascade";
 }>;
 export type TreeCommand =
+  | { type: "configure"; changes: Partial<TreeConfiguration> }
+  | {
+      type: "reshape";
+      branchId: BranchId;
+      changes: Partial<
+        Pick<TreeBranch, "length" | "radius" | "angle" | "foliage">
+      >;
+    }
   | { type: "prune" | "wire" | "unwire"; branchId: BranchId }
   | { type: "bend"; branchId: BranchId; degrees: number }
   | { type: "trim"; branchId: BranchId; amount: number }
@@ -36,10 +53,14 @@ export type ResolvedBranch = TreeBranch & {
   control2?: Point;
   end: Point;
   heading: number;
+  spine?: readonly Point[];
 };
 
 export function createTree(input: BonsaiTree): BonsaiTree {
+  if (input.configuration) validateTreeConfiguration(input.configuration);
   if (
+    (input.form !== undefined &&
+      !["reference", "upright", "windswept", "cascade"].includes(input.form)) ||
     input.version !== 1 ||
     !input.id ||
     input.species !== "juniper" ||
@@ -57,6 +78,23 @@ export function createTree(input: BonsaiTree): BonsaiTree {
     throw new Error("A tree needs exactly one trunk.");
   const byId = new Map(input.branches.map((b) => [b.id, b]));
   for (const branch of input.branches) {
+    if (
+      branch.profile &&
+      (branch.profile.length < 2 ||
+        branch.profile.length > 32 ||
+        branch.profile[0].x !== 0 ||
+        branch.profile[0].y !== 0 ||
+        branch.profile.some(
+          (p) =>
+            !Number.isFinite(p.x) ||
+            !Number.isFinite(p.y) ||
+            Math.abs(p.x) > 3 ||
+            Math.abs(p.y) > 3,
+        ))
+    )
+      throw new Error(
+        "Profiles need 2–32 finite points starting at the branch origin.",
+      );
     if (
       branch.role === "trunk" &&
       branch.parentId !== null &&
@@ -109,13 +147,63 @@ export function createTree(input: BonsaiTree): BonsaiTree {
       parentId = parent.parentId;
     }
   }
-  return { ...input, branches: input.branches.map((b) => ({ ...b })) };
+  return {
+    ...input,
+    ...(input.configuration
+      ? { configuration: { ...input.configuration } }
+      : {}),
+    branches: input.branches.map((b) => ({
+      ...b,
+      ...(b.profile ? { profile: b.profile.map((p) => ({ ...p })) } : {}),
+    })),
+  };
 }
 
 export function applyTreeCommand(
   tree: BonsaiTree,
   command: TreeCommand,
 ): TreeResult {
+  if (command.type === "configure") {
+    try {
+      return {
+        ok: true,
+        tree: createTree({
+          ...tree,
+          configuration: validateTreeConfiguration({
+            ...defaultTreeConfiguration,
+            ...tree.configuration,
+            ...command.changes,
+          }),
+        }),
+      };
+    } catch (error) {
+      return {
+        ok: false,
+        error:
+          error instanceof Error ? error.message : "Invalid configuration.",
+      };
+    }
+  }
+  if (command.type === "reshape") {
+    if (!tree.branches.some((b) => b.id === command.branchId))
+      return { ok: false, error: "That branch is no longer on the tree." };
+    try {
+      return {
+        ok: true,
+        tree: createTree({
+          ...tree,
+          branches: tree.branches.map((b) =>
+            b.id === command.branchId ? { ...b, ...command.changes } : b,
+          ),
+        }),
+      };
+    } catch (error) {
+      return {
+        ok: false,
+        error: error instanceof Error ? error.message : "Invalid branch shape.",
+      };
+    }
+  }
   if (command.type === "grow") {
     if (
       !Number.isFinite(command.years) ||
@@ -215,6 +303,23 @@ export function applyTreeCommand(
 }
 
 export function branchPoint(branch: ResolvedBranch, t: number): Point {
+  if (branch.spine) {
+    const points = branch.spine;
+    const at = Math.max(0, Math.min(1, t)) * (points.length - 1),
+      index = Math.min(points.length - 2, Math.floor(at)),
+      f = at - index;
+    const a = points[Math.max(0, index - 1)],
+      b = points[index],
+      c = points[index + 1],
+      d = points[Math.min(points.length - 1, index + 2)];
+    const value = (key: "x" | "y") =>
+      0.5 *
+      (2 * b[key] +
+        (-a[key] + c[key]) * f +
+        (2 * a[key] - 5 * b[key] + 4 * c[key] - d[key]) * f * f +
+        (-a[key] + 3 * b[key] - 3 * c[key] + d[key]) * f * f * f);
+    return { x: value("x"), y: value("y") };
+  }
   const u = 1 - t;
   if (branch.control2)
     return {
@@ -251,14 +356,7 @@ export function resolveBranches(tree: BonsaiTree): ResolvedBranch[] {
       branch.parentId === null ? null : resolve(source.get(branch.parentId)!);
     const t = branch.attachment;
     const start = parent ? branchPoint(parent, t) : { x: 400, y: 560 };
-    const tangent = parent
-      ? Math.atan2(
-          (1 - t) * (parent.control.y - parent.start.y) +
-            t * (parent.end.y - parent.control.y),
-          (1 - t) * (parent.control.x - parent.start.x) +
-            t * (parent.end.x - parent.control.x),
-        )
-      : -Math.PI / 2;
+    const tangent = parent ? branchDirection(parent, t) : -Math.PI / 2;
     const heading = tangent + (branch.angle * Math.PI) / 180;
     const endHeading = heading + (branch.bend * Math.PI) / 180;
     const control = {
@@ -269,7 +367,26 @@ export function resolveBranches(tree: BonsaiTree): ResolvedBranch[] {
       x: control.x + Math.cos(endHeading) * branch.length * 0.45,
       y: control.y + Math.sin(endHeading) * branch.length * 0.45,
     };
-    const result = { ...branch, start, control, end, heading };
+    const spine = branch.profile?.map((p, i, points) => {
+      const angle =
+        heading + ((branch.bend * Math.PI) / 180) * (i / (points.length - 1));
+      return {
+        x:
+          start.x +
+          branch.length * (p.x * Math.cos(angle) - p.y * Math.sin(angle)),
+        y:
+          start.y +
+          branch.length * (p.x * Math.sin(angle) + p.y * Math.cos(angle)),
+      };
+    });
+    const result = {
+      ...branch,
+      start,
+      control,
+      end: spine?.at(-1) ?? end,
+      heading,
+      ...(spine ? { spine } : {}),
+    };
     resolved.set(branch.id, result);
     return result;
   };
@@ -278,4 +395,10 @@ export function resolveBranches(tree: BonsaiTree): ResolvedBranch[] {
 
 export function drawingNumber(value: number): string {
   return value.toFixed(3);
+}
+
+export function branchDirection(branch: ResolvedBranch, t: number) {
+  const a = branchPoint(branch, Math.max(0, t - 0.0001)),
+    b = branchPoint(branch, Math.min(1, t + 0.0001));
+  return Math.atan2(b.y - a.y, b.x - a.x);
 }

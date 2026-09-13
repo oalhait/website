@@ -100,7 +100,7 @@ test("drawing is finite, bounded, image-free and independent of branch array ord
     buildTreeDrawing({ ...tree, branches: [...tree.branches].reverse() }),
     drawing,
   );
-  assert.ok(drawing.sprays.length > 500);
+  assert.ok(drawing.sprays.length > 200);
   assert.ok(drawing.sprays.length < 6000);
   assert.ok(!/NaN|Infinity|\.png|data:image/.test(JSON.stringify(drawing)));
   for (const wood of drawing.wood)

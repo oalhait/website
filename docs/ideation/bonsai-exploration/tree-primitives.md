@@ -1,6 +1,6 @@
 # Procedural tree in the painted garden
 
-The homepage tree is generated from JavaScript: connected wood geometry, bark grain, roots, deadwood, and individual needle fans. **Tend the tree** offers pruning, thinning, wiring, bending, undo, and restore. **Explore shoots** moves closer to the selected limb, then to its individual tips. The former `/experiments/bonsai-primitives` URL redirects here.
+The homepage tree is generated from JavaScript: connected wood geometry, bark grain, roots, deadwood, and individual needle fans. **Tend the tree** offers pruning, thinning, wiring, bending, undo, and restore. **Explore shoots** moves closer to the selected limb, then to its individual tips. **Shape & style** offers original, upright, windswept, and cascading forms, eight proportion/material settings, foliage colors, and an original-artwork comparison. **Branch shape** edits the selected segment’s length, thickness, direction, and foliage. The former `/experiments/bonsai-primitives` URL redirects here.
 
 The surrounding garden retains the approved painting, palette, typography, rain, bird, and water. The generated tree follows that illustration's silhouette and etched marks; it is a new rendering, not a pixel-identical reproduction. The earlier four-region bitmap rig has been removed. No part of the visible tree is copied from an image.
 
@@ -8,41 +8,47 @@ The surrounding garden retains the approved painting, palette, typography, rain,
 
 `src/components/bonsai/tree-model.ts` contains renderer-independent, readonly TypeScript types and pure operations. A `BonsaiTree` is plain JSON. Its identity stays stable through care; each branch has its own stable ID and parent reference.
 
-| Tree field | Contract                                                                                                                                                                              |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `version`  | Schema version `1`; incompatible persisted changes need a migration.                                                                                                                  |
-| `id`       | Stable identity of the whole tree.                                                                                                                                                    |
-| `species`  | Currently `juniper`.                                                                                                                                                                  |
-| `age`      | Finite, nonnegative illustrative years, not a verified age for Omar's tree.                                                                                                           |
-| `pot`      | `weathered-oval` or `pale-green-diamond`. The homepage preserves the weathered oval pot already in its painting; the selected pale-green reference belongs to future story authoring. |
-| `branches` | One connected, acyclic graph of 1–256 branches with one root trunk.                                                                                                                   |
+| Tree field      | Contract                                                                                                                                                                              |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `version`       | Schema version `1`; incompatible persisted changes need a migration.                                                                                                                  |
+| `id`            | Stable identity of the whole tree.                                                                                                                                                    |
+| `species`       | Currently `juniper`.                                                                                                                                                                  |
+| `age`           | Finite, nonnegative illustrative years, not a verified age for Omar's tree.                                                                                                           |
+| `pot`           | `weathered-oval` or `pale-green-diamond`. The homepage preserves the weathered oval pot already in its painting; the selected pale-green reference belongs to future story authoring. |
+| `form`          | Optional `reference`, `upright`, `windswept`, or `cascade`; identifies the generated composition.                                                                                     |
+| `configuration` | Optional validated `TreeConfiguration`; presentation settings applied after resolving the branch graph.                                                                               |
+| `branches`      | One connected, acyclic graph of 1–256 branches with one root trunk.                                                                                                                   |
 
-| Branch field | Units / meaning                                                                                                                                                                           |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`, `name` | Unique stable reference and human-readable label.                                                                                                                                         |
-| `parentId`   | Parent branch ID; only the trunk has `null`.                                                                                                                                              |
-| `attachment` | Position along the parent's curve, 0–1. Ignored for the root.                                                                                                                             |
-| `angle`      | Initial direction relative to the parent's tangent, −180° to 180°.                                                                                                                        |
-| `length`     | Curve construction length in drawing units, greater than 0 and at most 400.                                                                                                               |
-| `radius`     | Thickness parameter, greater than 0 and at most 40.                                                                                                                                       |
-| `bend`       | Tip direction change, −80° to 80°.                                                                                                                                                        |
-| `foliage`    | Canopy fullness, 0–1; zero is bare wood.                                                                                                                                                  |
-| `wired`      | Whether the branch currently carries wire.                                                                                                                                                |
-| `wood`       | Optional `living` or `deadwood`; selects the wood material.                                                                                                                               |
-| `role`       | Optional `trunk`, `limb`, `shoot`, or `root`. Trunk sections form one chain, attach at their parent's end, and are smoothed together. Trunk and root sections are protected from pruning. |
+| Branch field | Units / meaning                                                                                                                                                                                        |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `id`, `name` | Unique stable reference and human-readable label.                                                                                                                                                      |
+| `parentId`   | Parent branch ID; only the trunk has `null`.                                                                                                                                                           |
+| `attachment` | Position along the parent's curve, 0–1. Ignored for the root.                                                                                                                                          |
+| `angle`      | Initial direction relative to the parent's tangent, −180° to 180°.                                                                                                                                     |
+| `length`     | Curve construction length in drawing units, greater than 0 and at most 400.                                                                                                                            |
+| `radius`     | Thickness parameter, greater than 0 and at most 40.                                                                                                                                                    |
+| `bend`       | Tip direction change, −80° to 80°.                                                                                                                                                                     |
+| `foliage`    | Canopy fullness, 0–1; zero is bare wood.                                                                                                                                                               |
+| `wired`      | Whether the branch currently carries wire.                                                                                                                                                             |
+| `wood`       | Optional `living` or `deadwood`; selects the wood material.                                                                                                                                            |
+| `role`       | Optional `trunk`, `limb`, `shoot`, or `root`. Trunk sections form one chain, attach at their parent's end, and share a continuous painted outline. Trunk and root sections are protected from pruning. |
+
+An optional branch `profile` stores 2–32 points in local coordinates, starting at `(0, 0)`, each coordinate bounded to ±3. Points scale with branch length and rotate with its angle; a progressive bend deforms the profile. Catmull–Rom interpolation retains authored knots and irregular turns. Children attach to the resulting curve and tangent.
 
 `createTree(specification)` validates numeric bounds, identity, parent references, uniqueness, and connectivity, then copies the data. Invalid specifications throw. Readonly types are a compile-time contract; consumers must also avoid mutating snapshots at runtime. Geometry and commands expect a validated tree.
 
 `applyTreeCommand(tree, command)` returns either `{ ok: true, tree }` or `{ ok: false, error }`, without changing its input.
 
-| Command  | Behavior                                                                                                                                     |
-| -------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `prune`  | Removes a branch and every descendant. Rejects cutting the trunk or surface roots.                                                           |
-| `trim`   | Reduces foliage throughout the selected subtree by a fraction `(0, 1]`, retaining a small canopy. Never adds foliage to bare or sparse wood. |
-| `wire`   | Wraps a branch without changing its pose.                                                                                                    |
-| `bend`   | Sets an absolute bend angle; requires wire.                                                                                                  |
-| `unwire` | Removes wire while preserving the current authored bend.                                                                                     |
-| `grow`   | Advances `(0, 5]` illustrative years, thickening wood and filling existing foliage within bounds. Cannot restore a cut branch.               |
+| Command     | Behavior                                                                                                                                     |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `prune`     | Removes a branch and every descendant. Rejects cutting the trunk or surface roots.                                                           |
+| `trim`      | Reduces foliage throughout the selected subtree by a fraction `(0, 1]`, retaining a small canopy. Never adds foliage to bare or sparse wood. |
+| `wire`      | Wraps a branch without changing its pose.                                                                                                    |
+| `bend`      | Sets an absolute bend angle; requires wire.                                                                                                  |
+| `unwire`    | Removes wire while preserving the current authored bend.                                                                                     |
+| `configure` | Applies a validated partial configuration without altering the graph or restoring cuts.                                                      |
+| `reshape`   | Applies validated `length`, `radius`, `angle`, or `foliage` values to one branch. Children follow the changed geometry.                      |
+| `grow`      | Advances `(0, 5]` illustrative years, thickening wood and filling existing foliage within bounds. Cannot restore a cut branch.               |
 
 ```ts
 const wired = applyTreeCommand(tree, {
@@ -59,15 +65,21 @@ if (wired.ok) {
 }
 ```
 
-The homepage uses these commands for both branch targets and keyboard-accessible controls. Undo restores snapshots; a continuous bend gesture is one undo step. Restore is itself undoable. Closing the tools keeps the current tree visible. Reloading returns to the initial generated tree. Visitor accounts, persistence, importing, and a branch-creation interface remain future work.
+The homepage uses these commands for both branch targets and keyboard-accessible controls. Undo restores snapshots; a continuous slider gesture is one undo step. Restore is itself undoable. Closing the tools keeps the current tree visible. Reloading returns to the initial generated tree. Visitor accounts, persistence, importing, and a branch-creation interface remain future work.
+
+## Form and style settings
+
+`tree-configuration.ts` defines defaults and validation. Height accepts `0.75–1.2`, canopy width `0.7–1.25`, trunk weight `0.6–1.6`, lean `−18–18°`, foliage fullness `0–1.5`, needle length `0.55–1.6`, bark texture `0–1`, and deadwood weight `0.3–1.7`. Proportions default to `1`; lean to `0`, texture to `0.8`. Foliage color is a six-digit hex value, default `#b9b18a`, used for needle highlights.
+
+Configuration changes preserve care edits. Choosing a form creates a fresh graph with the current style settings; undo returns to the previous graph. These four forms are variations of the authored branching composition, not an arbitrary topology generator. The reference toggle shows the original artwork at the same camera position; changing a style setting returns to the live rendering. Closing the tools also ends comparison.
 
 ## Generating and drawing a tree
 
 `procedural-tree.ts` separates the tree's editable structure from its generated marks:
 
-- `createGardenTree({ seed, density, spread })` builds the garden's 162 connected segments: seven trunk sections, four main limbs, 28 shoots, 112 tips, five deadwood limbs, and six surface roots. Defaults are seed `17`, density `0.86`, and spread `1`. Density accepts `0–1`; spread accepts `0.7–1.2`; the seed is a safe integer. These controls vary this authored composition rather than generating arbitrary bonsai styles.
-- `resolveGardenTree(tree)` resolves attachments into the painting's **1672 × 941** frame. It offsets the core model's `(400, 560)` anchor to `(1000, 640)`, smooths the trunk's connected sections into cubic curves, and carries every child with its parent's tangent. Surface roots remain on the soil at `y ≤ 640`.
-- `buildTreeDrawing(tree)` produces image-free wood outlines, grain paths, foliage sprays, and wire paths. The default has 3,022 sprays, each painted as seven irregular needles. Trunk sections share one continuous outline and grain field, preventing seams between pieces.
+- `createGardenTree({ seed, density, spread, form })` builds the garden's 162 connected segments: seven trunk sections, four main limbs, 28 shoots, 112 tips, five deadwood limbs, and six surface roots. Defaults are seed `17`, density `0.75`, and spread `1`. Density accepts `0–1`; spread accepts `0.7–1.2`; the seed is a safe integer. Form defaults to `reference`. The forms remap authored profile and foliage positions while retaining connected ancestry.
+- `resolveGardenTree(tree)` resolves attachments into the painting's **1672 × 941** frame. It offsets the core model's `(400, 560)` anchor to `(1000, 640)`, resolves the authored profiles and carries every child with its parent's tangent, then applies global height, spread, lean, and wood thickness. Surface roots remain on the soil at `y ≤ 640`.
+- `buildTreeDrawing(tree)` produces image-free wood outlines, grain paths, foliage sprays, and wire paths. The default has 490 sprays, each painted as seven tapered, curved needles with dark bodies and pale central highlights. Trunk sections share one continuous outline and grain field, preventing seams between pieces. Short broken amber grain and irregular bark flecks replace long parallel stripes. Separate foliage pads preserve gaps around the branches.
 - `paintTree(context, drawing, palette)` draws those marks on a transparent Canvas 2D surface. `TreePalette` controls ink, living bark, pale deadwood, and four needle tones. The renderer uses no image loads or bitmap stamps.
 
 The tree specification remains plain JSON. A caller can supply its own valid branch graph or edit a generated one before validation:
@@ -91,7 +103,7 @@ paintTree(context, buildTreeDrawing(tree), gardenPalette);
 
 Use parent IDs to express topology; the renderer does not infer ancestry from slashes in the example IDs. Branch IDs and the tree ID seed local decoration. Removing a branch does not shift the random sequence for its neighbors. Trimming uses stable visibility thresholds, so surviving needles keep their positions. Changing a tree's ID intentionally changes its decoration.
 
-`resolveBranches(tree)` remains the generic quadratic geometry option. `branchPoint` also samples the optional cubic second control point returned by the garden resolver. The original generic frame is not painting pixels without the explicit offset above.
+`resolveBranches(tree)` handles both quadratic branches and authored profiles. `branchPoint` samples quadratic, cubic, or profile geometry; `branchDirection` derives its tangent. The original generic frame is not painting pixels without the explicit offset above.
 
 ## Compositing and interaction
 
@@ -119,9 +131,9 @@ Bird target scaling is separate from the bird's animation lifecycle. Camera upda
 
 This models authored shape, not horticultural advice or biological simulation. Springback, wire tension and bite, recovery, seasonal growth, cut scars, and deadwood history need explicit future models. The current bark hollows and pale grain are visual marks, not records of care events. The UI allows bends of ±60°; that range is an editing affordance, not a species-specific safe bending limit. Restoring a snapshot is an editing affordance, not a claim that pruning is biologically reversible.
 
-The landscape and pot remain raster artwork. The generator currently supports one juniper composition, and its branch graph is two-dimensional: it has no branch collision solver or view-dependent occlusion. Extreme edits can cross branches or the pot. Larger, user-authored trees will need framing and composition rules of their own. If the clearing asset fails to decode or no canvas context is available, the original illustration stays visible and care remains disabled.
+The landscape and pot remain raster artwork. The generator supports four forms of one juniper branching composition, and its branch graph is two-dimensional: it has no branch collision solver or view-dependent occlusion. Extreme edits can cross branches or the pot, or extend beyond the mobile crop; selecting a subtree in fine mode brings it into view. Larger, user-authored trees will need framing and composition rules of their own. If the clearing asset fails to decode or no canvas context is available, the original illustration stays visible and care remains disabled.
 
-Run `npm test`, `npx tsc --noEmit`, and ESLint on changed files. Tests cover validation, immutable commands, deterministic geometry, subtree removal, attached bends, stable thinning, material roles, continuous trunk topology, configurable generation, drawing bounds, touch spacing, and camera coverage. `garden-care.browser-test.mjs` exercises fine and whole-limb cuts, unchanged background masks, undo, wiring, descendant motion, thinning, restore, focus, and overflow in the running app. Include the existing bird/pond checks when changing the shared camera.
+Run `npm test`, `npx tsc --noEmit`, and ESLint on changed files. Tests cover validation, immutable commands, deterministic geometry, subtree removal, attached bends, stable thinning, material roles, continuous trunk topology, configurable generation, profile attachment, form silhouettes, invalid configuration rejection, configuration after pruning, drawing bounds, touch spacing, and camera coverage. `garden-care.browser-test.mjs` exercises fine and whole-limb cuts, unchanged background masks, undo, wiring, descendant motion, thinning, restore, focus, and overflow in the running app. Its `verifyGardenShape` check covers forms, global and branch sliders, foliage color, comparison, and undo. Include the existing bird/pond checks when changing the shared camera.
 
 ## Background asset provenance
 

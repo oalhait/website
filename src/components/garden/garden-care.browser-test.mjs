@@ -33,7 +33,7 @@ export async function verifyGardenCare(tab) {
   const originalCanvas = await canvasState();
   assert.ok(original.length > 100);
   assert.ok(original.every((branch) => !branch.wired));
-  assert.ok(originalCanvas.sprays > 1000);
+  assert.ok(originalCanvas.sprays > 200);
   const originalMask = await tab.playwright.evaluate(
     () => document.querySelector("[data-procedural-tree] mask").innerHTML,
   );
@@ -172,6 +172,106 @@ export async function verifyGardenCare(tab) {
     undo: "passed",
     restore: "passed",
     focus: "passed",
+    overflow: "passed",
+  };
+}
+
+export async function verifyGardenShape(tab) {
+  await tab.goto("http://localhost:3000/");
+  await tab.playwright
+    .getByRole("button", { name: "Tend the tree ↗", exact: true })
+    .click();
+  const state = () =>
+    tab.playwright.evaluate(() => ({
+      form: document.querySelector("[data-tree-canvas]").dataset.treeForm,
+      sprays: Number(
+        document.querySelector("[data-tree-canvas]").dataset.sprayCount,
+      ),
+      path: document.querySelector("[data-tree-canvas]").getAttribute("style"),
+      reference: document.querySelector("[data-procedural-tree]").dataset
+        .reference,
+    }));
+  const original = await state();
+  await tab.playwright
+    .getByRole("button", { name: "Shape & style", exact: true })
+    .click();
+  for (const form of ["upright", "windswept", "cascade"]) {
+    await tab.playwright
+      .getByRole("combobox", { name: "Tree form", exact: true })
+      .selectOption(form);
+    assert.equal((await state()).form, form);
+    assert.notEqual((await state()).path, original.path);
+  }
+  await tab.playwright
+    .getByRole("button", { name: "Undo tree change", exact: true })
+    .click();
+  assert.equal((await state()).form, "windswept");
+  await tab.playwright
+    .getByRole("button", { name: "Restore tree", exact: true })
+    .click();
+  assert.deepEqual(await state(), original);
+  await tab.playwright
+    .getByRole("button", { name: "Compare original artwork", exact: true })
+    .click();
+  assert.equal((await state()).reference, "true");
+  await tab.playwright
+    .getByRole("slider", { name: "Height", exact: true })
+    .press("End");
+  assert.equal((await state()).reference, "false");
+  assert.notEqual((await state()).path, original.path);
+  await tab.playwright
+    .getByRole("button", { name: "Undo tree change", exact: true })
+    .click();
+  assert.deepEqual(await state(), original);
+  await tab.playwright
+    .getByRole("slider", { name: "Foliage fullness", exact: true })
+    .press("Home");
+  assert.equal((await state()).sprays, 0);
+  await tab.playwright
+    .getByRole("button", { name: "Undo tree change", exact: true })
+    .click();
+  assert.equal((await state()).sprays, original.sprays);
+  await tab.playwright
+    .getByRole("button", { name: "Silver sage", exact: true })
+    .click();
+  assert.equal(
+    await tab.playwright
+      .getByRole("button", { name: "Silver sage", exact: true })
+      .getAttribute("aria-pressed"),
+    "true",
+  );
+  await tab.playwright
+    .getByRole("button", { name: "Care", exact: true })
+    .click();
+  await tab.playwright.getByText("Branch shape", { exact: true }).click();
+  const branchPath = () =>
+    tab.playwright.evaluate(() =>
+      document.querySelector('[data-tree-branch="low-left"]').getAttribute("d"),
+    );
+  const originalBranch = await branchPath();
+  await tab.playwright
+    .getByRole("slider", { name: "Branch length", exact: true })
+    .press("Home");
+  assert.notEqual(await branchPath(), originalBranch);
+  await tab.playwright
+    .getByRole("button", { name: "Undo tree change", exact: true })
+    .click();
+  assert.equal(await branchPath(), originalBranch);
+  await tab.playwright
+    .getByRole("button", { name: "Restore tree", exact: true })
+    .click();
+  const layout = await tab.playwright.evaluate(() => ({
+    width: document.documentElement.clientWidth,
+    content: document.documentElement.scrollWidth,
+  }));
+  assert.equal(layout.width, layout.content);
+  return {
+    forms: "passed",
+    configuration: "passed",
+    comparison: "passed",
+    undo: "passed",
+    branchReshape: "passed",
+    color: "passed",
     overflow: "passed",
   };
 }

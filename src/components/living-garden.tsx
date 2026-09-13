@@ -8,7 +8,7 @@ import GardenCare from "./garden/garden-care";
 import type { CareTool } from "./garden/garden-care";
 import { applyTreeCommand } from "./bonsai/tree-model";
 import type { BonsaiTree, TreeCommand } from "./bonsai/tree-model";
-import { gardenTree } from "./bonsai/procedural-tree";
+import { gardenTree, createGardenTree } from "./bonsai/procedural-tree";
 import { scrollProgress } from "./bonsai/scroll-progress";
 import styles from "./living-garden.module.css";
 import careStyles from "./garden/garden-care.module.css";
@@ -20,6 +20,8 @@ export default function LivingGarden() {
   const [focus, setFocus] = useState(0);
   const [tending, setTending] = useState(false);
   const [tool, setTool] = useState<CareTool>("select");
+  const [shaping, setShaping] = useState(false);
+  const [reference, setReference] = useState(false);
   const [fine, setFine] = useState(false);
   const [selected, setSelected] = useState("low-left");
   const [snapshots, setSnapshots] = useState<readonly BonsaiTree[]>([
@@ -92,12 +94,8 @@ export default function LivingGarden() {
       );
     else setMessage(`${branch.name} selected.`);
   }
-  function bend(degrees: number) {
-    const result = applyTreeCommand(tree, {
-      type: "bend",
-      branchId: selected,
-      degrees,
-    });
+  function adjust(command: TreeCommand) {
+    const result = applyTreeCommand(tree, command);
     if (!result.ok) return;
     setSnapshots(
       bending.current
@@ -119,6 +117,8 @@ export default function LivingGarden() {
   }
   function closeTools() {
     setTending(false);
+    setReference(false);
+    setShaping(false);
     requestAnimationFrame(() =>
       document.getElementById("tend-tree")?.focus({ preventScroll: true }),
     );
@@ -145,6 +145,8 @@ export default function LivingGarden() {
           tree={tree}
           tending={tending}
           fine={fine}
+          reference={reference}
+          shaping={shaping}
           tool={tool}
           selected={selected}
           onTreeSelect={(id) => select(id, true)}
@@ -195,7 +197,35 @@ export default function LivingGarden() {
                   : "Wire follows the branch. Gently adjust its bend.",
               )
             }
-            onBend={bend}
+            onBend={(degrees) =>
+              adjust({ type: "bend", branchId: selected, degrees })
+            }
+            onReshape={(changes) =>
+              adjust({ type: "reshape", branchId: selected, changes })
+            }
+            onConfigure={(changes) => {
+              setReference(false);
+              adjust({ type: "configure", changes });
+            }}
+            onForm={(form) => {
+              setReference(false);
+              setFine(false);
+              setSelected("low-left");
+              bending.current = false;
+              setSnapshots([
+                ...snapshots,
+                {
+                  ...createGardenTree({ form }),
+                  ...(tree.configuration
+                    ? { configuration: tree.configuration }
+                    : {}),
+                },
+              ]);
+              setMessage("A new form, in the same garden.");
+            }}
+            reference={reference}
+            onShape={setShaping}
+            onReference={() => setReference(!reference)}
             onBendEnd={() => {
               bending.current = false;
             }}
@@ -206,6 +236,7 @@ export default function LivingGarden() {
             onRestore={() => {
               setSnapshots([...snapshots, gardenTree]);
               setFine(false);
+              setReference(false);
               setSelected("low-left");
               setMessage("The original tree, restored.");
             }}

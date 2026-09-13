@@ -9,7 +9,7 @@ import {
   useState,
 } from "react";
 import type { BonsaiTree } from "../bonsai/tree-model";
-import { drawingNumber } from "../bonsai/tree-model";
+import { drawingNumber, branchPoint } from "../bonsai/tree-model";
 import {
   branchTargets,
   layoutBranchTargets,
@@ -30,6 +30,7 @@ export default function GardenTree({
   tool,
   scale,
   fine,
+  reference,
   onSelect,
   onReady,
 }: {
@@ -39,6 +40,7 @@ export default function GardenTree({
   tool: "select" | "prune" | "wire";
   scale: number;
   fine: boolean;
+  reference: boolean;
   onSelect: (branchId: string) => void;
   onReady: (ready: boolean) => void;
 }) {
@@ -105,6 +107,7 @@ export default function GardenTree({
         aria-hidden="true"
         data-procedural-tree
         data-ready={ready}
+        data-reference={reference}
       >
         <defs>
           <filter id={`${id}-soft`}>
@@ -123,7 +126,7 @@ export default function GardenTree({
             </g>
           </mask>
         </defs>
-        {ready && (
+        {ready && !reference && (
           <image
             href="/images/tree/clear-background.png"
             width="1672"
@@ -140,14 +143,15 @@ export default function GardenTree({
           top: bounds.y,
           width: bounds.width,
           height: bounds.height,
-          visibility: ready ? "visible" : "hidden",
+          visibility: ready && !reference ? "visible" : "hidden",
         }}
         aria-hidden="true"
         data-tree-canvas
         data-branch-count={tree.branches.length}
+        data-tree-form={tree.form ?? "reference"}
         data-spray-count={drawing.sprays.length}
       />
-      {active && ready && (
+      {active && ready && !reference && (
         <svg
           className={`${styles.treeLayer} ${styles.treeInteraction}`}
           width="1672"
@@ -176,7 +180,10 @@ export default function GardenTree({
                 data-tree-branch={branch.id}
                 data-bend={branch.bend}
                 data-wired={branch.wired}
-                d={`M${drawingNumber(branch.start.x)} ${drawingNumber(branch.start.y)} Q${drawingNumber(branch.control.x)} ${drawingNumber(branch.control.y)} ${drawingNumber(branch.end.x)} ${drawingNumber(branch.end.y)}`}
+                d={Array.from({ length: 41 }, (_, i) => {
+                  const p = branchPoint(branch, i / 40);
+                  return `${i ? "L" : "M"}${drawingNumber(p.x)} ${drawingNumber(p.y)}`;
+                }).join(" ")}
                 fill="none"
                 stroke={selected === branch.id ? "#ead7a3" : "transparent"}
                 strokeWidth={
@@ -197,6 +204,7 @@ export default function GardenTree({
       )}
       {active &&
         ready &&
+        !reference &&
         targets.map(({ branch, x, y }) => (
           <button
             key={branch.id}

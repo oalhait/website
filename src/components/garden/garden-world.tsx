@@ -17,6 +17,8 @@ export default function GardenWorld({
   tree,
   tending,
   fine,
+  reference,
+  shaping,
   tool,
   selected,
   onTreeSelect,
@@ -27,6 +29,8 @@ export default function GardenWorld({
   tree: BonsaiTree;
   tending: boolean;
   fine: boolean;
+  reference: boolean;
+  shaping: boolean;
   tool: CareTool;
   selected: string;
   onTreeSelect: (id: string) => void;
@@ -66,8 +70,9 @@ export default function GardenWorld({
       <WaterSystem paused={paused} />
       <GardenTree
         tree={tree}
-        active={tending}
+        active={tending && !shaping}
         fine={fine}
+        reference={reference}
         selected={selected}
         tool={tool}
         scale={transform.scale}
