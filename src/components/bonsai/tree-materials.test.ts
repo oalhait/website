@@ -137,3 +137,28 @@ test("authored tuft silhouettes differ and keep their painted marks attached whe
     });
   }
 });
+
+test("juniper foliage carries small leaves along branching shoots instead of a single radial fan", () => {
+  const marks = needleTuft({ ...spray, shape: "crest" });
+  const leaves = marks.filter((mark) => mark.fine);
+  assert.ok(leaves.length > 60);
+  const positions = new Set(
+    leaves.map(
+      (leaf) =>
+        `${leaf.outline[0].x.toFixed(1)},${leaf.outline[0].y.toFixed(1)}`,
+    ),
+  );
+  assert.ok(positions.size > 40);
+  for (const leaf of leaves) {
+    const xs = leaf.outline.map((p) => p.x),
+      ys = leaf.outline.map((p) => p.y);
+    assert.ok(
+      Math.hypot(
+        Math.max(...xs) - Math.min(...xs),
+        Math.max(...ys) - Math.min(...ys),
+      ) <
+        spray.length * 0.5,
+    );
+  }
+  assert.deepEqual(needleTuft({ ...spray, shape: "crest" }), marks);
+});

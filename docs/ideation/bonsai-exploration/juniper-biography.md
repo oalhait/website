@@ -1,10 +1,12 @@
 # Juniper biography
 
-## Species lock
+## Botanical reference
 
-Use one scale-foliaged Chinese juniper form for a coherent visual biography. Shimpaku is a horticultural name used for selected forms within the Chinese juniper complex, not a separate species or a synonym for every `Juniperus chinensis`. Individual foliage, bark, and growth habits vary. The visual model should consistently use tight overlapping scale sprays, reddish fibrous bark, twisting live veins, pale deadwood, and occasional blue-black waxy cones rather than alternating with `Juniperus procumbens 'Nana'`, whose prickly awl-shaped foliage reads differently.
+Use one coherent juniper throughout the biography. Omar’s supplied photographs, recorded in [bonsai-foundation.md](bonsai-foundation.md#supplied-visual-references), now guide the foliage: short pointed leaves packed along branching green shoots. The painted garden guides the visual medium and composition, but its large radial needle tufts are not an anatomical reference.
 
-Sources: [Oregon State](https://landscapeplants.oregonstate.edu/plants/juniperus-chinensis), [NC State](https://plants.ces.ncsu.edu/plants/juniperus-procumbens-nana/), [Bonsai Empire](https://www.bonsaiempire.com/tree-species/juniper).
+The earlier scale-foliaged Chinese juniper / Shimpaku direction was a design assumption. The photographs do not establish a species or cultivar. Junipers can have awl-shaped foliage, overlapping adult scales, or a mixture; preserve the photographed growth pattern without asserting an identification. Shimpaku refers to selected forms within the Chinese juniper complex, not every juniper used for bonsai.
+
+Sources: [Oregon State](https://landscapeplants.oregonstate.edu/plants/juniperus-chinensis), [Bonsai Empire](https://www.bonsaiempire.com/tree-species/juniper).
 
 ## Species facts and common bonsai practice
 

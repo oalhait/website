@@ -211,6 +211,18 @@ export function paintTree(
         ctx.fill();
         continue;
       }
+      if (needle.fine) {
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = needle.tone > 0.27 ? "#485442" : "#253027";
+        ctx.fill();
+        ctx.globalAlpha = Math.max(
+          0,
+          Math.min(0.8, (needle.tone - 0.25) * 1.6),
+        );
+        ctx.fillStyle = configuration.foliageColor;
+        ctx.fill();
+        continue;
+      }
       const shade = ctx.createLinearGradient(
         needle.shadeFrom.x,
         needle.shadeFrom.y,
