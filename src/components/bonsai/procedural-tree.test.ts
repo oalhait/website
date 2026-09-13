@@ -24,7 +24,7 @@ test("the garden is a reproducible connected tree with individually editable sho
   }
 });
 
-test("the lower limb descends in one broad sweep and gently lifts at its tip", () => {
+test("the lower limb changes direction in unequal bends and lifts at its tip", () => {
   const branch = resolveGardenTree(createGardenTree()).find(
     (b) => b.id === "low-left",
   )!;
@@ -42,7 +42,14 @@ test("the lower limb descends in one broad sweep and gently lifts at its tip", (
     if (previousSign && sign !== previousSign) verticalTurns++;
     previousSign = sign;
   }
-  assert.equal(verticalTurns, 1, "a single lift replaces repeated elbows");
+  assert.equal(verticalTurns, 3, "a return bend interrupts the long diagonal");
+  let crest = samples[0].y;
+  let recovery = 0;
+  for (const point of samples.slice(0, 70)) {
+    crest = Math.max(crest, point.y);
+    recovery = Math.max(recovery, crest - point.y);
+  }
+  assert.ok(recovery > 8, "the return bend reads beyond a tiny surface wiggle");
   assert.ok(
     samples[100].y < samples[95].y,
     "the terminal branch lifts toward its pad",

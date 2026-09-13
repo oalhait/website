@@ -54,13 +54,16 @@ export function sampleBranchCurve(
   });
 }
 
-export const lowerBranchCurve = curve([852, 547], [802, 619], [735, 603]);
+export const lowerBranchCurves = [
+  curve([880, 580], [880, 600], [855, 574]),
+  curve([830, 548], [795, 629], [735, 603]),
+] as const;
 
 export const lowerBranchStudy: readonly BranchStudy[] = [
   {
     id: "1",
     parent: "",
-    attachment: 0.49,
+    attachment: 0.66,
     radius: 3.1,
     curve: curve([810, 568], [789, 552], [779, 552]),
     leafForm: "awl",
@@ -128,7 +131,7 @@ export const lowerBranchStudy: readonly BranchStudy[] = [
   {
     id: "2",
     parent: "",
-    attachment: 0.86,
+    attachment: 0.94,
     radius: 2.1,
     curve: curve([748, 600], [733, 587], [716, 586]),
     leafForm: "awl",
@@ -170,7 +173,7 @@ export const lowerBranchStudy: readonly BranchStudy[] = [
   {
     id: "3",
     parent: "",
-    attachment: 0.69,
+    attachment: 0.81,
     radius: 2.15,
     curve: curve([785, 585], [772, 575], [760, 573]),
     leafForm: "awl",
@@ -211,7 +214,7 @@ export const lowerBranchStudy: readonly BranchStudy[] = [
   {
     id: "4",
     parent: "",
-    attachment: 0.78,
+    attachment: 0.89,
     radius: 1.55,
     curve: curve([765, 609], [751, 612], [737, 609]),
     leafForm: "awl",
@@ -237,7 +240,7 @@ export const lowerBranchStudy: readonly BranchStudy[] = [
   {
     id: "5",
     parent: "",
-    attachment: 0.27,
+    attachment: 0.53,
     radius: 2.75,
     curve: curve([842, 550], [832, 536], [819, 532]),
     leafForm: "awl",
@@ -293,7 +296,7 @@ export const lowerBranchStudy: readonly BranchStudy[] = [
   {
     id: "6",
     parent: "",
-    attachment: 0.55,
+    attachment: 0.7,
     radius: 1.9,
     curve: curve([808, 597], [795, 601], [781, 597]),
     leafForm: "awl",
@@ -332,9 +335,9 @@ export const lowerBranchStudy: readonly BranchStudy[] = [
   {
     id: "7",
     parent: "",
-    attachment: 0.32,
+    attachment: 0.36,
     radius: 2.1,
-    curve: curve([847, 575], [836, 580], [822, 578]),
+    curve: curve([867, 598], [854, 605], [842, 602]),
     leafForm: "awl",
     tufts: [
       [0.766, -167, 9, "open", 0.2],
@@ -347,7 +350,7 @@ export const lowerBranchStudy: readonly BranchStudy[] = [
     parent: "7",
     attachment: 0.76,
     radius: 0.75,
-    curve: curve([831, 581], [821, 585], [815, 583]),
+    curve: curve([847, 607], [839, 610], [833, 607]),
     leafForm: "awl",
     tufts: [
       [0.685, -164, 8, "drooping", 0.18],

@@ -1,6 +1,6 @@
 import { defaultTreeConfiguration } from "./tree-configuration.ts";
 import {
-  lowerBranchCurve,
+  lowerBranchCurves,
   lowerBranchStudy,
   sampleBranchCurve,
 } from "./authored-branch.ts";
@@ -164,7 +164,7 @@ export function createGardenTree(options: GardenTreeOptions = {}): BonsaiTree {
     wood: "living" | "deadwood" = "living",
     role: "trunk" | "limb" | "shoot" | "root" = "limb",
     path?: readonly Point[],
-    curve?: BranchCurve,
+    curves?: readonly BranchCurve[],
   ) {
     const parent = parentId
       ? resolveRawGardenTree(tree).find((b) => b.id === parentId)!
@@ -198,13 +198,15 @@ export function createGardenTree(options: GardenTreeOptions = {}): BonsaiTree {
         end,
       ];
     }
-    if (curve) {
+    if (curves) {
       const place = role === "shoot" ? (p: Point) => p : formPoint;
-      path = sampleBranchCurve(start, [
-        place(curve[0]),
-        place(curve[1]),
-        place(curve[2]),
-      ]);
+      path = curves.flatMap((curve, i) =>
+        sampleBranchCurve(i ? place(curves[i - 1][2]) : start, [
+          place(curve[0]),
+          place(curve[1]),
+          place(curve[2]),
+        ]),
+      );
     }
     const heading = Math.atan2(dy, dx) - (path ? 0 : Math.atan2(by, bx));
     const length = Math.hypot(dx, dy) / (path ? 1 : Math.hypot(bx, by));
@@ -213,7 +215,7 @@ export function createGardenTree(options: GardenTreeOptions = {}): BonsaiTree {
       ? [
           { x: 0, y: 0 },
           ...path
-            .map((p) => (role === "shoot" || curve ? p : formPoint(p)))
+            .map((p) => (role === "shoot" || curves ? p : formPoint(p)))
             .map((p) => ({
               x:
                 ((p.x - start.x) * Math.cos(heading) +
@@ -333,7 +335,7 @@ export function createGardenTree(options: GardenTreeOptions = {}): BonsaiTree {
     "low-left",
     "Lower left branch",
     "trunk-hollow",
-    lowerBranchCurve[2],
+    lowerBranchCurves.at(-1)![2],
     5.5,
     0,
     0.8,
@@ -341,7 +343,7 @@ export function createGardenTree(options: GardenTreeOptions = {}): BonsaiTree {
     "living",
     "limb",
     undefined,
-    lowerBranchCurve,
+    lowerBranchCurves,
   );
   branches[branches.length - 1] = {
     ...branches.at(-1)!,
@@ -467,7 +469,7 @@ export function createGardenTree(options: GardenTreeOptions = {}): BonsaiTree {
           "living",
           "shoot",
           undefined,
-          curve,
+          [curve],
         );
         const branch = resolveRawGardenTree(tree).find((b) => b.id === id)!;
         branches[branches.length - 1] = {
