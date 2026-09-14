@@ -9,6 +9,7 @@ import {
   resolveGardenTree,
 } from "./procedural-tree";
 import type { TreeForm } from "./procedural-tree";
+import { createJuniperStudy, juniperStudies } from "./juniper-studies";
 import { branchPoint, drawingNumber, applyTreeCommand } from "./tree-model";
 import type { BonsaiTree, TreeCommand } from "./tree-model";
 import {
@@ -123,13 +124,14 @@ function Range({
   );
 }
 
-function TreePreview({
+export function TreePreview({
   tree,
   selected,
   onSelect,
   mode,
   zoom,
   focus,
+  hint = "Click a branch to inspect",
 }: {
   tree: BonsaiTree;
   selected: string;
@@ -137,6 +139,7 @@ function TreePreview({
   mode: string;
   zoom: number;
   focus: boolean;
+  hint?: string;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const drawing = useMemo(() => buildTreeDrawing(tree), [tree]);
@@ -250,7 +253,7 @@ function TreePreview({
               ? "Wood study"
               : "Living tree"}
         </span>
-        <span>Click a branch to inspect</span>
+        <span>{hint}</span>
       </div>
     </div>
   );
@@ -271,7 +274,7 @@ export default function TreePlayground() {
   const [zoom, setZoom] = useState(1);
   const [focus, setFocus] = useState(false);
   const [seed, setSeed] = useState(17);
-  const [form, setForm] = useState<TreeForm>("reference");
+  const [form, setForm] = useState<string>("reference");
   const [density, setDensity] = useState(0.9);
   const [spread, setSpread] = useState(1);
   const [message, setMessage] = useState("");
@@ -280,6 +283,7 @@ export default function TreePlayground() {
   const [saved, setSaved] = useState(false);
   const [filter, setFilter] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
+  const didLoad = useRef(false);
   const config = { ...defaultTreeConfiguration, ...tree.configuration };
   const children = tree.branches.filter(
     (child) => child.parentId === branch.id,
@@ -287,11 +291,38 @@ export default function TreePlayground() {
   const json = useMemo(() => exportSpecimen(tree), [tree]);
 
   useEffect(() => {
+    if (didLoad.current) return;
+    didLoad.current = true;
     try {
       const saved = localStorage.getItem(storageKey);
       if (saved) {
-        dispatch({ type: "replace", tree: importSpecimen(saved) });
+        const restored = importSpecimen(saved);
+        dispatch({ type: "replace", tree: restored });
+        const study = juniperStudies.find((study) =>
+          restored.id.startsWith(`study-${study.id}-`),
+        );
+        if (study) {
+          setForm(`study:${study.id}`);
+          const savedSeed = Number(
+            restored.id.slice(`study-${study.id}-`.length),
+          );
+          if (Number.isSafeInteger(savedSeed)) setSeed(savedSeed);
+        }
         setMessage("Restored your last tree from this browser.");
+      }
+      const params = new URLSearchParams(window.location.search);
+      const studyId = params.get("study");
+      if (studyId) {
+        const nextSeed = Number(params.get("seed") ?? 17);
+        const specimen = createJuniperStudy(studyId, nextSeed);
+        dispatch({ type: "replace", tree: specimen });
+        setForm(`study:${studyId}`);
+        setSeed(nextSeed);
+        setSelected("limb-1");
+        setMessage(
+          "Loaded a new juniper study. Undo returns to your previous tree.",
+        );
+        window.history.replaceState(null, "", window.location.pathname);
       }
     } catch {
       setError(
@@ -343,11 +374,30 @@ export default function TreePlayground() {
     setTab("branch");
   }
   function generate(nextSeed = seed) {
-    attempt(() => createGardenTree({ seed: nextSeed, form, density, spread }));
+    attempt(() => {
+      if (form.startsWith("study:")) {
+        const specimen = createJuniperStudy(form.slice(6), nextSeed);
+        return {
+          ...specimen,
+          configuration: {
+            ...defaultTreeConfiguration,
+            ...specimen.configuration,
+            fullness: density / 0.9,
+            spread,
+          },
+        };
+      }
+      return createGardenTree({
+        seed: nextSeed,
+        form: form as TreeForm,
+        density,
+        spread,
+      });
+    });
     setSeed(nextSeed);
     setFocus(false);
     setZoom(1);
-    setSelected("low-left");
+    setSelected(form.startsWith("study:") ? "limb-1" : "low-left");
     setMessage(
       "Generated a fresh tree. Undo returns to your previous specimen.",
     );
@@ -370,6 +420,13 @@ export default function TreePlayground() {
         <div>
           <Link href="/" className={styles.back}>
             ← Garden
+          </Link>
+          <Link
+            href="/experiments/tree-playground/studies"
+            className={styles.back}
+            style={{ marginLeft: 20 }}
+          >
+            Compare five new trees ↗
           </Link>
           <h1>
             Juniper workbench<span>Natural form, under study.</span>
@@ -488,7 +545,11 @@ export default function TreePlayground() {
               </strong>{" "}
               leafy branches
             </span>
-            <span>{tree.form ?? "reference"} formation</span>
+            <span>
+              {juniperStudies.find((study) =>
+                tree.id.startsWith(`study-${study.id}-`),
+              )?.name ?? `${tree.form ?? "reference"} formation`}
+            </span>
             <span className={styles.saved}>
               {!loaded
                 ? "Loading specimen…"
@@ -527,9 +588,18 @@ export default function TreePlayground() {
                     Starting form
                     <select
                       value={form}
-                      onChange={(e) => setForm(e.target.value as TreeForm)}
+                      onChange={(e) => setForm(e.target.value)}
                     >
-                      <option value="reference">Natural reference</option>
+                      <optgroup label="New juniper studies">
+                        {juniperStudies.map((study) => (
+                          <option key={study.id} value={`study:${study.id}`}>
+                            {study.name}
+                          </option>
+                        ))}
+                      </optgroup>
+                      <option value="reference">
+                        Earlier natural reference
+                      </option>
                       <option value="upright">Upright study</option>
                       <option value="windswept">Windswept study</option>
                       <option value="cascade">Cascade study</option>
