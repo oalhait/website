@@ -6,6 +6,8 @@ The purpose of the study is to replace serial refinement of one weak rendering g
 
 ## Start here
 
+- Read [tree-growth-research.md](tree-growth-research.md) for the juniper-first reading guide, biological modeling foundations, and proposed observation and validation spike.
+
 - Read [tree-primitives.md](tree-primitives.md) for the typed procedural tree, granular care controls, and scroll approach in the actual homepage garden.
 
 - Read [bonsai-foundation.md](bonsai-foundation.md) for the latest care-experience direction, configurable styles, and research grounding. Omar's story uses freeform.
@@ -23,7 +25,7 @@ The purpose of the study is to replace serial refinement of one weak rendering g
 ## Immutable constraints carried into the study
 
 - The landing page is about Omar's journey and philosophy; `/about` is practical biography and links.
-- The central tree is specifically a scale-foliaged Chinese juniper, not a generic tree.
+- The central tree is a juniper; species and cultivar remain unconfirmed, as recorded in [juniper-biography.md](juniper-biography.md). The earlier scale-foliaged Chinese-juniper direction was a design assumption.
 - Wire represents discipline: an external forcing function that eventually becomes internal form.
 - Damage remains visible. Growth continues beside it rather than undoing it.
 - Care is lifelong, not a task the visitor completes.
