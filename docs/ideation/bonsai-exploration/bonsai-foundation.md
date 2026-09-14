@@ -2,9 +2,13 @@
 
 Recorded September 9, 2026, from Omar's direction and the research in this conversation. This is grounding for future design, not an implementation specification or finished website copy.
 
-## Current priority: scroll through the tree's genesis
+## Current priority: natural California juniper development
 
-Omar's latest direction puts the authored scroll story first. The visitor lands in the existing serene landscape with the mature bonsai on its pond island. Scrolling moves back to the dense juniper and then follows its pruning, wiring, growth over years, wire removal, and rewiring toward the form seen at arrival. Omar's tree follows the freeform / moyogi direction. Scissors or hands may show the work; their exact presentation remains open.
+September 13 update: establish reproducible, varied, unwired California juniper structures before detailed foliage, wiring, or further story work. [Plant genesis learnings](plant-genesis-learnings.md) is the current research context. The authored narrative below remains future direction.
+
+## Deferred story: scroll through the tree's genesis
+
+The earlier approved story begins in the existing serene landscape with the mature bonsai on its pond island. Scrolling moves back to the dense juniper and then follows its pruning, wiring, growth over years, wire removal, and rewiring toward the form seen at arrival. Omar's tree follows the freeform / moyogi direction. Scissors or hands may show the work; their exact presentation remains open.
 
 Creating and maintaining a visitor-owned tree is deferred. The configurable styles and care research below remain future context, not requirements for this first story. Watering can be suggested within the narrative; the pond setting must not imply that the pot stays submerged.
 

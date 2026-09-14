@@ -2,15 +2,15 @@
 
 ## Botanical reference
 
-Use one coherent juniper throughout the biography. Omar’s supplied photographs, recorded in [bonsai-foundation.md](bonsai-foundation.md#supplied-visual-references), now guide the foliage: short pointed leaves packed along branching green shoots. The painted garden guides the visual medium and composition, but its large radial needle tufts are not an anatomical reference.
+Use **California juniper (*Juniperus californica*)**, identified by Omar on September 13, 2026. The earlier Chinese juniper / Shimpaku direction was a design assumption and is superseded. This target comes from Omar's clarification; the photographs alone were not an independent species identification.
 
-The earlier scale-foliaged Chinese juniper / Shimpaku direction was a design assumption. The photographs do not establish a species or cultivar. Junipers can have awl-shaped foliage, overlapping adult scales, or a mixture; preserve the photographed growth pattern without asserting an identification. Shimpaku refers to selected forms within the Chinese juniper complex, not every juniper used for bonsai.
+The current priority is **natural, unwired structural development**, with reproducible variation across generated bushes. Read [plant-genesis-learnings.md](plant-genesis-learnings.md) for the research and model boundaries. Detailed foliage, bonsai styling, and the biography's intervention sequence follow the structural baseline.
 
-Sources: [Oregon State](https://landscapeplants.oregonstate.edu/plants/juniperus-chinensis), [Bonsai Empire](https://www.bonsaiempire.com/tree-species/juniper).
+Omar's [supplied photographs](bonsai-foundation.md#supplied-visual-references) remain visual evidence. The painted garden guides medium and composition; its large radial needle tufts are not an anatomical reference. Future foliage work needs California juniper observations rather than transferring Chinese-juniper foliage rules.
 
 ## Species facts and common bonsai practice
 
-University and arboretum sources below support general horticultural care. Specialist bonsai sources describe common styling practice rather than universal biological rules; timing and technique vary with climate, cultivar, tree health, and practitioner.
+The sequence below preserves earlier care and story research. University and arboretum sources support general horticultural care; specialist bonsai sources describe styling practice. These are not a calibrated California juniper growth model. Timing and technique vary with climate, species, tree health, and practitioner; validate applicability before introducing an intervention rule into the simulator.
 
 ### 1. Nursery shrub
 

@@ -6,11 +6,13 @@ The purpose of the study is to replace serial refinement of one weak rendering g
 
 ## Start here
 
-- Read [tree-growth-research.md](tree-growth-research.md) for the juniper-first reading guide, biological modeling foundations, and proposed observation and validation spike.
+- Read [plant-genesis-learnings.md](plant-genesis-learnings.md) first for the current priority: reproducible, varied, unwired California juniper growth from a minimal starting plant. It records the core readings, FSPM implications, evidence limits, and structural evaluation questions. Detailed foliage and bonsai interventions follow the structural baseline.
+
+- Read [tree-growth-research.md](tree-growth-research.md) for the initial reading inventory and broader follow-up bibliography. Its current scope reflects Omar's California juniper correction.
 
 - Read [tree-primitives.md](tree-primitives.md) for the typed procedural tree, granular care controls, and scroll approach in the actual homepage garden.
 
-- Read [bonsai-foundation.md](bonsai-foundation.md) for the latest care-experience direction, configurable styles, and research grounding. Omar's story uses freeform.
+- Read [bonsai-foundation.md](bonsai-foundation.md) for the later care experience, configurable styles, and story context. Omar's story uses freeform.
 - Open `index.html` for the visual review hub.
 - Read `visual-directions.md` for the eighteen approaches, evaluation rubric, and failure risks.
 - Read `reference-atlas.md` for the observable construction rules behind each family.
@@ -25,7 +27,7 @@ The purpose of the study is to replace serial refinement of one weak rendering g
 ## Immutable constraints carried into the study
 
 - The landing page is about Omar's journey and philosophy; `/about` is practical biography and links.
-- The central tree is a juniper; species and cultivar remain unconfirmed, as recorded in [juniper-biography.md](juniper-biography.md). The earlier scale-foliaged Chinese-juniper direction was a design assumption.
+- The target is California juniper (*Juniperus californica*), identified by Omar on September 13. Earlier Chinese-juniper assumptions are superseded; the photographs alone were not an independent identification. See [juniper-biography.md](juniper-biography.md).
 - Wire represents discipline: an external forcing function that eventually becomes internal form.
 - Damage remains visible. Growth continues beside it rather than undoing it.
 - Care is lifelong, not a task the visitor completes.
@@ -86,6 +88,7 @@ Omar's response should decide which hypothesis deserves the next artifact—or w
 
 ## Canonical document owners
 
+- Natural growth research, current model scope, and structural evaluation: `plant-genesis-learnings.md`
 - Visual construction and evaluation: `reference-atlas.md` and `visual-directions.md`
 - Species, horticulture, and tree states: `juniper-biography.md`
 - Story chapters, symbols, prose, and memory: `story-architecture.md`

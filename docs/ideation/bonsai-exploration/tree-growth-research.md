@@ -2,17 +2,19 @@
 
 Research date: September 13, 2026. Scope: reading recommendations, evidence, and a proposed research direction. This document does not implement a growth simulator or identify the juniper in our reference photographs.
 
+**Current direction:** Omar has identified the target as California juniper (*Juniperus californica*). Read [plant-genesis-learnings.md](plant-genesis-learnings.md) first for the subsequent reading notes and current scope: natural, unwired structural development from a minimal plant, with reproducible stochastic variation. Detailed foliage and bonsai interventions come later. The bibliography below preserves the initial recommendation order; item 5 is excluded. Access notes describe the initial pass unless explicitly updated.
+
 ## The central finding
 
 The field we want is **functional–structural plant modeling**, usually abbreviated FSPM. It connects the arrangement of a plant's organs with processes such as resource capture and growth. Architecture influences the conditions experienced by those organs; their subsequent development changes the architecture. This is an established research area, although integrating processes and generalizing across species remain substantial challenges. [Louarn and Song, 2020](https://academic.oup.com/aob/article/126/4/501/5877839)
 
 Our distinction should therefore be **a shape generator versus a developmental model**, rather than algorithms versus nature. Both are algorithmic. The question is whether the rules describe how a plant develops, and whether observations can contradict them.
 
-For this project, I recommend a modest initial claim: a model of the shoot architecture of one identified juniper cultivar, with explicit developmental history and a few measurable environmental responses. Calling it a complete biological simulation would set the wrong expectations. Conversely, making another attractive silhouette would not resolve the problem we have discovered.
+For this project, the initial target is the shoot architecture of California juniper, with explicit developmental history and measurable structural variation. Provenance and growing conditions should accompany reference specimens. A complete biological simulation remains beyond the first milestone.
 
 The reading sequence below moves from observing trees, to describing their structure, to implementing development, to checking it against specimens. The proposed software and observation protocol are my synthesis, not findings established by any single paper.
 
-## Start with these six readings
+## Core readings, with original numbering
 
 ### 1. Peter A. Thomas — Trees: Their Natural History, second edition (2014)
 
@@ -20,7 +22,7 @@ The reading sequence below moves from observing trees, to describing their struc
 
 Use it to build an observational vocabulary before selecting equations. Keep a photograph or actual branch beside the book and ask what each visible feature records. A branch junction, an extending shoot, and an old woody segment should stop looking like interchangeable pieces of a drawing.
 
-**Access and level:** published book; library or purchased access for the full text. I checked the publisher's preview and contents, not the complete book. This is an introductory reading recommendation, not a source for numerical juniper parameters.
+**Access and level:** published book; library or purchased access for the full text. The initial pass checked the contents; the subsequent pass read publisher excerpts for chapters 6 and 7. Full-book reading remains incomplete. This is an introductory reading recommendation, not a source for numerical juniper parameters.
 
 ### 2. Daniel Barthélémy and Yves Caraglio — Plant Architecture (2007)
 
@@ -28,7 +30,7 @@ Use it to build an observational vocabulary before selecting equations. Keep a p
 
 Read the sections on growth, branching, physiological age, and reiteration. Reiteration describes duplication of an architectural unit or part of it; it offers a richer vocabulary for complex crowns than indefinitely repeating the same fork.
 
-**Bring back:** a labeled sketch separating successive extensions along an axis from lateral axes. **Limit:** this is a general botanical framework, not a measured Chinese-juniper growth recipe. **Access and level:** open-access review; terminology-heavy, best read with its diagrams. Direct retrieval was intermittent; the publisher abstract and indexed full-text sections were available.
+**Bring back:** a labeled sketch separating successive extensions along an axis from lateral axes. **Limit:** this is a general botanical framework, not a measured California-juniper growth recipe. **Access and level:** open-access review; terminology-heavy, best read with its diagrams. The subsequent pass obtained and read the full CIRAD copy; see the current learning notes.
 
 ### 3. Jari Perttunen and colleagues — LIGNUM: A Tree Model Based on Simple Structural Units (1996)
 
@@ -36,7 +38,7 @@ Read the sections on growth, branching, physiological age, and reiteration. Reit
 
 Read the structural units first, then the growth and allocation calculations. My recommendation is to borrow the separation of units and processes before borrowing formulas. For our first prototype, an explicitly approximate resource budget would be more inspectable than a large physiology implementation with unmeasured constants.
 
-**Bring back:** a diagram showing what stores state and what creates new state. **Limit:** pine parameters and its annual resolution do not automatically apply to juniper or bonsai interventions. **Access and level:** mathematical research paper; public repository copy indexed, although direct PDF retrieval failed during this pass.
+**Bring back:** a diagram showing what stores state and what creates new state. **Limit:** pine parameters and its annual resolution do not automatically apply to juniper or bonsai interventions. **Access and level:** mathematical research paper; the subsequent pass obtained and read the full Aalto copy after the initial retrieval failure.
 
 ### 4. Wojciech Pałubicki and colleagues — Self-organizing Tree Models for Image Synthesis (2009)
 
@@ -44,15 +46,11 @@ Read the structural units first, then the growth and allocation calculations. My
 
 Start with the model overview and figures comparing branching control, then read bud fate and shoot formation. This gives us a concrete candidate baseline for experiments, rather than another arbitrary noise function.
 
-**Bring back:** predictions about how changing terminal-versus-lateral growth priority changes a crown. **Limit:** its goal is convincing image synthesis. Its successful pictures do not establish cultivar-specific physiology. **Access and level:** freely readable author PDF; approachable for a programmer comfortable with vectors and graph traversal.
+**Bring back:** predictions about how changing terminal-versus-lateral growth priority changes a crown. **Limit:** its goal is convincing image synthesis. Its successful pictures do not establish California-juniper physiology. **Access and level:** freely readable author PDF; approachable for a programmer comfortable with vectors and graph traversal.
 
-### 5. Flora of China — Juniperus chinensis
+### 5. Flora of China — excluded from the current research
 
-**The anatomical reference that should constrain our foliage.** The treatment describes both needlelike and scalelike leaves, including needlelike leaves on adult plants. Scale leaves are closely appressed and arranged in opposite pairs with successive pairs rotated; needlelike leaves may occur in pairs or whorls of three. It also describes variation from pyramidal crowns to broad, irregular forms. [Species treatment](https://efloras.org/florataxon.aspx?flora_id=2&taxon_id=210000896)
-
-Use the description and linked illustration as a close-up checklist. The leaf arrangement should remain recognizable before we add painterly texture. In particular, a single whole-tree switch from “young needles” to “old scales” would be too restrictive for this target.
-
-**Bring back:** a specimen-backed foliage sheet with scale, arrangement, and shoot attachment. **Limit:** a flora describes morphology and identification characters, not activation probabilities or growth rates. Its taxonomic treatment is also not a cultivar catalog. **Access and level:** free, short, technical botanical description; indexed text was available but direct loading failed.
+Omar excluded this reading after clarifying that the reference is California juniper. The earlier Chinese-juniper foliage recommendation is withdrawn. Detailed foliage work is deferred until the generated structures are credible.
 
 ### 6. Barbara Beikircher and Stefan Mayr — The Hydraulic Architecture of Juniperus communis: Shrubs and Trees Compared (2008)
 
@@ -60,7 +58,7 @@ Use the description and linked illustration as a close-up checklist. The leaf ar
 
 Read the growth-form methods, Table 1, and Figure 3 before the hydraulic equations. It demonstrates that “juniper” does not imply one branching hierarchy, even within a species. However, the comparison is not an experiment establishing why the two forms developed differently.
 
-**Bring back:** a measurement protocol for axis hierarchy. **Limit:** this is J. communis at one Austrian site, not the scale-foliaged Chinese juniper we might select. **Access and level:** free full text; moderate botanical and physiological detail.
+**Bring back:** a measurement protocol for axis hierarchy. **Limit:** this is J. communis at one Austrian site, not our California juniper target. **Access and level:** free full text; moderate botanical and physiological detail.
 
 ## The deeper shelf
 
@@ -80,11 +78,11 @@ These are targeted follow-ups, not prerequisites to beginning observation.
 
 **Edward F. Gilman and Michael E. Kane, Growth Dynamics following Planting of Cultivars of Juniperus chinensis (1991).** The study measures root and shoot development during three years after planting nursery stock into the landscape. Its changing root/shoot relationships argue against assuming a permanently fixed proportion between the visible crown and the root system. [University abstract](https://hos.ifas.ufl.edu/woody/abstracts/efg/EFG9102.shtm), [publisher record](https://doi.org/10.21273/JASHS.116.4.637). Treat names as those used in the historical study; confirm identification before transferring its observations. These are establishment observations, not bonsai-container parameters or detailed bud phenology. Indexed university abstract and publisher PDF excerpt consulted; direct full-text retrieval failed.
 
-**Cynthia Webster and colleagues, Comparative Analysis of Differential Gene Expression Indicates Divergence in Ontogenetic Strategies of Leaves in Two Conifer Genera (2022).** Start with Figure 1 and the anatomical comparison. J. flaccida provides a concrete example of needlelike juvenile and compact scalelike adult foliage; the paper also compares a pine. [Full paper](https://onlinelibrary.wiley.com/doi/full/10.1002/ece3.8611). It helps us distinguish a developmental change in organ identity from a cosmetic leaf texture swap. It does not establish a stress-to-leaf-form rule for our cultivar. Free full text; the molecular analysis can wait.
+**Cynthia Webster and colleagues, Comparative Analysis of Differential Gene Expression Indicates Divergence in Ontogenetic Strategies of Leaves in Two Conifer Genera (2022).** Start with Figure 1 and the anatomical comparison. J. flaccida provides a concrete example of needlelike juvenile and compact scalelike adult foliage; the paper also compares a pine. [Full paper](https://onlinelibrary.wiley.com/doi/full/10.1002/ece3.8611). It helps us distinguish a developmental change in organ identity from a cosmetic leaf texture swap. It does not establish a stress-to-leaf-form rule for California juniper. Free full text; the molecular analysis can wait.
 
 **Risto Sievänen and colleagues, A Study of Crown Development Mechanisms Using a Shoot-based Tree Model and Segmented Terrestrial Laser Scanning Data (2018).** The authors compare alternative growth rules in LIGNUM against measured Scots-pine structures, assessing crown organization as well as whole-tree dimensions. Local crown density affected which formulations fit best. [Paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC6110348/). This is the clearest example here of testing a mechanism against observations rather than selecting its prettiest output. Borrow the comparison strategy, not the fitted pine behavior. Free full text was available during this pass, with intermittent PMC access.
 
-**Edwin R. Lawson, Eastern Redcedar, Silvics of North America (1990).** This Forest Service chapter describes J. virginiana across environments, including roots, competition, and variation in form. It is useful background for thinking beyond a studio-isolated tree. [Official chapter](https://research.fs.usda.gov/silvics/eastern-redcedar). Use it to generate environmental questions, not to transfer forest height-age tables to a potted Chinese juniper. Free and relatively accessible; full chapter consulted. Despite the common name, this is a Juniperus species.
+**Edwin R. Lawson, Eastern Redcedar, Silvics of North America (1990).** This Forest Service chapter describes J. virginiana across environments, including roots, competition, and variation in form. It is useful background for thinking beyond a studio-isolated tree. [Official chapter](https://research.fs.usda.gov/silvics/eastern-redcedar). Use it to generate environmental questions, not to transfer forest height-age tables to our California juniper target. Free and relatively accessible; full chapter consulted. Despite the common name, this is a Juniperus species.
 
 ### Branch regulation and curvature
 
@@ -160,11 +158,11 @@ Likewise, a cascade should initially be an outcome or a target for an interventi
 
 ### Establish the target population
 
-Our reference photographs have not established species or cultivar; [the existing biography](juniper-biography.md) already records this. I recommend selecting a labeled, accessible nursery cultivar and retaining photographs of its label, whole habit, junctions, and foliage. The previous Chinese-juniper direction can be a candidate, but it should not silently become an identification.
+Omar identified the target as California juniper. Select reference specimens with documented identity, origin, and growing conditions. A nursery cultivar is not a prerequisite. Preserve observations of the whole habit and visible junctions, prioritizing unwired structures and development over detailed foliage in this phase.
 
 Keep untrained nursery plants, wild specimens, and finished bonsai in separate reference groups with their provenance. All are useful, but an unknown maintenance history makes a finished bonsai weak evidence for untrained growth. Similarly, a single picturesque wild specimen should not define the typical form of a population.
 
-For a manageable pilot, I would start with approximately 6–10 specimens of the same named cultivar, where access permits. That is a practical starting sample, not a statistically sufficient validation study. Multiple shoots from one plant are repeated observations of that individual, not independent specimens.
+For a manageable pilot, I would start with approximately 6–10 identified California junipers, where access permits, recording their provenance and differences in conditions. That is a practical starting sample, not a statistically sufficient validation study. Multiple shoots from one plant are repeated observations of that individual, not independent specimens.
 
 ### Record repeated observations
 
@@ -176,7 +174,7 @@ The first measurement sheet should include:
 - Terminal versus lateral extension on comparable axes.
 - Number and location of visible new lateral shoots.
 - Branch orientation, continuation, and approximate branching order.
-- Foliage form and its distribution along identified shoots.
+- Coarse living foliage occupancy along identified shoots, when needed to interpret growth; detailed foliage form is deferred.
 - Shading, crowding, and visible loss of foliage or shoots.
 
 Some dormant growing points may not be visible externally. Record “not observed” separately from “absent”; otherwise we would fit a misleading activation rule. Do not infer the original connection between crossing branches from one photograph. Ambiguous topology needs another view or an uncertainty label.
@@ -193,15 +191,15 @@ A static photograph cannot uniquely establish a growth history. Different mechan
 
 ### Define a useful first result
 
-The first result should be a short developmental sequence of an ordinary juniper shoot system, accompanied by its measured comparisons and uncertain parameters. It need not resemble an exhibition bonsai. Success would mean that its topology, relative extensions, and foliage organization remain plausible over several steps without manually editing the crown into shape.
+The first result should be a short developmental sequence of an ordinary juniper shoot system, accompanied by its measured comparisons and uncertain parameters. It need not resemble an exhibition bonsai. Success would mean that its topology, relative extensions, and woody structure remain plausible over several steps without manually editing the crown into shape.
 
 A reading-and-baseline sprint can start immediately; biological validation cannot be compressed into that sprint. Existing longitudinal data may help, but our own seasonal observations take real time. Keep “the software runs” and “the species behavior is supported” as separate milestones.
 
 ## What remains unresolved
 
-This pass did not identify a validated, ready-to-use J. chinensis bonsai growth library. That is a bounded search result, not proof that none exists. The largest gap is a coherent dataset linking cultivar identity, growing-point behavior, shoot extension, foliage state, and maintenance history.
+The readings do not supply a calibrated California juniper genesis model. The remaining gap is a coherent dataset linking specimen identity and provenance, growing-point behavior, shoot extension, structural development, and environmental history.
 
-Specific unanswered questions for our selected cultivar include the timing of shoot initiation and extension, persistence of dormant growing points, branch-order differences, foliage transitions, and recovery after interventions. The sources above establish useful concepts and some related observations; they do not collectively provide those coefficients.
+Immediate unanswered questions for California juniper include the timing of shoot initiation and extension, persistence of growing points, origin of basal axes, and differences among axis roles. Foliage transitions and recovery after interventions remain later questions. The sources above establish useful concepts and related observations; they do not collectively provide the target species' coefficients.
 
 I recommend extending to a second species only after the first profile has a documented evaluation. Choose a contrasting architecture to test whether the abstractions hold. If extension requires rewriting the engine, our supposed generality was too narrow; if it requires only recoloring leaves, it was probably too shallow.
 
@@ -209,6 +207,6 @@ I recommend extending to a second species only after the first profile has a doc
 
 Links are placed beside the claims and reading recommendations they support. Research articles, author-hosted papers, botanical floras, university repositories, official documentation, and the Forest Service were prioritized. Secondary search results were used for discovery, not as botanical authority. Dates above are bibliographic publication years, not search-engine crawl dates.
 
-Some primary sites returned access errors while their indexed text remained available. Those readings explicitly disclose the material consulted. “Open access” describes the publication's availability, not a guarantee that a particular automated request succeeded. No complete access, cultivar calibration, or software compatibility is implied where it was not verified.
+Some primary sites returned access errors while their indexed text remained available. Those readings explicitly disclose the material consulted. “Open access” describes the publication's availability, not a guarantee that a particular automated request succeeded. No complete access, species calibration, or software compatibility is implied where it was not verified.
 
-Additional orientation: Louarn and Song's [2020 FSPM review](https://academic.oup.com/aob/article/126/4/501/5877839) is useful after the first six readings for understanding integration and generalization challenges. The proposed library design, pilot sample size, comparison protocol, and sequencing in this document are recommendations for our project, rather than results claimed by that review.
+Additional orientation: Louarn and Song's [2020 FSPM review](https://academic.oup.com/aob/article/126/4/501/5877839) is useful alongside the retained core readings for understanding integration and generalization challenges. The proposed library design, pilot sample size, comparison protocol, and sequencing in this document are recommendations for our project, rather than results claimed by that review.

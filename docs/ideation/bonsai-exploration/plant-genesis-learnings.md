@@ -1,0 +1,183 @@
+# California juniper: context for a plant genesis model
+
+Recorded September 13, 2026. This is the current research context for natural tree generation. It supersedes the Chinese-juniper assumption and the foliage-first recommendation in the [initial reading guide](tree-growth-research.md). It records readings and design implications; no growth engine was implemented in this research unit.
+
+## The outcome we are working toward
+
+Omar identified the reference as **California juniper, Juniperus californica**. Our first milestone is to grow plausible, unwired juniper bushes from a minimal starting plant. Different random seeds should produce different individuals; the same seed, starting state, environment history, and model version should reproduce an individual’s development.
+
+Structural credibility comes first: where axes originate, which ones continue, how their relative importance develops, and how wood accumulates. Detailed foliage appearance follows once the structures are convincing. Wiring, pruning for a bonsai style, pots, and the website’s scroll story remain subsequent work.
+
+For an initial experiment, “from scratch” should mean a small seedling state without an authored adult trunk or crown. Simulating seed dispersal, germination chemistry, or individual cells is outside that proposed starting boundary. This is an engineering interpretation of the goal, not a claim that seedling establishment is biologically trivial.
+
+## Reading coverage
+
+The five core recommendations retained from the original numbered list are below. Original item 5, Flora of China, was excluded as requested. Full text means the article’s main text, methods, results, discussion, and figure/table descriptions were read; it does not mean the model was reproduced or every cited reference investigated.
+
+| Original item | Reading | Material read in this pass | Most useful return point |
+| --- | --- | --- | --- |
+| 1 | Thomas, *Trees: Their Natural History*, second edition, 2014 | Publisher excerpts for chapters 6 and 7; **full book unavailable** | “The growing tree,” pp. 205–244; “The shape of trees,” pp. 245–283 |
+| 2 | Barthélémy and Caraglio, *Plant Architecture*, 2007 | Full article, public CIRAD copy | Growth and branching; architectural unit; reiteration; morphogenetic gradients and meristem age |
+| 3 | Perttunen et al., *LIGNUM*, 1996 | Full article, Aalto repository copy | Structural units; carbon allocation; secondary growth; model evaluation and discussion |
+| 4 | Pałubicki et al., *Self-organizing Tree Models*, 2009 | Full article, author-hosted copy | Sections 4.1–4.5 and 7.3; Figures 7–13 and 19–21 |
+| 6 | Beikircher and Mayr, *The Hydraulic Architecture of Juniperus communis*, 2008 | Full article, Wiley | Growth-form methods; Table 1; Figure 3; discussion |
+
+The FSPM overview is retained as background, with its accessible abstract and indexed introduction/integration discussion revisited. A California juniper species review was also consulted to correct the target. The initial guide’s deeper shelf remains a follow-up bibliography, not a claim that all those books and papers have now been read.
+
+## What the readings contribute
+
+### Thomas: observe the history carried by the shape
+
+The chapter 6 excerpt emphasizes variation in growth rates and establishment strategies. Chapter 7 relates the woody skeleton to leaf positioning and gives an example in lime trees where repeated terminal-bud loss and subsequent extension produce characteristic arches. The concrete lesson is to ask what sequence produced a visible branch. The lime example is not evidence for the same developmental sequence in California juniper.[^1]
+
+**Use here:** annotate references with alternative explanations for junctions and changes in direction. Keep uncertainty visible when photographs cannot distinguish them. Full chapters 6 and 7, followed by trunks/branches and roots, remain an access-dependent reading task; these notes do not substitute for reading the book.
+
+### Barthélémy and Caraglio: topology needs developmental meaning
+
+The review separates organ initiation from elongation, immediate from delayed branching, and continuation of one growing axis from replacement by another. Branching order alone does not capture an axis’s developmental identity. Calendar age likewise does not determine the differentiation state of its growing point. Reiteration can repeat part or all of an architectural unit, rather than repeat one identical fork indefinitely.[^2]
+
+Two cautions matter here. Diffuse branching can have organization that is difficult to see; it does not mean unconstrained randomness. Seasonal growth also does not establish an endogenous annual rhythm. The review discusses Cupressaceae in this distinction, so importing a pine-like annual whorl into our juniper would require separate evidence.[^2]
+
+**Use here:** give continuation and lateral attachments different meanings, retain growing-point identity, and permit different axis roles. Keep organ initiation, extension, and maturation conceptually separate even if an early prototype combines their numerical updates. Do not assign a named architectural model, a fixed number of axis categories, or a reiteration rule to California juniper from this general review alone.
+
+### LIGNUM: new shoots create costs elsewhere in the plant
+
+LIGNUM couples segments, junctions, buds, and axes to a whole-tree carbon balance. Its annual allocation calculation includes new shoots, thickening existing wood, and aggregated roots. Growth at the extremities therefore induces supporting growth elsewhere. The pipe relationship concerns conducting sapwood, with heartwood tracked separately; it is not simply an equality between visible branch diameters.[^3]
+
+The original implementation uses Scots pine and deliberately simplified architecture, including fixed 45-degree branch angles. It uses a centralized carbon pool with local modifiers, not fully autonomous branch budgets. Its discussion acknowledges limited validation and the need for better local light representation.[^3]
+
+**Use here:** separate construction demand from available resources and distinguish active support tissue from accumulated wood. Preserve an existing segment’s size when supported foliage declines, rather than shrinking the whole skeleton. Borrow the accounting structure; do not copy pine branching, annual timing, fitted coefficients, or fixed root/foliage proportions as California juniper facts. A dimensionless vigor model must be labeled as such rather than presented as carbon physiology.
+
+### Pałubicki et al.: branching opportunities and their fate are different
+
+The model limits new branches to buds, then uses light or space and allocation rules to determine their development. This joins architectural constraints with competition. Its extended Borchert–Honda allocation biases continuing versus lateral axes; another formulation prioritizes entire axes. New shoot direction combines existing orientation, environmental opportunity, and tropism.[^4]
+
+This is a practical visual baseline, with important limits. The authors explicitly leave objective validation against real bud fates and branch distributions for future work. Their model also omits subsequent active reorientation and passive bending of established branches. The light-driven resource is an abstraction, not a measured hormone or carbon supply.[^4]
+
+**Use here:** test bud competition before introducing more curve controls. Exclude the paper’s procedural brushes and prescribed shape guidance from the natural-growth baseline. Retain its distinction between architecture and environment, while treating its shedding and diameter calculations as candidate approximations. A convincing picture from this algorithm is evidence of visual capability, not validation of California juniper development.
+
+### Beikircher and Mayr: shrub and tree forms differ internally
+
+At one Austrian site, the authors compared *J. communis* shrubs and trees. Growth-form measurements used three shrubs and three trees. Shrubs had multiple comparable axes; trees had a distinct main stem and differentiated branches. Terminal-to-longest-lateral extension averaged about 1.4 in shrub shoots and 4.2 at treetops. Hydraulic properties also differed by growth form and axis position.[^5]
+
+These are observations, not a controlled experiment establishing the cause of the forms. The groups differed in age, and neither the species nor habitat matches our target. The numerical ratios are examples of measurable architectural differences, not defaults for *J. californica*.[^5]
+
+**Use here:** compare relative extension and axis hierarchy within real specimens. Preserve room for multiple structural roles within one plant. Do not translate “juniper bush” into a short version of one dominant trunk, or infer a California shrub-to-tree transition from this study.
+
+### FSPM: choose the feedback we can explain and test
+
+Louarn and Song describe functional–structural modeling as integration of plant organization with the processes governing development. They identify integration, complexity, interoperability, and connections across scales as continuing difficulties. Their discussion also notes how often models represent only shoots or roots rather than their interaction.[^6]
+
+**Use here:** build one explicit feedback loop first and state its boundaries. We can begin with structural development and approximate local resource availability, while exposing the root assumptions. More physiological detail should answer a concrete question or improve a measured result. Using an FSPM framework does not itself make a species profile realistic.
+
+## What California juniper changes
+
+The Forest Service’s California juniper review describes irregular, stiff branching and frequently multiple stems. It also describes the species as nonsprouting after fire. A shrub’s multiple stems therefore should not be explained automatically by a generic post-damage resprouting rule.[^7]
+
+The same review discusses contrasting seedling and adult shade responses and water limitation. Some of those statements trace to broader pinyon-juniper literature. This is an older synthesis, written in 1992; its summary numbers are not a calibrated dataset for our simulator. In particular, a reported long growing season should not become an assumption of uniform daily extension.[^7]
+
+For our model, the implications are hypotheses to investigate: allow structural irregularity; distinguish early establishment from later growth; and examine moisture alongside light. We should not optimize every old branch toward smooth curvature or assume brighter conditions always improve every developmental stage. The origin and timing of multiple basal axes still need direct California juniper observations.
+
+## Proposed model boundaries
+
+The following is project synthesis. It is a candidate design for a research prototype, not a specification validated by these papers.
+
+### A persistent developmental graph
+
+Our existing `tree-model.ts` represents branches and styling state. Its current `grow` operation changes age, thickness, and foliage without producing new shoots. The five studies use authored major forms with seeded detail. Those implementations can supply comparison images, but they do not yet meet the genesis goal.
+
+A separate growth state should retain the information needed to reconstruct how an individual arose:
+
+| State | Proposed responsibility |
+| --- | --- |
+| Individual | Taxon, provenance, initial condition, simulation clock, model/profile versions, random seed |
+| Growing point | Stable identity, attachment, orientation, developmental state, eligibility and activity history |
+| Axis | Ordered continuations, lateral attachments, role, and any recorded change of role |
+| Shoot increment | Birth interval, originating growing point, node sequence, extension history |
+| Wood | Persistent geometry, dimensions, tissue state at the chosen resolution, loss/damage events |
+| Functional surface | Approximate photosynthetic area and occupancy attached to shoots |
+| Environment | Explicit light and moisture assumptions, seasonal history, root/resource boundary |
+| Events | What changed, when, affected identities, applicable rule, and relevant inputs |
+
+The first engine need not implement a separate class for every row. It does need to avoid losing these distinctions in an anonymous list of line segments. Represent the plant in physical model coordinates, with display scale handled separately. Prefer 3D structural state even if the first inspection view is a simple projection, so overlap on the screen does not imply contact or identical light exposure.
+
+### One inspectable development cycle
+
+1. Read a consistent snapshot of the plant and environment. Compute the local conditions used by the active rules.
+2. Establish eligible growing points and candidate transitions. Make delayed activation different from creating a new attachment anywhere along old wood.
+3. Estimate candidate construction and maintenance demands at the chosen level of approximation. Allocate the available budget without silently generating unsupported growth.
+4. Apply accepted transitions, extending existing shoots or forming new ones. Record their origins and physical dimensions.
+5. Update supporting wood and functional surface. Record inactivity, death, and physical loss as distinct events if those processes are enabled.
+6. Export the new state, event history, and measurements. Generate a view from that state.
+
+This ordering needs numerical testing before adoption. For example, reducing step size should not accidentally multiply branching opportunities. Until timing is calibrated, label the clock in simulation intervals rather than claim that 60 updates reproduce a 60-year-old plant.
+
+The plant should be able to stop extending when a rule has no valid outcome. A branch-count limit is a computational limit to report, not a biological reason to delete wood. Likewise, a stalled allocation solver must report failure rather than quietly resize the tree into a plausible picture.
+
+### Defer foliage appearance while retaining its functional role
+
+The structure review can use bare wood, colored axes, and simple markers for growing points. If the model’s growth depends on leaf area or shading, retain a coarse, inspectable surface estimate attached to shoots. No detailed leaf mesh, scale arrangement, texture, or bonsai foliage pad is needed for that experiment.
+
+Turning off the foliage display must not change the growth result. Changing its functional area should. Keeping those operations separate will let us improve visual foliage later without invalidating structural comparisons.
+
+### Reproducible variation
+
+Treat stochasticity as variation within named developmental decisions. Separate differences between individuals from variation among shoots and variation in environmental history. Do not redraw an individual’s underlying traits at every update.
+
+Store model version, profile version, environment history, initial state, and random seed together. Use stable organ identities and independent random streams for growth and rendering. For paired experiments, key developmental draws to identities and events where practical; one extra lateral shoot should not reshuffle every unrelated random decision.
+
+The software contract should include identical replay within the supported runtime, equivalent uninterrupted and save/resume runs, and independence from camera position, frame rate, leaf-display settings, and collection iteration order. If floating-point behavior limits cross-runtime identity, state that boundary explicitly.
+
+Variation across seeds should alter developmental history and measurable structure. Five foliage textures on one authored trunk would fail this goal. Equal outcomes for two particular seeds are not inherently a bug; the useful test concerns diversity across a collection under a profile that permits variation.
+
+## How we will judge the first growth experiment
+
+We need both a working software contract and evidence that the resulting structures resemble the target. Neither substitutes for the other.
+
+Use identified California junipers, keeping wild plants, untrained nursery plants, and styled bonsai distinguishable by provenance and maintenance history. Observe multiple individuals and developmental stages. A single old, striking bonsai cannot tell us the typical growth trajectory of an unwired bush.
+
+For an initial comparison, generate a fixed collection of roughly 20 seeds under shared conditions and preserve every result. That number is a practical inspection batch, not statistical validation. Compare the authored baseline, a developmental baseline, and a version with environmental feedback using the same views and reference set.
+
+| Question | Evidence to collect | Failure that would matter |
+| --- | --- | --- |
+| Did the structure develop? | Timelapse and inspectable birth/attachment history | Adult branches appear through rescaling or unexplained insertion |
+| Is the hierarchy plausible? | Basal-axis count, continuation patterns, relative extension and thickness | Every individual has the same trunk and mirrored tiers |
+| Is variation meaningful? | Structural distributions across all seeds | Only cosmetic detail changes, or a few attractive seeds conceal failures |
+| Does a proposed mechanism help? | Paired runs with that mechanism disabled | Added complexity changes the image without improving agreement |
+| Does the geometry preserve history? | Bare structure over time, stable attachments, wood dimensions | Old geometry is redrawn whenever the seed or age is advanced |
+| Are environmental responses supported? | Repeated observations with conditions and uncertainty recorded | A visually plausible response is accepted without target-species evidence |
+
+Keep individuals or later observation intervals out of parameter fitting and use them for evaluation. Record ambiguous connections as ambiguous: a two-dimensional photograph cannot reliably reveal every branch attachment. Photograph the same accessible shoots over time to distinguish new extension from a change in viewpoint.
+
+For the software, write tests for graph validity, valid transition origins, replay, save/resume, budget behavior, and rendering independence. Test boundary cases such as no available growth, missing environmental data, and computational limits. These tests prove the implementation’s contract; reference comparisons assess the biology.
+
+## Open questions that should remain visible
+
+- How and when do multiple basal axes arise in seed-grown California juniper? How does that differ from low branching that merely appears multistemmed?
+- Which growing points persist, activate immediately, activate later, or cease? How does their behavior vary with position and developmental stage?
+- What is the timing of organ initiation and extension under the target climate and moisture conditions?
+- Which changes in branch direction reflect successive extension, a change of leading axis, or later mechanical reorientation?
+- Which measures distinguish our target’s young bushes from generic procedural conifers before detailed foliage is shown?
+- How much explanatory power do local light and a coarse resource model add beyond developmental rules alone?
+
+Each future parameter should record units, applicable conditions, evidence, uncertainty, and whether it is measured, borrowed from another species, or an exploratory choice. Numerical controls should keep that provenance visible. The readings provide mechanisms and vocabulary; they do not supply a complete California juniper parameter set.
+
+Generalization to another species should test whether the engine can express a different developmental strategy through documented rules and states. Sharing only geometric controls would be a weak form of reuse. Start that test after the California profile has an evaluated structural baseline.
+
+## Sources and access
+
+Public PDFs were read from temporary local files and were not added to the repository. Publisher access failures were worked around only by consulting public author or institutional copies. The unresolved full-book reading remains explicit below.
+
+[^1]: Peter A. Thomas (2014), *Trees: Their Natural History*, second edition. Cambridge University Press. **Excerpts only:** [chapter 6, The growing tree](https://www.cambridge.org/core/books/abs/trees/growing-tree/6A3799113B5E2D7A4B9D4D5AE86BC4C4), [chapter 7, The shape of trees](https://www.cambridge.org/core/books/abs/trees/shape-of-trees/9E82A51807BEB96A3AD5EAF3CFD5EFAB). A readable full copy is still needed to complete this reading.
+
+[^2]: Daniel Barthélémy and Yves Caraglio (2007), *Plant Architecture: A Dynamic, Multilevel and Comprehensive Approach to Plant Form, Structure and Ontogeny*. Annals of Botany 99:375–407. [Article](https://pmc.ncbi.nlm.nih.gov/articles/PMC2802949/), [public CIRAD PDF read](https://amapstudio.cirad.fr/_media/soft/xplo/private/private/barthelemy_caraglio_2007_ann_bot.pdf). DOI: 10.1093/aob/mcl260.
+
+[^3]: Jari Perttunen et al. (1996), *LIGNUM: A Tree Model Based on Simple Structural Units*. Annals of Botany 77:87–98. [Aalto repository PDF read](https://aaltodoc.aalto.fi/server/api/core/bitstreams/61f04bc6-fc8f-4cc4-984f-30751f659d64/content).
+
+[^4]: Wojciech Pałubicki et al. (2009), *Self-organizing Tree Models for Image Synthesis*. ACM Transactions on Graphics 28(3), article 58. [Author page](https://wp.faculty.wmi.amu.edu.pl/Self.html), [author-hosted PDF read](https://wp.faculty.wmi.amu.edu.pl/Self-organizing_tree_models_for_image_synthesis.pdf).
+
+[^5]: Barbara Beikircher and Stefan Mayr (2008), *The Hydraulic Architecture of Juniperus communis L. ssp. communis: Shrubs and Trees Compared*. Plant, Cell & Environment 31:1545–1556. [Full text read](https://onlinelibrary.wiley.com/doi/full/10.1111/j.1365-3040.2008.01860.x). DOI: 10.1111/j.1365-3040.2008.01860.x.
+
+[^6]: Gaëtan Louarn and Youhong Song (2020), *Two Decades of Functional–Structural Plant Modelling: Now Addressing Fundamental Questions in Systems Biology and Predictive Ecology*. Annals of Botany 126:501–509. [Article](https://pmc.ncbi.nlm.nih.gov/articles/PMC7489058/). Abstract and indexed introduction/integration discussion revisited; direct full-page retrieval was intermittent. DOI: 10.1093/aob/mcaa143.
+
+[^7]: Amy B. Cope (1992), *Juniperus californica, California Juniper*. USDA Forest Service, Fire Effects Information System. [Species review](https://research.fs.usda.gov/feis/species-reviews/juncal). Botanical/ecological characteristics, seasonal development, succession, fire response, and cited-source list consulted. Treat this as a historical synthesis, including broader pinyon-juniper references, rather than a direct longitudinal growth dataset.
