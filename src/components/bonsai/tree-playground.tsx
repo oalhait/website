@@ -428,6 +428,12 @@ export default function TreePlayground() {
           >
             Compare five new trees ↗
           </Link>
+          <Link
+            className={styles.back}
+            href="/experiments/tree-playground/growth"
+          >
+            Natural growth lab ↗
+          </Link>
           <h1>
             Juniper workbench<span>Natural form, under study.</span>
           </h1>
