@@ -212,3 +212,171 @@ height, basal stem count, branch-angle distributions, leader persistence and sho
 length distributions across multiple individuals and ages. Use photographed or
 measured juveniles as well as mature specimens. Do not infer a growth mechanism
 from a mature silhouette alone or tune one seed until it resembles a bonsai.
+
+## Helios cross-check and engine audit (2026-09-26)
+
+The current TypeScript engine is a reproducible stochastic branching prototype.
+Its software contracts work, but no species profile has biological validation.
+The juniper revision changed coefficients without adding the developmental
+mechanisms needed to establish juniper architecture. A more appealing lemon seed
+does not demonstrate that its growth rules are correct.
+
+### What the engine actually computes
+
+The state in `src/lib/plant-growth/index.ts` is a graph of axes, straight woody
+segments and buds. Every plant starts with one vertical 2.5 cm segment and one
+terminal bud. A segment carries endpoints, radius and an aggregate leaf-area
+number; it is not a complete botanical node with attached functional leaf organs.
+The first segment has no lateral buds, and no process adds new buds to old wood.
+Consequently there is no mechanism for new root-crown stems or adventitious shoots.
+
+Each interval performs these operations:
+
+1. Sample light, water and temperature at every existing segment endpoint.
+2. Calculate local vigor as `light × water × max(0, 1 − abs(temperatureC − 22)/22)`.
+   All species share this response. Temperature controls a multiplier, not a
+   developmental clock; water is an input number, not a soil/root/hydraulic state.
+3. Add `leafArea × vigor × resourceGain` over the plant to a shared budget.
+   There is no tissue maintenance cost, and thickening does not spend this budget.
+4. Give each eligible bud another random activation opportunity. A lateral bud
+   waits at least two intervals; if it loses a draw or cannot afford growth, it
+   can try again later. "Apical control" is a global coefficient, not a signal
+   from a particular terminal bud to its neighboring lateral buds.
+5. Rank successful candidates using vigor, a terminal preference and randomness.
+   Add shoots until the budget or segment capacity is exhausted. Every extension
+   costs the same amount despite different length, radius and leaf area.
+6. Choose direction by normalizing previous direction + independent random
+   perturbation + upward bias + light-direction bias. Add a fully extended,
+   straight segment immediately. Existing endpoints never move.
+7. Put one lateral opportunity at the new segment's end, or two opposite ones
+   for buckbrush. Azimuth is random between nodes. A terminal bud continues
+   indefinitely; an activated lateral bud is spent and creates a new terminal.
+8. Expire each segment's foliage at a fixed age. Increase radius according to
+   supported leaf area, retaining the maximum previous radius. Carry forward
+   at most three extension-cost units and record the interval.
+
+Lemon adds a repeating whole-plant gate: five extension intervals, three rest
+intervals. This is not a measured lemon season. There are no differentiated shoot
+types, terminal retirement, branch mortality, shoot replacement or ground/collision
+constraints. Memory/segment limits stop the whole simulation for computational
+reasons. Intervals have no calibrated duration.
+
+The viewer projects 3D endpoints to 2D and draws woody outlines. Its broadleaf
+markers and juniper sprays are decoration, not the geometry sampled for light.
+The canopy approximation uses aggregate foliage at segment endpoints, not the
+rendered leaves. It also does not solve sunlight transport through scene geometry.
+
+### Why these choices affect naturalness
+
+- **Every shoot behaves similarly.** Branch order weakly reduces length and
+  activation, but there is no distinction between a structural leader, lateral
+  extension and a short foliage-bearing shoot. The model repeatedly reproduces
+  the same architectural motif.
+- **Repeated opportunities bias toward eventual branching.** With an illustrative
+  independent activation chance of 0.1 on each of 20 eligible intervals, the
+  probability of at least one success is `1 − 0.9^20`, approximately 88%. Actual
+  probabilities vary with conditions and budget, but there is no explicit
+  permanent non-branching fate to counter this effect.
+- **More randomness is not more biological structure.** Juniper version 2 raised
+  `tortuosity` from 0.16 to 0.65. That increases directional disturbance; it does
+  not explain why a leader is replaced, why a fork persists, or how an old trunk
+  develops. Turning is per extension, not calibrated curvature per unit length.
+- **The basal rule is mislabeled biologically.** It tests `bornStep < 5`, not
+  distance from the base or developmental identity. A late low shoot gets no
+  benefit. Additional root-crown stems cannot arise at all.
+- **Light feedback is incomplete.** Shade can slow shoot production, but cannot
+  trigger branch loss. Changing the rendered leaf size does not change light
+  interception. A single global resource pool obscures local branch economics.
+
+These are diagnoses of the implementation, not proof of which additional
+mechanism governs California juniper. Mature forked silhouettes alone cannot
+identify the developmental history that produced them.
+
+### Cross-check against Helios
+
+Reviewed the current [Plant Architecture documentation](https://plantsimulationlab.github.io/Helios/_plant_architecture_doc.html),
+[Carbohydrate Model documentation](https://plantsimulationlab.github.io/Helios/_carbohydrate_model_doc.html),
+and [December 2025 architecture technical report](https://arxiv.org/html/2512.17966v1).
+For source-level checks, pinned upstream commit
+`da5103dfca17977ddd887abf8bd63ae5d58b4a8a`, read September 26, 2026.
+
+The architecture documentation describes phytomers (internode plus attached
+organs), multiple shoot types, bud-break delays, node limits and gradual
+elongation. Its current curvature formulation retains curvature state along arc
+length, rather than adding independent turns of arbitrary size at every node.
+The listed model library does not include California juniper, lemon or buckbrush.
+These capabilities offer implementation patterns, not ready-made species validation.
+
+The optional carbohydrate model distinguishes per-shoot pools, photosynthetic
+inputs, tissue construction, maintenance and transport. Carbon shortage can
+change growth or remove shoots. Its documented defaults are based on almond;
+they should not become juniper constants by copying them.
+
+The 2025 report describes species-specific callbacks and parameterized shoot
+types. It also distinguishes constructing a plant from growing it over time,
+and identifies broader carbon-model calibration as further work. The report
+and current documentation are different versions; formulas should be verified
+against a pinned implementation before adoption.
+
+Two concrete source checks matter:
+
+- [PlantArchitecture.cpp](https://github.com/PlantSimulationLab/Helios/blob/da5103dfca17977ddd887abf8bd63ae5d58b4a8a/plugins/plantarchitecture/src/PlantArchitecture.cpp#L1457)
+  assigns bud states and child shoot types. In the inspected non-dormancy path,
+  failed bud-break selection can mark a bud dead. Our buds instead retry every
+  eligible interval. The same file's curvature calculation maintains correlated
+  perturbations and integrates turns over segment length.
+- [PlantLibrary.cpp](https://github.com/PlantSimulationLab/Helios/blob/da5103dfca17977ddd887abf8bd63ae5d58b4a8a/plugins/plantarchitecture/src/PlantLibrary.cpp#L682)
+  constructs an almond trunk, disables its terminal meristem and installs scaffold
+  branches. This builder is useful for a trained orchard tree; it does not show
+  that those large-scale features emerged from simulated seedling development.
+
+### Seed sensitivity experiment
+
+At local implementation commit `199586f9e5d5498164ff3f655fe646fe8e16ee5b`, run
+seeds 1–50 for each current profile for 25 intervals, with the default 1,500 segment
+cap and `canopyEnvironment(uniformEnvironment())`: light 1, water 0.8, temperature
+22°C, overhead light. No seeds were discarded. Each run is reproduced by
+`growPlant(createPlant({ seed, profile }), canopyEnvironment(uniformEnvironment()), 25)`.
+
+| Study | Segments, min / median / max | Axes, min / median / max | Height cm, min / median / max |
+| --- | --- | --- | --- |
+| Juniper v2 | 89 / 188.5 / 322 | 26 / 56 / 96 | 30.52 / 43.74 / 59.49 |
+| Lisbon lemon | 16 / 45 / 103 | 4 / 13 / 31 | 43.52 / 68.15 / 92.30 |
+| Buckbrush | 198 / 386 / 555 | 85 / 150 / 217 | 20.90 / 30.70 / 45.32 |
+
+Lemon seed 17 had 33 segments and 8 axes at interval 25. All 150 runs had exactly
+one child attached to the starting segment, consistent with the missing basal
+bud mechanism. These measurements demonstrate seed sensitivity and structural
+constraints, not naturalness or realistic growth rates. They contain no visual
+ratings or comparison with measured plants. View auto-fitting can hide size
+variation, so future comparisons need a shared scale as well as multiple angles.
+
+### Recommended next development unit
+
+Preserve the graph, deterministic replay, serialization, environment callback
+and renderer separation. Replace the generic shoot-development rules before
+further tuning the juniper silhouette.
+
+1. Establish a juvenile California juniper reference set with identified species,
+   scale, multiple views and developmental context where available. Decide which
+   observations constrain shoot types, node placement, bud fates and first forks.
+   Do not invent a root-crown resprouting mechanism from adult multistemmed habit.
+2. Introduce explicit nodes/phytomers, shoot types and typed bud states: dormant,
+   extending, arrested and dead. Define legal transitions, extension timing and
+   shoot-type succession as species strategies. Missing evidence stays labeled
+   as a hypothesis. Retain permanent IDs across developmental events.
+3. Separate organ initiation from gradual elongation. Give trajectories length-based
+   curvature with persistence. Soft growing tissue may elongate; mature wood should
+   not be arbitrarily reshaped to improve a silhouette. Constrain shoots against
+   the ground without treating that as a complete mechanics model.
+4. Compare a fixed ensemble at several stages and angles. Measure branch order,
+   node spacing, first-fork location, relative shoot lengths and tip persistence;
+   judge against held-out observations, not a preferred seed. Include controlled
+   light experiments, but avoid claiming species physiology from generic inputs.
+5. Add per-shoot resource accounting and more faithful foliage/light coupling
+   after architectural rules can be independently tested. Defer full hydraulics,
+   mechanical wiring and photorealistic foliage.
+
+Success for this unit is a defensible juvenile growth model across an ensemble,
+with explicit failures and uncertainty. Passing deterministic software tests or
+producing one attractive tree does not meet that criterion.
