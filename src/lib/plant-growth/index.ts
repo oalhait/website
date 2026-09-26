@@ -19,6 +19,11 @@ export type SpeciesProfile = Readonly<{
   leafRetention: number;
   resourceGain: number;
   growthCost: number;
+  lateralBuds?: 1 | 2;
+  basalBranching?: number;
+  terminalProbability?: number;
+  flushLength?: number;
+  restLength?: number;
 }>;
 export type Segment = Readonly<{
   id: string;
@@ -144,6 +149,19 @@ function validateProfile(p: SpeciesProfile) {
     !p.id ||
     p.id.length > 128 ||
     !integer(p.version, 1, 1000) ||
+    !integer(p.lateralBuds === undefined ? 1 : p.lateralBuds, 1, 2) ||
+    !validNumber(
+      p.basalBranching === undefined ? 1.6 : p.basalBranching,
+      0,
+      5,
+    ) ||
+    !validNumber(
+      p.terminalProbability === undefined ? 0.8 : p.terminalProbability,
+      0,
+      1,
+    ) ||
+    !integer(p.flushLength === undefined ? 1 : p.flushLength, 1, 1000) ||
+    !integer(p.restLength === undefined ? 0 : p.restLength, 0, 1000) ||
     !validNumber(p.internodeLength, 0.001, 1) ||
     !validNumber(p.branchAngle, 0.1, 1.5) ||
     !validNumber(p.leafArea, 0.00001, 1) ||
@@ -337,8 +355,11 @@ function stepPlant(plant: Plant, environment: Environment): Plant {
   const available = plant.reserve + income;
   let budget = available;
   const newSegments: string[] = [];
+  const flushLength = p.flushLength ?? 1;
+  const extending =
+    (step - 1) % (flushLength + (p.restLength ?? 0)) < flushLength;
   const candidates = buds
-    .filter((b) => b.state !== "spent")
+    .filter((b) => extending && b.state !== "spent")
     .map((bud) => {
       const parent = bySegment.get(bud.segmentId)!;
       const conditions = local.get(parent.id)!;
@@ -348,8 +369,10 @@ function stepPlant(plant: Plant, environment: Environment): Plant {
       const age = step - bud.bornStep;
       const basal = parent.bornStep < 5;
       const chance = terminal
-        ? 0.8
-        : (p.branchingProbability * (basal ? 1.6 : 1) * (1 - p.apicalControl)) /
+        ? (p.terminalProbability ?? 0.8)
+        : (p.branchingProbability *
+            (basal ? (p.basalBranching ?? 1.6) : 1) *
+            (1 - p.apicalControl)) /
           (1 + axis.order * 0.2);
       const eligible =
         strength > 0.02 &&
@@ -422,19 +445,21 @@ function stepPlant(plant: Plant, environment: Environment): Plant {
       bud.segmentId = id;
       bud.direction = direction;
     }
-    buds.push({
-      id: `${id}:lateral`,
-      segmentId: id,
-      axisId,
-      kind: "lateral",
-      state: "dormant",
-      bornStep: step,
-      direction: lateralDirection(
-        direction,
-        p.branchAngle * (0.8 + 0.4 * random(plant.seed, `${id}:angle`)),
-        random(plant.seed, `${id}:azimuth`) * Math.PI * 2,
-      ),
-    });
+    for (let lateral = 0; lateral < (p.lateralBuds ?? 1); lateral++) {
+      buds.push({
+        id: lateral === 0 ? `${id}:lateral` : `${id}:lateral-${lateral}`,
+        segmentId: id,
+        axisId,
+        kind: "lateral",
+        state: "dormant",
+        bornStep: step,
+        direction: lateralDirection(
+          direction,
+          p.branchAngle * (0.8 + 0.4 * random(plant.seed, `${id}:angle`)),
+          random(plant.seed, `${id}:azimuth`) * Math.PI * 2 + lateral * Math.PI,
+        ),
+      });
+    }
     budget -= p.growthCost;
     newSegments.push(id);
   }
@@ -513,7 +538,7 @@ export function deserializePlant(json: string): Plant {
     p.segments.length < 1 ||
     p.segments.length > p.maxSegments ||
     p.axes.length > p.segments.length ||
-    p.buds.length > p.segments.length * 2 ||
+    p.buds.length > p.segments.length * (1 + (p.profile.lateralBuds ?? 1)) ||
     p.history.length !== p.step
   )
     throw new Error("Invalid organ counts or history.");

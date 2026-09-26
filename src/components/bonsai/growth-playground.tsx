@@ -11,12 +11,9 @@ import {
 } from "@/lib/plant-growth";
 import type { Plant, SpeciesProfile } from "@/lib/plant-growth";
 import { readPlantFile } from "./growth-session";
-import { growthDrawing } from "./growth-drawing";
-import {
-  buildTreeDrawing,
-  createGardenTree,
-  treeDrawingBounds,
-} from "./procedural-tree";
+import { growthDrawing, growthDrawingBounds } from "./growth-drawing";
+import { plantStudies, studyForProfile } from "@/lib/plant-growth/profiles";
+import { buildTreeDrawing, createGardenTree } from "./procedural-tree";
 import { paintTree } from "./tree-painter";
 import styles from "./tree-playground.module.css";
 
@@ -58,6 +55,7 @@ export default function GrowthPlayground({
   initialPlant: Plant;
 }) {
   const [plant, setPlant] = useState<Plant>(initialPlant);
+  const study = studyForProfile(plant.profile);
   const [seed, setSeed] = useState(initialPlant.seed);
   const [light, setLight] = useState(1);
   const [water, setWater] = useState(0.8);
@@ -87,14 +85,15 @@ export default function GrowthPlayground({
   }, [light, water, temperature, sun, shade]);
   const drawing = useMemo(() => {
     const result = reference
-      ? buildTreeDrawing(createGardenTree())
+      ? { ...buildTreeDrawing(createGardenTree()), leaves: [] }
       : growthDrawing(plant, {
           azimuth: (azimuth * Math.PI) / 180,
           foliage: mode === "foliage",
+          leafStyle: study?.foliage ?? "scale",
         });
     return mode === "foliage" ? result : { ...result, sprays: [] };
-  }, [plant, azimuth, mode, reference]);
-  const bounds = useMemo(() => treeDrawingBounds(drawing), [drawing]);
+  }, [plant, azimuth, mode, reference, study]);
+  const bounds = useMemo(() => growthDrawingBounds(drawing), [drawing]);
   const segment =
     plant.segments.find((s) => s.id === selected) ?? plant.segments[0];
   const latestRecord = plant.history.at(-1);
@@ -146,7 +145,8 @@ export default function GrowthPlayground({
             ← Juniper workbench
           </Link>
           <h1>
-            Natural growth <span>California juniper · exploratory model</span>
+            Natural growth{" "}
+            <span>{study?.name ?? "Custom plant"} · exploratory model</span>
           </h1>
         </div>
         <div className={styles.actions}>
@@ -158,7 +158,7 @@ export default function GrowthPlayground({
               );
               const link = document.createElement("a");
               link.href = url;
-              link.download = `juniper-${plant.seed}-step-${plant.step}.json`;
+              link.download = `${study?.key ?? "plant"}-${plant.seed}-step-${plant.step}.json`;
               link.click();
               URL.revokeObjectURL(url);
             }}
@@ -261,6 +261,22 @@ export default function GrowthPlayground({
                   aria-hidden="true"
                 />
               </foreignObject>
+              {drawing.leaves.map((leaf) => (
+                <g key={leaf.id} pointerEvents="none">
+                  <path
+                    d={`M ${leaf.outline[0].x} ${leaf.outline[0].y} Q ${leaf.outline[1].x} ${leaf.outline[1].y} ${leaf.outline[2].x} ${leaf.outline[2].y} Q ${leaf.outline[3].x} ${leaf.outline[3].y} ${leaf.outline[0].x} ${leaf.outline[0].y} Z`}
+                    fill={["#4e6750", "#617951", "#7d8b60"][leaf.tone]}
+                    stroke="#455940"
+                    strokeWidth={0.4}
+                  />
+                  <polyline
+                    points={leaf.vein.map((p) => `${p.x},${p.y}`).join(" ")}
+                    fill="none"
+                    stroke="#a1ac7f"
+                    strokeWidth={0.4}
+                  />
+                </g>
+              ))}
               {!reference &&
                 drawing.wood.map((wood) => {
                   const points = wood.center
@@ -329,6 +345,56 @@ export default function GrowthPlayground({
         <aside className={styles.inspector}>
           <div className={styles.controls}>
             <section className={styles.section}>
+              <h2>Choose a growth study</h2>
+              <label className={styles.field}>
+                Plant study
+                <select
+                  value={study?.key ?? "custom"}
+                  onChange={(e) => {
+                    const next = plantStudies.find(
+                      (item) => item.key === e.target.value,
+                    );
+                    if (next) reset(next.profile, 25);
+                  }}
+                >
+                  {!study && (
+                    <option value="custom">Imported custom profile</option>
+                  )}
+                  {plantStudies.map((item) => (
+                    <option key={item.key} value={item.key}>
+                      {item.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <p>
+                Switching regrows 25 intervals with the same seed and
+                environment. Equal intervals do not mean equal biological age.
+                Views fit each plant separately.
+              </p>
+              {study && (
+                <>
+                  <p>
+                    <em>{study.scientificName}</em>
+                  </p>
+                  <p>
+                    <strong>Observed habit.</strong> {study.observation}{" "}
+                    <a href={study.source} target="_blank" rel="noreferrer">
+                      Botanical reference ↗
+                    </a>
+                  </p>
+                  <p>
+                    <strong>Rules to test.</strong> {study.hypothesis}
+                  </p>
+                </>
+              )}
+              <p>
+                All three are uncalibrated structural hypotheses. Foliage is
+                schematic; roots, reproduction and mature-tree mechanics are not
+                simulated.
+              </p>
+            </section>
+            <section className={styles.section}>
               <h2>A history, grown</h2>
               <p>
                 New wood extends from buds. Each interval samples the
@@ -346,6 +412,18 @@ export default function GrowthPlayground({
                   Regrow 25 intervals
                 </button>
               </div>
+              {(plant.profile.restLength ?? 0) > 0 && (
+                <p role="status">
+                  Next interval:{" "}
+                  {plant.step %
+                    ((plant.profile.flushLength ?? 1) +
+                      (plant.profile.restLength ?? 0)) <
+                  (plant.profile.flushLength ?? 1)
+                    ? "extension window"
+                    : "rest window (no new shoots)"}
+                  .
+                </p>
+              )}
               {plant.status !== "growing" && (
                 <p role="status">
                   {plant.status === "capacity" ? "Segment" : "Recorded history"}{" "}
@@ -438,9 +516,8 @@ export default function GrowthPlayground({
             <section className={styles.section}>
               <h2>Growth hypothesis</h2>
               <p>
-                Exploratory parameters, not measured California juniper
-                coefficients. Changing one regrows the individual for 25
-                intervals.
+                Exploratory parameters, not measured species coefficients.
+                Changing one regrows the individual for 25 intervals.
               </p>
               {(
                 [
@@ -463,6 +540,10 @@ export default function GrowthPlayground({
             </section>
             <section className={styles.section}>
               <h2>Inspect the structure</h2>
+              <details>
+                <summary>Growth profile rules</summary>
+                <pre>{JSON.stringify(plant.profile, null, 2)}</pre>
+              </details>
               <label className={styles.field}>
                 Segment
                 <select

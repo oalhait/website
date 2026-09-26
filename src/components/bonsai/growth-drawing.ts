@@ -6,11 +6,21 @@ import type {
   FoliageSpray,
 } from "./procedural-tree.ts";
 
+import { treeDrawingBounds } from "./procedural-tree.ts";
+
+export type GrowthDrawing = TreeDrawing & {
+  leaves: { id: string; outline: Point[]; vein: Point[]; tone: number }[];
+};
+
 export function growthDrawing(
   plant: Plant,
-  options: { azimuth?: number; foliage?: boolean } = {},
-): TreeDrawing {
-  const { azimuth = 0, foliage = true } = options;
+  options: {
+    azimuth?: number;
+    foliage?: boolean;
+    leafStyle?: "scale" | "broad" | "small";
+  } = {},
+): GrowthDrawing {
+  const { azimuth = 0, foliage = true, leafStyle = "scale" } = options;
   if (!Number.isFinite(azimuth)) throw new Error("Invalid view azimuth.");
   const project = (p: Vec3): Point => ({
     x: (p.x * Math.cos(azimuth) + p.z * Math.sin(azimuth)) * 800,
@@ -18,6 +28,7 @@ export function growthDrawing(
   });
   const wood: WoodDrawing[] = [];
   const sprays: FoliageSpray[] = [];
+  const leaves: GrowthDrawing["leaves"] = [];
   const segments = [...plant.segments].sort(
     (a, b) => a.bornStep - b.bornStep || a.id.localeCompare(b.id),
   );
@@ -68,7 +79,29 @@ export function growthDrawing(
       radius,
       trunk: segment.axisId === "a0",
     });
-    if (foliage && segment.leafArea > 0) {
+    if (foliage && segment.leafArea > 0 && leafStyle !== "scale") {
+      for (let side = 0; side < 2; side++) {
+        const base = center[leafStyle === "small" ? 4 : side ? 5 : 2];
+        const heading = angle + (side ? 0.9 : -0.9);
+        const size = leafStyle === "small" ? 7 : 17;
+        const point = (along: number, across: number): Point => ({
+          x: base.x + Math.cos(heading) * along - Math.sin(heading) * across,
+          y: base.y + Math.sin(heading) * along + Math.cos(heading) * across,
+        });
+        leaves.push({
+          id: `${segment.id}:leaf-${side}`,
+          outline: [
+            base,
+            point(size * 0.45, size * 0.3),
+            point(size, 0),
+            point(size * 0.45, -size * 0.3),
+          ],
+          vein: [base, point(size, 0)],
+          tone: (Number(segment.id.slice(1)) + side) % 3,
+        });
+      }
+    }
+    if (foliage && segment.leafArea > 0 && leafStyle === "scale") {
       for (let i = 0; i < 2; i++)
         sprays.push({
           id: `${segment.id}:foliage-${i}`,
@@ -83,5 +116,23 @@ export function growthDrawing(
         });
     }
   }
-  return { wood, sprays, wires: [] };
+  return { wood, sprays, wires: [], leaves };
+}
+
+export function growthDrawingBounds(
+  drawing: TreeDrawing & { leaves?: GrowthDrawing["leaves"] },
+) {
+  const bounds = treeDrawingBounds(drawing);
+  let minX = bounds.x,
+    minY = bounds.y;
+  let maxX = bounds.x + bounds.width,
+    maxY = bounds.y + bounds.height;
+  for (const leaf of drawing.leaves ?? [])
+    for (const point of leaf.outline) {
+      minX = Math.min(minX, point.x - 3);
+      minY = Math.min(minY, point.y - 3);
+      maxX = Math.max(maxX, point.x + 3);
+      maxY = Math.max(maxY, point.y + 3);
+    }
+  return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
 }

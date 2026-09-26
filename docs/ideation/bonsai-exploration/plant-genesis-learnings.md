@@ -187,3 +187,28 @@ Public PDFs were read from temporary local files and were not added to the repos
 The first [TypeScript growth core](../../../src/lib/plant-growth/README.md) now implements a minimal seedling, persistent 3D segments and buds, delayed lateral activation, seeded variation, local environment callbacks, a dimensionless shoot-construction budget, and save/resume with recorded environmental samples. A separate [growth playground](http://localhost:3000/experiments/tree-playground/growth) projects it through the existing bark and foliage painter while preserving the authored reference.
 
 The library guide records the API, approximations, limits, and the complete 20-seed smoke experiment. This closes the initial software foundation, not species calibration: the current forms have strong upright continuation, foliage retention is a fixed interval rule, and supporting wood is an allometric approximation outside the resource budget. Assess these choices against young unwired California junipers before treating them as biological findings. Wiring remains outside this model.
+
+## Species comparison checkpoint (2026-09-26)
+
+The first core generated an upright leader with branches repeatedly steered upward.
+That is a generic architecture, not sufficient evidence of California juniper
+fidelity. Keep this version as a comparison baseline rather than silently changing
+its saved profiles. The growth laboratory now offers three structural hypotheses:
+
+| Study | Botanical evidence | Rule being tested, not established by the source |
+| --- | --- | --- |
+| California juniper | [USFS FEIS](https://www.fs.usda.gov/database/feis/plants/tree/juncal/all.html) describes crooked, forked, multistemmed growth and stiff, irregular branches. | Weaker leader dominance, stronger early lateral activation and less upward steering. These do not yet explain mature forks or basal stem formation. |
+| Lisbon lemon | [UCR's Lisbon accession](https://citrusvariety.ucr.edu/crc3504) describes vigorous upright-spreading growth. [Texas A&M citrus guidance](https://aggie-horticulture.tamu.edu/fruit-nut/fact-sheets/citrus/) describes repeated growth flushes in its regional context. | Longer shoots and five extension intervals followed by three rest intervals. The numbers are illustrative, not an annual schedule, a lemon-specific phenology calibration, or evidence of particular terminal-bud fates. |
+| Buckbrush (*Ceanothus cuneatus*) | [Oregon State](https://landscapeplants.oregonstate.edu/plants/ceanothus-cuneatus) describes a dense, stiff shrub, nearly right-angle branchlets and small, usually opposite leaves. | Short shoots, wider branch angles and independently activated opposite lateral bud opportunities. Opposite leaves alone do not establish realized branching frequency; node orientation between successive nodes remains random. |
+
+All studies still share generic climate sensitivity, a simplified resource budget,
+and persistent terminal buds. The early-branching multiplier acts on segment birth
+time, not height or root-crown position. Their apparent size is not biological age,
+and the viewer fits each individual separately. Broadleaf markers replace juniper
+sprays for lemon and buckbrush; they are visualization cues only.
+
+The useful next validation target is a measured architectural comparison: first-fork
+height, basal stem count, branch-angle distributions, leader persistence and shoot
+length distributions across multiple individuals and ages. Use photographed or
+measured juveniles as well as mature specimens. Do not infer a growth mechanism
+from a mature silhouette alone or tune one seed until it resembles a bonsai.

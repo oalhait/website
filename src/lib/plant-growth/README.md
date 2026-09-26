@@ -62,7 +62,7 @@ The exploratory rules use a whole-plant, dimensionless resource pool derived fro
 
 New direction blends the bud's orientation, seeded perturbation, upward tendency, and light direction. Exact cancellation retains the previous bud heading. Basal branching opportunities receive a higher activation probability; that multiplier is a hypothesis, not a measured species fact. Functional foliage expires after a fixed number of intervals. Supporting wood follows a monotonic allometric rule based on descendant leaf area; its construction is **not** charged to the resource pool. Thus the budget tests prove accounting for shoot creation, not carbon conservation or a complete functional–structural plant model (FSPM).
 
-No roots, hydraulics, photosynthetic chemistry, phenology, tissue death, branch shedding, elastic bending, pruning, wiring, or permanent postural adaptation are simulated. A dormant bud and bare wood are not labeled dead. New species can use the profile seam, but different architectural rules will require more than substituting coefficients.
+No roots, hydraulics, photosynthetic chemistry, weather-driven phenology, tissue death, branch shedding, elastic bending, pruning, wiring, or permanent postural adaptation are simulated. A dormant bud and bare wood are not labeled dead. New species can use the profile seam, but different architectural rules will require more than substituting coefficients.
 
 IDs remain stable within an individual's history. Random draws use seed, bud ID, interval, and purpose. IDs for newly created organs are allocated sequentially, so diverging environmental scenarios are not guaranteed to retain matched stochastic streams for all later organs.
 
@@ -72,7 +72,7 @@ The [growth playground](http://localhost:3000/experiments/tree-playground/growth
 
 `npm test` includes the core and drawing contracts: deterministic variation, connected organ origins, stable wood, save/resume, stored-environment replay, storage-order independence, resource boundaries, local light response, canopy shade, capacity, malformed imports, and projection integrity. The new route receives its initial snapshot from the server to avoid hydration differences from separate floating-point simulations.
 
-Initial smoke experiment, September 26, 2026: all seeds 1–20 at 25 intervals with the default profile and `canopyEnvironment(uniformEnvironment())`, with no discarded outcomes:
+Initial smoke experiment, September 26, 2026: all seeds 1–20 at 25 intervals with the original version 1 profile and `canopyEnvironment(uniformEnvironment())`, with no discarded outcomes:
 
 | Seed | Segments | Axes | Height, cm (rounded) |
 | --- | ---: | ---: | ---: |
@@ -102,3 +102,37 @@ These are software observations, not biological validation. The next structural 
 ## Research provenance
 
 The [plant-genesis learnings](../../../docs/ideation/bonsai-exploration/plant-genesis-learnings.md) contain the reading coverage and species-specific uncertainties. The [Helios Plant Architecture documentation](https://plantsimulationlab.github.io/Helios/_plant_architecture_doc.html) informs the separation of growing points, shoot increments, branching, and environmental models. The implementation is original and does not copy Helios code or claim its physiological fidelity.
+
+## Contrasting growth studies
+
+`profiles.ts` exports `juniperStudy` (version 2), `lisbonLemon`, `buckbrush`, and
+`plantStudies`, which keeps botanical observations separate from proposed rules.
+The laboratory defaults to `juniperStudy`; the core's `createPlant()` default
+remains the original version 1 profile so existing callers keep their behavior.
+Saved profiles carry their own coefficients, including optional architecture rules:
+
+| Field | Legacy default | Meaning |
+| --- | --- | --- |
+| `lateralBuds` | 1 | One lateral opportunity, or an opposite pair, per new segment |
+| `basalBranching` | 1.6 | Activation multiplier on segments born before interval 5 |
+| `terminalProbability` | 0.8 | Tip extension probability before environmental modulation |
+| `flushLength` | 1 | Number of extension intervals in a repeating whole-plant cycle |
+| `restLength` | 0 | Intervals without shoot extension after each extension window |
+
+Rest windows still sample the environment, age foliage and update the resource
+budget. These are illustrative interval schedules, not phenology driven by weather
+or measurements of annual flush frequency. A paired node creates two separate
+buds; it does not force both to become branches. Branch azimuth is still random,
+so opposite pairs do not establish decussate phyllotaxy across successive nodes.
+Basal activation uses segment birth time, not height or a simulated root crown.
+All profiles retain the same generic temperature/water response and resource model.
+
+The juniper study weakens upward steering and leader dominance while encouraging
+low branching. It does not yet model leader death, reiteration, root-crown shoots,
+or the processes that form mature juniper forks. The lemon study introduces growth
+and rest windows; buckbrush introduces paired lateral opportunities and shorter,
+wide-angle shoots. None is calibrated to species measurements. Foliage in the
+viewer is schematic and does not establish biological accuracy.
+
+See the [species comparison research checkpoint](../../../docs/ideation/bonsai-exploration/plant-genesis-learnings.md#species-comparison-checkpoint-2026-09-26)
+for evidence and the limits of these inferences.

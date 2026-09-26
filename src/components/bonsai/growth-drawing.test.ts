@@ -6,7 +6,7 @@ import {
   uniformEnvironment,
   serializePlant,
 } from "../../lib/plant-growth/index.ts";
-import { growthDrawing } from "./growth-drawing.ts";
+import { growthDrawing, growthDrawingBounds } from "./growth-drawing.ts";
 import { treeDrawingBounds } from "./procedural-tree.ts";
 
 test("projects every living segment into the existing painter contract without altering growth", () => {
@@ -85,4 +85,24 @@ test("foliage expiration removes sprays at the retention boundary while preservi
   assert.equal(afterDrawing.sprays.length, 0);
   assert.deepEqual(afterDrawing.wood, beforeDrawing.wood);
   assert.equal(initial.segments[0].leafArea, initial.profile.leafArea);
+});
+
+test("broadleaf previews replace juniper sprays and include leaves in their view bounds", () => {
+  const plant = growPlant(createPlant(), uniformEnvironment(), 10);
+  for (const leafStyle of ["broad", "small"] as const) {
+    const drawing = growthDrawing(plant, { leafStyle });
+    assert.equal(drawing.sprays.length, 0);
+    assert.ok(drawing.leaves.length > 0);
+    const bounds = growthDrawingBounds(drawing);
+    for (const leaf of drawing.leaves)
+      for (const point of leaf.outline) {
+        assert.ok(point.x >= bounds.x && point.x <= bounds.x + bounds.width);
+        assert.ok(point.y >= bounds.y && point.y <= bounds.y + bounds.height);
+      }
+    assert.equal(
+      growthDrawing(plant, { leafStyle, foliage: false }).leaves.length,
+      0,
+    );
+    assert.deepEqual(drawing.wood, growthDrawing(plant).wood);
+  }
 });
