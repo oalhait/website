@@ -1,24 +1,19 @@
 import type { Metadata } from "next";
 import {
-  canopyEnvironment,
-  createPlant,
-  growPlant,
-  uniformEnvironment,
-} from "@/lib/plant-growth";
-import { juniperStudy } from "@/lib/plant-growth/profiles";
-import GrowthPlayground from "@/components/bonsai/growth-playground";
+  createDevelopmentPlant,
+  growDevelopmentPlant,
+} from "@/lib/plant-growth/development";
+import DevelopmentPlayground from "@/components/bonsai/development-playground";
 
 export const metadata: Metadata = {
-  title: "Natural growth — Plant studies",
+  title: "Juniper development — Growth laboratory",
   description:
-    "Inspect reproducible, unwired plant development from a seedling.",
+    "Inspect unwired plant development and compare a fixed ensemble of seeds.",
 };
 
 export default function GrowthPage() {
-  const initialPlant = growPlant(
-    createPlant({ profile: juniperStudy }),
-    canopyEnvironment(uniformEnvironment()),
-    25,
+  const initialPlants = Array.from({ length: 8 }, (_, index) =>
+    growDevelopmentPlant(createDevelopmentPlant({ seed: index + 1 }), {}, 80),
   );
-  return <GrowthPlayground initialPlant={initialPlant} />;
+  return <DevelopmentPlayground initialPlants={initialPlants} />;
 }

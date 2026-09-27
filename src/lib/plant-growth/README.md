@@ -1,5 +1,50 @@
 # Natural plant growth core
 
+## Current developmental experiment
+
+The [development lab](http://localhost:3000/experiments/tree-playground/growth) now runs the separate `development.ts` engine, with version 2 snapshots. The original engine and lemon/buckbrush comparisons remain available in the [previous lab](http://localhost:3000/experiments/tree-playground/growth/legacy); the version 1 API below is unchanged.
+
+```ts
+import {
+  createDevelopmentPlant, growDevelopmentPlant,
+  serializeDevelopmentPlant, deserializeDevelopmentPlant,
+} from './development.ts';
+
+const seedling = createDevelopmentPlant({ seed: 17 });
+const plant = growDevelopmentPlant(seedling, { light: 1, water: 0.8 }, 80);
+const restored = deserializeDevelopmentPlant(serializeDevelopmentPlant(plant));
+const next = growDevelopmentPlant(restored, { light: 0.7 }, 10);
+```
+
+This experiment changes the developmental rules, not just the silhouette parameters:
+
+| Mechanism | Current implementation | Remaining assumption |
+| --- | --- | --- |
+| Shoot roles | Leader, extension and compact shoots have different node counts and internode lengths | Role transitions and numerical dimensions are not calibrated |
+| Bud fate | Three candidate positions per mature node; each receives one release/suppression decision | Position, probability, delay and permanent suppression are hypotheses; suppression does not mean tissue death |
+| Growth units | Leader and extension shoots alternate finite cohorts with rest; compact shoots arrest | No seasonal phenology or observed flush schedule |
+| Elongation | Immature internodes extend gradually to target length; laterals attach only to mature nodes | Growth rate is a prescribed environmental response |
+| Curvature | Direction persists along each shoot; bending scales with length | No mechanics, load, cambial response or wiring |
+| Environment | Each tip and eligible bud samples conditions at its own position | Light × water × temperature is a capacity proxy; no carbon allocation, roots, hydraulics or self-shading |
+| Thickening | Supporting leaf area increases wood radius monotonically | No construction cost or calibrated allometry |
+
+`DevelopmentEnvironment` receives `{ position, segmentId, organId, step, plant }`. Positions and light directions are plant-local, Y-up, in meters. Scene adapters own coordinate transforms and interval-averaged exposure. Conditions use the same units as the previous engine, but its `canopyEnvironment` callback is not directly compatible with this state. Uniform partial conditions require no scene. Every sampled organ and decision is recorded. Future environment controls are not part of a saved snapshot.
+
+Returned states are immutable by convention. Fixed seeds and recorded inputs reproduce the same runtime trajectory. Import replays the history and checks structure, identities, fates and geometry; tiny floating-point differences are tolerated and the replayed state is returned. This does not promise bit-identical results across JavaScript engines. Old snapshots stay in the previous lab. Limits of 240 intervals, 900 segments, 256 axes and a bounded sample history protect the experiment; `complete` and `capacity` are computational stops, not biological maturity or death. Intervals have no calibrated duration.
+
+The viewer omits foliage, marks elongating tips in green, and exposes shoot state, parameters and event history. Seeds 1–8 share one scale and orientation; the large preview fits the selected individual. Rebuilding a stage applies the current controls throughout its history. Advancing applies them only to future growth.
+
+### Evidence and unresolved structure
+
+The [development evidence cards](../../../docs/ideation/bonsai-exploration/juniper-development-evidence.md) separate California juniper observations from proposed rules. Compact scale-leaf shoots and faster whip shoots support distinct roles. They do not establish bud probabilities, seedling leader behavior or transition timing. No measured juvenile cohort suitable for calibration was found.
+
+An unfiltered software audit of seeds 1–50 at 80 intervals under default conditions produced 13–128 segments (median 44), heights of 0.335–0.370 m and widths of 0.019–0.405 m. The narrow height range exposes an overly regular persistent leader while branching remains seed-sensitive. These are model outputs, not reference measurements or proof of naturalness. The next biological checkpoint is identified young, unwired plants at several stages, with dimensions and multiple views, to test leader persistence and shoot succession before adding foliage or bonsai interventions.
+
+Tests cover deterministic batching and replay, one-time bud decisions, gradual elongation, fixed mature attachments, local bud sampling, stress/recovery, bounded geometry and imports. Browser projection rounds SVG coordinates independently of simulation state to avoid server/client hydration mismatches from last-bit trigonometric differences.
+
+## Previous generic engine
+
+
 A dependency-free TypeScript experiment for reproducible, unwired plant development. It starts with one 2.5 cm seedling segment, adds organs through terminal and lateral buds, and exports ordinary JSON. The structural state is 3D, with Y up and lengths in meters; a renderer can project it into 2D or build a 3D mesh. No React, DOM, Three.js, camera, or bonsai commands enter the core.
 
 The initial profile targets **California juniper (*Juniperus californica*)**, but its coefficients are exploratory. This is not a validated species simulator, a Helios port, or a model of chronological age. It is the baseline on which to test architectural hypotheses against observations.
@@ -68,7 +113,7 @@ IDs remain stable within an individual's history. Random draws use seed, bud ID,
 
 ## Inspect and verify
 
-The [growth playground](http://localhost:3000/experiments/tree-playground/growth) uses `growth-drawing.ts` to project the core directly into the existing `TreeDrawing`/`paintTree` pipeline. It avoids the old editor's 256-branch cap. View rotation and foliage visibility do not affect simulation. The garden reference remains an authored comparison; its exact branch layout is not a required output of seedling growth. Both views auto-fit. Reported dimensions describe the grown plant only; the authored reference comparison is qualitative, and equal screen heights do not imply equal physical sizes.
+The [previous growth playground](http://localhost:3000/experiments/tree-playground/growth/legacy) uses `growth-drawing.ts` to project the core directly into the existing `TreeDrawing`/`paintTree` pipeline. It avoids the old editor's 256-branch cap. View rotation and foliage visibility do not affect simulation. The garden reference remains an authored comparison; its exact branch layout is not a required output of seedling growth. Both views auto-fit. Reported dimensions describe the grown plant only; the authored reference comparison is qualitative, and equal screen heights do not imply equal physical sizes.
 
 `npm test` includes the core and drawing contracts: deterministic variation, connected organ origins, stable wood, save/resume, stored-environment replay, storage-order independence, resource boundaries, local light response, canopy shade, capacity, malformed imports, and projection integrity. The new route receives its initial snapshot from the server to avoid hydration differences from separate floating-point simulations.
 
@@ -107,7 +152,7 @@ The [plant-genesis learnings](../../../docs/ideation/bonsai-exploration/plant-ge
 
 `profiles.ts` exports `juniperStudy` (version 2), `lisbonLemon`, `buckbrush`, and
 `plantStudies`, which keeps botanical observations separate from proposed rules.
-The laboratory defaults to `juniperStudy`; the core's `createPlant()` default
+The previous laboratory defaults to `juniperStudy`; the core's `createPlant()` default
 remains the original version 1 profile so existing callers keep their behavior.
 Saved profiles carry their own coefficients, including optional architecture rules:
 

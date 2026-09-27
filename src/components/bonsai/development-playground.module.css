@@ -1,0 +1,116 @@
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  border-block: 1px solid #c5cec4;
+}
+.main {
+  padding: 20px;
+  min-width: 0;
+}
+.preview {
+  height: 450px;
+  background: #f0f2e9;
+  border: 1px solid #c5cec4;
+  border-radius: 7px;
+  padding: 20px;
+}
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.toolbar label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  padding-block: 14px;
+  color: #65766c;
+}
+.stats strong {
+  color: #263e35;
+}
+.ensemble {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.ensemble button {
+  white-space: normal;
+  padding: 8px;
+  text-align: left;
+  background: #edf0e9;
+}
+.ensemble button[aria-pressed="true"] {
+  outline: 2px solid #526e58;
+  outline-offset: -2px;
+}
+.thumb {
+  height: 170px;
+}
+.caption {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: 11px;
+}
+.note {
+  color: #65766c;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.main h2 {
+  font:
+    22px/1.2 "Iowan Old Style",
+    serif;
+  margin: 24px 0 8px;
+}
+.events {
+  padding-left: 18px;
+  font-size: 12px;
+  color: #53695a;
+}
+.events li {
+  margin-block: 9px;
+  overflow-wrap: anywhere;
+}
+.events code {
+  font-size: 10px;
+}
+.state {
+  display: inline-block;
+  padding: 3px 8px;
+  background: #dde5d9;
+  border-radius: 4px;
+  font-size: 11px;
+}
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr) 290px;
+  }
+  .ensemble {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 720px) {
+  .layout {
+    display: block;
+  }
+  .main {
+    padding: 14px;
+  }
+  .preview {
+    height: 330px;
+    padding: 14px;
+  }
+  .thumb {
+    height: 145px;
+  }
+}

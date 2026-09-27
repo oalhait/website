@@ -150,6 +150,7 @@ export default function GrowthPlayground({
           </h1>
         </div>
         <div className={styles.actions}>
+          <Link href="/experiments/tree-playground/growth">Open developmental model →</Link>
           <button onClick={() => file.current?.click()}>Load plant</button>
           <button
             onClick={() => {
