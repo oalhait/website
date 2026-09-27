@@ -143,7 +143,7 @@ test("roles bound lateral formation across seeds and invalid inputs are rejected
     }
   }
   for (const n of [-1, NaN, 1.5]) assert.throws(() => createResourceTrial(n));
-  assert.throws(() => growResourceTrial(createResourceTrial(), 97, 1));
+  assert.throws(() => growResourceTrial(createResourceTrial(), 301, 1));
   assert.throws(() => growResourceTrial(createResourceTrial(), 1, NaN));
 });
 
@@ -331,4 +331,68 @@ test("version 1 resource snapshots are rejected instead of silently changing the
   assert.throws(() =>
     growResourceTrial(old as ReturnType<typeof createResourceTrial>, 1, 1),
   );
+});
+
+test("completed full-light units retain their geometry through 300 days while reserves accumulate", () => {
+  for (let seed = 1; seed <= 8; seed++) {
+    const first = growResourceTrial(createResourceTrial(seed), 96, 1);
+    const middle = growResourceTrial(first, 54, 1);
+    const last = growResourceTrial(middle, 150, 1);
+    const geometry = (p: typeof first) =>
+      p.axes.map((a) => ({
+        id: a.id,
+        base: a.base,
+        segments: a.segments,
+      }));
+    assert.equal(last.step, 300);
+    assert.deepEqual(geometry(first), geometry(middle));
+    assert.deepEqual(geometry(middle), geometry(last));
+    assert.ok(last.axes.every((a) => a.state === "complete"));
+    assert.ok(
+      last.axes.reduce((n, a) => n + a.reserve, 0) >
+        first.axes.reduce((n, a) => n + a.reserve, 0),
+    );
+    assert.ok(
+      last.history
+        .slice(96)
+        .every((h) => h.entries.every((e) => e.construction === 0)),
+    );
+  }
+});
+
+test("long runs conserve daily carbon across light treatments and resume at day 150", () => {
+  for (const scenario of [
+    "full",
+    "upper-shade",
+    "low",
+    "recovery",
+    "dark",
+  ] as const) {
+    const environment = trialEnvironment(scenario);
+    const grown = growResourceTrial(createResourceTrial(7), 300, environment);
+    for (const h of grown.history) {
+      close(
+        h.entries.reduce((n, e) => n + e.transfer, 0),
+        0,
+      );
+      for (const e of h.entries) {
+        close(
+          e.closing,
+          e.opening +
+            e.assimilation +
+            e.transfer -
+            e.maintenance -
+            e.construction,
+        );
+        assert.ok(e.closing >= -1e-12 && Number.isFinite(e.closing));
+      }
+    }
+    const saved = JSON.parse(
+      JSON.stringify(
+        growResourceTrial(createResourceTrial(7), 150, environment),
+      ),
+    );
+    assert.deepEqual(growResourceTrial(saved, 150, environment), grown);
+    assert.throws(() => growResourceTrial(grown, 1, environment));
+  }
 });

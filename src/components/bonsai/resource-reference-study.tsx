@@ -8,7 +8,10 @@ import {
   growResourceTrial,
   resourceTrialDrawing,
 } from "@/lib/plant-growth/branch-resource";
-import { measureResourceShoots } from "@/lib/plant-growth/shoot-measurements";
+import {
+  measureResourceShoots,
+  measureResourceTrial,
+} from "@/lib/plant-growth/shoot-measurements";
 import { projectBranchSpecimen } from "@/lib/plant-growth/branch-specimen";
 import BranchDrawing from "./branch-drawing";
 import type { BranchViewMode } from "./branch-drawing";
@@ -24,6 +27,7 @@ export default function ResourceReferenceStudy() {
   const [day, setDay] = useState(96);
   const [mode, setMode] = useState<BranchViewMode>("leaves");
   const [selected, setSelected] = useState("upper");
+  const [rotation, setRotation] = useState(90);
   const plant = useMemo(
     () => growResourceTrial(createResourceTrial(seed), day, 1),
     [seed, day],
@@ -32,8 +36,16 @@ export default function ResourceReferenceStudy() {
   const axis = measurements.find((a) => a.id === selected) ?? measurements[1];
   const projections = useMemo(() => {
     const drawing = resourceTrialDrawing(plant, mode === "leaves");
-    return [0, 90].map((angle) => projectBranchSpecimen(drawing, angle));
-  }, [plant, mode]);
+    return [0, rotation].map((angle) => projectBranchSpecimen(drawing, angle));
+  }, [plant, mode, rotation]);
+  const extent = useMemo(() => measureResourceTrial(plant), [plant]);
+  const horizons = useMemo(() => {
+    let state = createResourceTrial(seed);
+    return [96, 150, 300].map((step) => {
+      state = growResourceTrial(state, step - state.step, 1);
+      return { day: step, ...measureResourceTrial(state) };
+    });
+  }, [seed]);
   const mature = axis.internodes.filter((n) => n.mature).map((n) => n.length);
   const children = measurements.filter((a) => axis.children.includes(a.id));
 
@@ -92,7 +104,7 @@ export default function ResourceReferenceStudy() {
             value={day}
             onChange={(e) => setDay(Number(e.target.value))}
           >
-            {[4, 32, 64, 96].map((d) => (
+            {[4, 32, 64, 96, 150, 300].map((d) => (
               <option key={d} value={d}>
                 {d}
               </option>
@@ -127,6 +139,22 @@ export default function ResourceReferenceStudy() {
           </select>
         </label>
       </section>
+      <section className={reference.camera} aria-label="Rotation controls">
+        <label>
+          Rotate the right-hand view <output>{rotation}°</output>
+          <input
+            type="range"
+            aria-label="Reference rotation"
+            min="0"
+            max="180"
+            step="1"
+            value={rotation}
+            onChange={(e) => setRotation(Number(e.target.value))}
+          />
+        </label>
+        <button onClick={() => setRotation(45)}>Oblique 45°</button>
+        <button onClick={() => setRotation(90)}>Quarter-turn 90°</button>
+      </section>
       <p>
         All model views use full light. Days are experimental steps, not a
         measured juniper age. The two model views share a physical scale; the
@@ -134,7 +162,7 @@ export default function ResourceReferenceStudy() {
       </p>
       <section
         className={reference.views}
-        aria-label="Reference and orthogonal model views"
+        aria-label="Reference and rotated model views"
       >
         <figure>
           <figcaption>
@@ -175,7 +203,7 @@ export default function ResourceReferenceStudy() {
               <span>
                 Generated · Seed {seed} · Day {day}
               </span>
-              <h2>{i === 0 ? "Front view" : "Quarter-turn view"}</h2>
+              <h2>{i === 0 ? "Front view" : `Rotating view · ${rotation}°`}</h2>
             </figcaption>
             <div className={reference.drawing}>
               <BranchDrawing
@@ -185,16 +213,81 @@ export default function ResourceReferenceStudy() {
                 selected={axis.id}
                 selectionWidth={1.2}
                 onSelect={setSelected}
-                label={`Reference model ${i === 0 ? "front" : "quarter-turn"} view`}
+                label={`Reference model ${i === 0 ? "front" : "rotated"} view`}
               />
             </div>
             <p>
               {i === 0
                 ? "Amber marks the measured shoot. The supporting wood and its two starting laterals are supplied, not grown from seed."
-                : "The same geometry rotated 90° about the support axis. A short projected branch can be longer in 3D; the measurements below use its full centerline."}
+                : `The same geometry rotated ${rotation}° about the support axis. The starting shoots lie nearly in one plane, which appears edge-on at 90°. Projected overlaps do not establish physical collisions.`}
             </p>
           </figure>
         ))}
+      </section>
+      <div className={reference.finding} aria-label="Depth diagnosis">
+        <strong>Why the quarter-turn looks clustered</strong>
+        <p>
+          The fixture starts almost flat: the upper and lower shoots point away
+          from each other in height, with little depth. At 90° that height
+          separation points into the screen. Their projected paths then overlap
+          the support and each other. Current centerline span: height{" "}
+          {extent.span.y.toFixed(2)} mm, depth {extent.span.z.toFixed(2)} mm.
+          Try 45° and Bare structure to separate the camera effect from the
+          branching pattern.
+        </p>
+        <p>
+          The model also lacks spatial competition and directional growth
+          response, so an orbit explains the drawing without establishing that
+          this is a natural 3D arrangement.
+        </p>
+      </div>
+      <section
+        className={reference.horizon}
+        aria-label="Long-horizon comparison"
+      >
+        <div>
+          <p className={styles.eyebrow}>
+            Same seed · Full light · Fixed growth units
+          </p>
+          <h2>Time continues. Branching stops.</h2>
+          <p>
+            These runs continue the same plant through 150 and 300 model days.
+            Once its prescribed units finish, the shape stays fixed while
+            assimilation and maintenance continue. No renewal, leaf turnover or
+            storage capacity limit is modeled. This is a diagnostic extension,
+            not a 300-day-old juniper prediction.
+          </p>
+        </div>
+        <table className={reference.table}>
+          <caption>Whole fixture, including the 34 mm supplied support</caption>
+          <thead>
+            <tr>
+              <th>Day</th>
+              <th>Shoots</th>
+              <th>Nodes</th>
+              <th>Centerline length</th>
+              <th>Reserve</th>
+            </tr>
+          </thead>
+          <tbody>
+            {horizons.map((h) => (
+              <tr key={h.day}>
+                <th>
+                  <button
+                    aria-pressed={day === h.day}
+                    onClick={() => setDay(h.day)}
+                  >
+                    View day {h.day}
+                  </button>
+                </th>
+                <td>{h.axes}</td>
+                <td>{h.nodes}</td>
+                <td>{h.length.toFixed(2)} mm</td>
+                <td>{h.reserve.toFixed(2)} mg C</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </section>
       <section
         className={reference.measurements}

@@ -255,21 +255,25 @@ export default function ResourceTrialStudy({
       <section className={lab.timeline} aria-label="Trial timeline">
         <strong>Model day {day}</strong>
         <div>
-          {[0, 4, 8, 16, 32, 64, 96].map((d) => (
+          {[0, 4, 8, 16, 32, 64, 96, 150, 300].map((d) => (
             <button key={d} aria-pressed={day === d} onClick={() => setDay(d)}>
               {d === 0 ? "Starting fixture" : d}
             </button>
           ))}
         </div>
         <button
-          disabled={day >= 96}
-          onClick={() => setDay((d) => Math.min(96, d + 1))}
+          disabled={day >= resourceTrialRules.maxSteps}
+          onClick={() =>
+            setDay((d) => Math.min(resourceTrialRules.maxSteps, d + 1))
+          }
         >
           Advance 1 day
         </button>
         <button
-          disabled={day >= 96}
-          onClick={() => setDay((d) => Math.min(96, d + 8))}
+          disabled={day >= resourceTrialRules.maxSteps}
+          onClick={() =>
+            setDay((d) => Math.min(resourceTrialRules.maxSteps, d + 8))
+          }
         >
           Advance 8 days
         </button>
@@ -277,7 +281,8 @@ export default function ResourceTrialStudy({
       <p className={styles.small}>
         Model days express the rate units; they are not a calibrated California
         juniper growth timeline. Changing a treatment reruns it from the
-        starting fixture.
+        starting fixture. Days 150 and 300 extend the accounting trial;
+        completed shoots do not restart, and foliage turnover is not modeled.
       </p>
       <section className={lab.comparison} aria-label="Matched light comparison">
         {pair.map((p, i) => (

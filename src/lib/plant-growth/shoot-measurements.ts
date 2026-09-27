@@ -53,3 +53,25 @@ export function measureResourceShoots(plant: ResourceTrial) {
     };
   });
 }
+
+export function measureResourceTrial(plant: ResourceTrial) {
+  const shoots = measureResourceShoots(plant);
+  const points = plant.axes.flatMap((a) =>
+    a.segments.flatMap((s) => [s.start, s.end]),
+  );
+  const span = { x: 0, y: 0, z: 0 };
+  for (const coordinate of ["x", "y", "z"] as const) {
+    if (points.length)
+      span[coordinate] =
+        Math.max(...points.map((p) => p[coordinate])) -
+        Math.min(...points.map((p) => p[coordinate]));
+  }
+  return {
+    axes: plant.axes.length,
+    livingAxes: plant.axes.filter((a) => a.state !== "dead").length,
+    nodes: shoots.reduce((n, a) => n + a.internodes.length, 0),
+    length: shoots.reduce((n, a) => n + a.length, 0),
+    reserve: plant.axes.reduce((n, a) => n + a.reserve, 0),
+    span,
+  };
+}

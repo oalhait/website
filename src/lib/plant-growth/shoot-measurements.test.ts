@@ -1,7 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createResourceTrial, growResourceTrial } from "./branch-resource.ts";
-import { measureResourceShoots } from "./shoot-measurements.ts";
+import {
+  measureResourceShoots,
+  measureResourceTrial,
+} from "./shoot-measurements.ts";
 
 const close = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-9);
 
@@ -63,4 +66,25 @@ test("zero-length organs retain node identity without inventing an insertion ang
   close(measured.length, 0);
   assert.equal(measured.internodes.length, 2);
   assert.equal(measured.insertionAngle, null);
+});
+
+test("fixture summaries measure centerline extent, completed geometry and live reserves separately", () => {
+  const plant = createResourceTrial(1);
+  const result = measureResourceTrial(plant);
+  assert.equal(result.axes, 3);
+  assert.equal(result.livingAxes, 3);
+  assert.equal(result.nodes, 7);
+  close(result.length, 42.8);
+  close(result.reserve, 0.7);
+  close(result.span.x, 34);
+  assert.ok(result.span.y > 7 && result.span.z < 1);
+  const empty = measureResourceTrial({ ...plant, axes: [] });
+  assert.deepEqual(empty, {
+    axes: 0,
+    livingAxes: 0,
+    nodes: 0,
+    length: 0,
+    reserve: 0,
+    span: { x: 0, y: 0, z: 0 },
+  });
 });

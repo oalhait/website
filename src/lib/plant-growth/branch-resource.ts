@@ -12,7 +12,7 @@ import {
 
 export const resourceTrialRules = Object.freeze({
   id: "juniper-shoot-development-v2",
-  maxSteps: 96,
+  maxSteps: 300,
   units:
     "mm, mm², mg carbon; one step is a model day, not calibrated juniper age",
   assimilationPerArea: 0.003,
@@ -768,7 +768,9 @@ export function growResourceTrial(
     steps < 0 ||
     plant.step + steps > resourceTrialRules.maxSteps
   )
-    throw new Error("Trial must remain within 0–96 whole model days.");
+    throw new Error(
+      `Trial must remain within 0–${resourceTrialRules.maxSteps} whole model days.`,
+    );
   if (
     typeof environment !== "function" &&
     (!Number.isFinite(environment) || environment < 0 || environment > 1)
