@@ -108,6 +108,9 @@ export default function DevelopmentPlayground({
           </h1>
         </div>
         <div className={styles.actions}>
+          <Link href="/experiments/tree-playground/branch-study">
+            Branch & leaf study →
+          </Link>
           <button onClick={() => file.current?.click()}>Load snapshot</button>
           <button
             onClick={() => {

@@ -42,6 +42,12 @@ An unfiltered software audit of seeds 1–50 at 80 intervals under default condi
 
 Tests cover deterministic batching and replay, one-time bud decisions, gradual elongation, fixed mature attachments, local bud sampling, stress/recovery, bounded geometry and imports. Browser projection rounds SVG coordinates independently of simulation state to avoid server/client hydration mismatches from last-bit trigonometric differences.
 
+## Branch anatomy study
+
+The [branch study](http://localhost:3000/experiments/tree-playground/branch-study) is a separate visual checkpoint based on the supplied branch and bush photographs. `branch-specimen.ts` generates a static 3D specimen in millimeters: older woody axes, connected green shoots, and scale leaves attached around those shoots. Its seed, secondary-shoot count and target shoot length are reproducible inputs. Three synchronized projections reveal bare structure, shoot materials and leaf coverage; selecting a green shoot highlights it in all views and isolates it in a close-up.
+
+This specimen is **not grown by `development.ts`** and has no simulated age, resource budget or growth history. Its authored branch grammar and assumed dimensions establish a target to critique before changing developmental rules. Leaf shapes and surface visibility are schematic, not a botanically calibrated surface or a full 3D occlusion renderer. Leaf rendering never creates additional branches. The mature reference remains a whole-plant target, not a claimed output of this specimen.
+
 ## Previous generic engine
 
 
