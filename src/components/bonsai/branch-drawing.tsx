@@ -34,6 +34,7 @@ export default function BranchDrawing({
   bounds,
   label,
   newGrowth,
+  selectionWidth = 3.5,
 }: {
   projection: Projection;
   mode: BranchViewMode;
@@ -41,6 +42,7 @@ export default function BranchDrawing({
   bounds?: Projection["bounds"];
   label?: string;
   newGrowth?: Record<string, number>;
+  selectionWidth?: number;
   onSelect?: (id: string) => void;
   detail?: boolean;
 }) {
@@ -90,7 +92,7 @@ export default function BranchDrawing({
                 d={path}
                 fill="none"
                 stroke="#bc8d44"
-                strokeWidth={3.5}
+                strokeWidth={selectionWidth}
                 opacity={0.45}
                 strokeLinecap="round"
               />

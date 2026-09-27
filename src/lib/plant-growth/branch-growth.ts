@@ -486,3 +486,17 @@ export function branchGrowthDrawing(
     }),
   };
 }
+
+export {
+  createResourceTrial,
+  growResourceTrial,
+  resourceTrialDrawing,
+  resourceTrialRules,
+  trialEnvironment,
+} from "./branch-resource.ts";
+export type {
+  ResourceTrial,
+  ResourceLedger,
+  TrialEnvironment,
+  TrialScenario,
+} from "./branch-resource.ts";

@@ -111,6 +111,9 @@ export default function BranchGrowthStudy({
               California juniper · developmental experiment
             </p>
             <h1>A branch, built over time.</h1>
+            <Link href="/experiments/tree-playground/branch-study/resources">
+              New: inspect the resource-driven branch trial →
+            </Link>
           </div>
           <p>
             Left: the approved reference.

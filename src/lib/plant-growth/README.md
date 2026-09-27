@@ -80,6 +80,30 @@ The renewal run permits at most 1,600 axes after interval 200. At that ceiling, 
 
 Renewal probabilities by branching order are `[0.95, 0.8, 0.65, 0.45, 0.3]`; added node ranges are `[30–46, 20–32, 12–22, 8–16, 6–12]`. These values, the original birth budgets, tissue ages, curvature and radius estimates are hypotheses. The [evidence checkpoint](../../../docs/ideation/bonsai-exploration/juniper-development-evidence.md#shoot-renewal-checkpoint-september-27-2026) explains the narrower botanical support. No radiation, carbon, hydraulic, mechanical or mature-bush model is added. The older whole-plant engines are unaffected.
 
+## Resource-driven branch trial
+
+The [resource trial](http://localhost:3000/experiments/tree-playground/branch-study/resources) is the next mechanism benchmark after the rejected renewal run. `branch-resource.ts` supplies its growth policy through the existing `branch-growth.ts` entry point and shared geometry/renderer. Previous experiments keep their behavior.
+
+```ts
+import { createResourceTrial, growResourceTrial, resourceTrialDrawing, trialEnvironment } from './branch-growth.ts';
+const initial = createResourceTrial(1);
+const shaded = growResourceTrial(initial, 32, trialEnvironment("upper-shade"));
+const resumed = growResourceTrial(JSON.parse(JSON.stringify(shaded)), 8, trialEnvironment("upper-shade"));
+const drawing = resourceTrialDrawing(resumed);
+```
+
+The initial condition is provided tissue: a 34 mm woody support, two 4.4 mm extension shoots with living foliage, and 0.7 mg carbon in total reserves. It is not germination. Extension units have ten nodes, with potential compact laterals at nodes 3, 6 and 9. Each bud has one seeded architectural fate, then waits for maturity, a delay and sufficient funds. Compact units have twelve much shorter internodes and do not branch again. These rules bound the fixture to nine axes; coherent appearance partly follows from that prescribed architecture.
+
+One step is a model day; lengths, functional leaf area and reserves use mm, mm² and mg carbon. Each day samples exposure at existing live leaf cohorts, adds assimilation, exchanges carbon conservatively along parent-child connections, pays maintenance, applies sustained-deficit death, funds eligible buds, then extends immature internodes. New stem volume and proportional leaf expansion both incur construction cost. New foliage begins assimilating on the next step. The ledger satisfies `closing = opening + assimilation + transfer - paidMaintenance - construction`; transfers sum to zero, including a new shoot's starting reserve. Transfer proposals are simultaneous, limited to the donor's available reserve after protecting two days of maintenance. A parent pays the new meristem cost.
+
+Internodes elongate gradually, mature attachment points stay fixed, and completed units remain distinct from resource-limited or dead shoots. Twelve consecutive days of unpaid maintenance cause death; support death also kills its descendants in this fixture. Dead tissue stays in structural accounting without decomposition, its wood remains visible, and its foliage no longer renders or assimilates. No girth growth is added without a cost model.
+
+`resourceTrialRules` exposes the coefficients. **All values are experimental assumptions**, including photosynthesis, maintenance, construction, transfer, bud probability and death thresholds. This is inspired by the Helios separation of architecture and resource processes, not a port of its carbohydrate solver or a juniper calibration. Exposure is an imposed scalar field, not calculated intercepted radiation; there is no self-shading, water balance, root system, seasonal renewal, mechanical bending, phototropic steering or space competition.
+
+The viewer compares identical seeds and starting states under full light, upper-side shade, low light, darkness and recovery after day 16. Changing treatment reruns from the fixture; recovery itself continues the same state. It displays all eight seeds without filtering, daily transactions, transfers and events. Export includes the state, scenario and past light samples. Trusted JSON resumes in the same runtime when supplied with the future environment; arbitrary snapshot import and JSON validation are not supported. Runs stop at day 96, not at a claimed mature age.
+
+Tests cover gradual growth, stable attachments, deterministic continuation, carbon and transfer conservation, paid tissue mass, light-dependent slowdown, recovery, sustained stress, role limits and correspondence between rendered and functional leaf cohorts. These establish mechanism behavior, not botanical realism. Compare branch proportions and shoot succession with observations before expanding the fixture into a bush.
+
 ## Previous generic engine
 
 

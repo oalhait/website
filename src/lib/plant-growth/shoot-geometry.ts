@@ -33,12 +33,18 @@ export function frame(direction: Vec3) {
   );
   return { sideways, normal: cross(direction, sideways) };
 }
-export function scalesFor(points: Vec3[], seed: number, id: string) {
+export function scalesFor(
+  points: Vec3[],
+  seed: number,
+  id: string,
+  nodeOffset = 0,
+) {
   return points.slice(1, -1).flatMap((position, index) => {
     const tangent = unit(difference(points[index + 2], points[index]));
     const { sideways, normal } = frame(tangent);
     return Array.from({ length: 3 }, (_, slot) => {
-      const angle = (slot * Math.PI * 2) / 3 + (index * Math.PI) / 3;
+      const angle =
+        (slot * Math.PI * 2) / 3 + ((index + nodeOffset) * Math.PI) / 3;
       const radial = add(
         mul(sideways, Math.cos(angle)),
         mul(normal, Math.sin(angle)),
