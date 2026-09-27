@@ -48,6 +48,24 @@ The [branch study](http://localhost:3000/experiments/tree-playground/branch-stud
 
 This specimen is **not grown by `development.ts`** and has no simulated age, resource budget or growth history. Its authored branch grammar and assumed dimensions establish a target to critique before changing developmental rules. Leaf shapes and surface visibility are schematic, not a botanically calibrated surface or a full 3D occlusion renderer. Leaf rendering never creates additional branches. The mature reference remains a whole-plant target, not a claimed output of this specimen.
 
+## Growing a branch toward the reference
+
+The [growing-branch comparison](http://localhost:3000/experiments/tree-playground/branch-study/growth) runs `branch-growth.ts`, a branch-scale developmental experiment alongside the fixed approved specimen. It does not replace the older whole-plant engine. Both views share `branch-drawing.tsx` and the same scale-leaf geometry; the approved specimen's generated data remains unchanged.
+
+```ts
+import { createGrowingBranch, growBranch, branchGrowthDrawing } from './branch-growth.ts';
+const start = createGrowingBranch(1);
+const branch = growBranch(start, 160);
+const next = growBranch(branch, 10);
+const drawing = branchGrowthDrawing(next);
+```
+
+This model begins with one 0.65 mm shoot. Tips append fixed-length nodes, lateral opportunities form at order-dependent node spacings, and each eligible bud receives one seeded release decision after a delay. Released buds start new shoots at recorded parent nodes. Shoot budgets are chosen at birth; no final branch geometry or reference positions are precomputed. Curvature persists along axes. Tissue age changes portions of a shoot from green to wood, and leaf cohorts disappear after an assumed retention interval. Leaf meshes are derived from established node positions, independently of camera and display mode.
+
+`growBranch(state, intervals, capacity)` returns a new state; capacity defaults to 1 and is a dimensionless growth-rate proxy in [0, 1]. At zero, extension and bud decisions pause while tissue aging continues. History records capacity and events record node creation, bud formation/fate, shoot initiation, wood formation and leaf shedding. Batched updates and continuation from trusted JSON state reproduce the trajectory in the same JavaScript runtime; this API is not a validator for arbitrary snapshot imports.
+
+The comparison holds capacity at 1 and includes seeds 1–8 without filtering. Its fixed frame encloses the cohort through interval 200, including rotation, so the reference never changes apparent scale as the developmental stage changes. Intervals are not calibrated calendar time. Axes stop after one extension budget, and the run is bounded at 200 intervals / 320 axes; subsequent seasonal growth units are not implemented. Birth budgets, probabilities, age thresholds, curvature and radius estimates remain hypotheses. There is no radiation, carbon, hydraulic, mechanical or mature-bush model in this branch experiment. Matching the approved anatomy remains a visual checkpoint rather than biological validation.
+
 ## Previous generic engine
 
 

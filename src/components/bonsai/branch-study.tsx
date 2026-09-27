@@ -9,159 +9,8 @@ import {
 } from "@/lib/plant-growth/branch-specimen";
 import type { BranchSpecimen } from "@/lib/plant-growth/branch-specimen";
 import styles from "./branch-study.module.css";
+import BranchDrawing, { branchViewModes as modes } from "./branch-drawing";
 
-type Projection = ReturnType<typeof projectBranchSpecimen>;
-type Mode = "structure" | "shoots" | "leaves";
-const number = (n: number) => Number(n.toFixed(4));
-const point = (p: { x: number; y: number }) => `${number(p.x)},${number(p.y)}`;
-const modes: { id: Mode; title: string; description: string }[] = [
-  {
-    id: "structure",
-    title: "Bare structure",
-    description: "Every woody branch and green shoot, with its leaves removed.",
-  },
-  {
-    id: "shoots",
-    title: "Wood & living shoots",
-    description: "Older wood in brown. Leaf-bearing shoots in green.",
-  },
-  {
-    id: "leaves",
-    title: "Scale-leaf coverage",
-    description: "The same shoots wrapped in small, overlapping leaves.",
-  },
-];
-function BranchDrawing({
-  projection,
-  mode,
-  selected,
-  onSelect,
-  detail = false,
-}: {
-  projection: Projection;
-  mode: Mode;
-  selected: string;
-  onSelect?: (id: string) => void;
-  detail?: boolean;
-}) {
-  const focus = projection.shoots.find((s) => s.id === selected)!;
-  const visible = detail ? [focus] : projection.shoots;
-  const b = detail
-    ? {
-        x: Math.floor(Math.min(...focus.points.map((p) => p.x))) - 4,
-        y: Math.floor(Math.min(...focus.points.map((p) => p.y))) - 4,
-        width:
-          Math.ceil(
-            Math.max(...focus.points.map((p) => p.x)) -
-              Math.min(...focus.points.map((p) => p.x)),
-          ) + 8,
-        height:
-          Math.ceil(
-            Math.max(...focus.points.map((p) => p.y)) -
-              Math.min(...focus.points.map((p) => p.y)),
-          ) + 8,
-      }
-    : projection.bounds;
-  return (
-    <svg
-      viewBox={`${b.x} ${b.y} ${b.width} ${b.height}`}
-      role="img"
-      aria-label={
-        detail
-          ? `Scale leaves on ${selected}`
-          : modes.find((m) => m.id === mode)!.title
-      }
-    >
-      {visible.map((shoot) => {
-        const path = `M ${shoot.points.map(point).join(" L ")}`;
-        const color =
-          mode === "structure"
-            ? "#69746d"
-            : shoot.material === "wood"
-              ? "#796454"
-              : "#63805a";
-        return (
-          <g key={shoot.id} data-shoot-id={shoot.id}>
-            <title>{`${shoot.id} · ${shoot.material === "wood" ? "older wood" : "green shoot"} · branching order ${shoot.order}`}</title>
-            {selected === shoot.id && !detail && (
-              <path
-                d={path}
-                fill="none"
-                stroke="#bc8d44"
-                strokeWidth={3.5}
-                opacity={0.45}
-                strokeLinecap="round"
-              />
-            )}
-            <path
-              d={path}
-              fill="none"
-              stroke={color}
-              data-centerline={shoot.id}
-              strokeWidth={shoot.radius * 2}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            {shoot.material === "wood" && mode !== "structure" && (
-              <path
-                d={path}
-                fill="none"
-                stroke="#af9b7f"
-                strokeWidth={shoot.radius * 0.35}
-                strokeDasharray="2.1 1.3 4 .8"
-                opacity={0.65}
-              />
-            )}
-            {mode === "leaves" &&
-              [...shoot.scales]
-                .filter((scale) => scale.normal.z >= -0.1)
-                .sort((a, b) => a.points[0].z - b.points[0].z)
-                .map((scale, i) => {
-                  const [base, left, tip, right] = scale.points;
-                  return (
-                    <path
-                      key={i}
-                      d={`M ${point(base)} Q ${point(left)} ${point(tip)} Q ${point(right)} ${point(base)} Z`}
-                      fill={
-                        scale.shade < 0.33
-                          ? "#658052"
-                          : scale.shade < 0.66
-                            ? "#7e9866"
-                            : "#8ca375"
-                      }
-                      stroke="#c2cfa1"
-                      strokeWidth={0.09}
-                      strokeLinejoin="round"
-                    />
-                  );
-                })}
-            {!detail && onSelect && shoot.material === "green" && (
-              <path
-                d={path}
-                fill="none"
-                stroke="transparent"
-                strokeWidth={3}
-                onClick={() => onSelect(shoot.id)}
-                style={{ cursor: "pointer" }}
-              />
-            )}
-          </g>
-        );
-      })}
-      {!detail && (
-        <g stroke="#79867b" strokeWidth={0.35} fill="#617168">
-          <path
-            d={`M ${b.x + 7} ${b.y + b.height - 6} h 10 m -10 -1.5 v 3 m 10 -3 v 3`}
-            fill="none"
-          />
-          <text x={b.x + 7} y={b.y + b.height - 9} stroke="none" fontSize="2.4">
-            10 mm · assumed dimensions
-          </text>
-        </g>
-      )}
-    </svg>
-  );
-}
 export default function BranchStudy({
   initialSpecimen,
 }: {
@@ -201,6 +50,11 @@ export default function BranchStudy({
           </p>
         </div>
       </header>
+      <p>
+        <Link href="/experiments/tree-playground/branch-study/growth">
+          Watch a branch develop beside this reference →
+        </Link>
+      </p>
       <section className={styles.controls} aria-label="Specimen controls">
         <div>
           <span className={styles.label}>Specimen {specimen.config.seed}</span>
