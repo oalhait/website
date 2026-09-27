@@ -1,0 +1,55 @@
+import type { ResourceTrial } from "./branch-resource.ts";
+import { difference } from "./shoot-geometry.ts";
+
+export function measureResourceShoots(plant: ResourceTrial) {
+  const rows = plant.axes.map((axis) => {
+    const internodes = axis.segments.map((s, index) => ({
+      node: index + 1,
+      length: Math.hypot(
+        s.end.x - s.start.x,
+        s.end.y - s.start.y,
+        s.end.z - s.start.z,
+      ),
+      target: s.targetLength,
+      mature: s.matureStep !== null,
+    }));
+    return {
+      id: axis.id,
+      parentId: axis.parentId,
+      role: axis.role,
+      state: axis.state,
+      length: internodes.reduce((sum, n) => sum + n.length, 0),
+      stemDiameter: axis.radius * 2,
+      internodes,
+      children: plant.axes
+        .filter((a) => a.parentId === axis.id)
+        .map((a) => a.id),
+    };
+  });
+  return rows.map((row, index) => {
+    const axis = plant.axes[index];
+    const parent = plant.axes.find((a) => a.id === axis.parentId);
+    const attachment = parent?.segments[axis.parentSegment];
+    const first = axis.segments.find(
+      (_, i) => row.internodes[i].length > 1e-12,
+    );
+    let insertionAngle: number | null = null;
+    if (attachment && first) {
+      const p = difference(attachment.end, attachment.start);
+      const c = difference(first.end, first.start);
+      const magnitude = Math.hypot(p.x, p.y, p.z) * Math.hypot(c.x, c.y, c.z);
+      if (magnitude > 1e-12) {
+        const cosine = (p.x * c.x + p.y * c.y + p.z * c.z) / magnitude;
+        insertionAngle =
+          (Math.acos(Math.max(-1, Math.min(1, cosine))) * 180) / Math.PI;
+      }
+    }
+    const parentLength = rows.find((a) => a.id === axis.parentId)?.length ?? 0;
+    return {
+      ...row,
+      insertionAngle,
+      parentLengthRatio:
+        parentLength > 1e-12 ? row.length / parentLength : null,
+    };
+  });
+}

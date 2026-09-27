@@ -110,6 +110,10 @@ The viewer compares identical seeds under full light, upper-side shade, low ligh
 
 Tests cover overlapping expansion, anatomical bud alignment, reconsidered inhibition, funded support maintenance, seed-7 recovery, stress severity, deterministic continuation, stable attachments, carbon conservation and rendered/functional leaf agreement. These establish software behavior, not botanical realism. The [developmental-stage audit](../../../docs/ideation/bonsai-exploration/plant-genesis-learnings.md#developmental-stage-audit-after-the-resource-trial-2026-09-27) records the rejected version-1 policies and the evidence behind this revision. The next gate remains measured shoot proportions and lateral development before renewal or a whole bush.
 
+### Reference comparison
+
+The [reference page](http://localhost:3000/experiments/tree-playground/branch-study/resources/reference) exposes full-light seeds at days 4, 32, 64 and 96 beside the supplied branch photograph. `shoot-measurements.ts` measures built 3D internodes, centerline lengths, parent-relative insertion angles and lateral proportions without modifying the state. The two model projections share a scale; the photograph is independently fitted, not registered to the model. [The evidence checkpoint](../../../docs/ideation/bonsai-exploration/juniper-development-evidence.md#shoot-proportion-comparison-2026-09-27) records the eight-seed baseline and why similar organ dimensions do not validate the fixed branching program.
+
 ## Previous generic engine
 
 

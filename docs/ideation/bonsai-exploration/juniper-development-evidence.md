@@ -96,3 +96,34 @@ Implementation choice: keep the approved first 200 intervals, then prescribe two
 The fixed seed cohort should expose failure rather than select pleasing individuals. All eight seeds hit a trial 640-axis safety ceiling by interval 400, making their shoot counts artificially identical. Raising the ceiling to 1,600 yielded 673–1,024 axes without saturation. This is evidence that the comparison needed more computational headroom, not evidence that those densities are natural. Without resource competition, shading, or mortality, the model has no biological mechanism to regulate that density.
 
 The next evidence need is repeated observations of identified ordinary and whip shoots: where extension resumes, how long pauses last, whether old lateral opportunities remain viable, and how retained foliage relates to subsequent growth. A mature photograph alone cannot resolve those mechanisms.
+
+## Shoot-proportion comparison (2026-09-27)
+
+The [reference comparison](http://localhost:3000/experiments/tree-playground/branch-study/resources/reference) compares the version-2 resource fixture with Omar's supplied branch photograph. The two generated views use identical scale and orthogonal projections; the photograph is independently fitted. No 3D dimensions or insertion angles were digitized from its tilted ruler and occluded junctions. This is a morphology audit, not a time-series calibration.
+
+### Measure the output, not the settings
+
+The [Helios architecture documentation, “Measuring What the Model Actually Built”](https://plantsimulationlab.github.io/Helios/_plant_architecture_doc.html) distinguishes organ dimensions delivered by the geometry from the distributions requested in parameters. Its adjacent reconstruction section also separates prescribed existing geometry from the parameters governing subsequent growth. That distinction applies directly to our supplied support and initial laterals.
+
+`measureResourceShoots` measures internodes from 3D endpoints, sums their centerline lengths, and measures child insertion relative to the local parent internode. It keeps current lengths distinct from targets and counts initiated versus mature nodes. It does not infer biological age from those measurements. Zero-length organs retain identity and do not supply a fictitious insertion angle.
+
+Full light at day 96, all eight seeds, engine checkpoint `b66160c`:
+
+| Delivered quantity | Extension axes (16) | Compact axes (48) |
+| --- | --- | --- |
+| Centerline length | 20.70–23.77 mm | 7.60–8.99 mm |
+| Internode length | 1.80–2.59 mm | 0.55–0.85 mm |
+| Insertion angle at parent | 53.13–53.26° (supplied fixture) | 35.71–37.87° |
+| Length relative to parent | 60.9–69.9% | 32.7–43.4% |
+| Completed node count | 10 | 12 |
+| Direct children | 3 | 0 |
+
+The compact-angle cluster follows the fixed 0.8 parent-direction / 0.6 radial-direction blend, with a small perturbation in the first internode. It is not evidence that natural laterals cluster near 37°. The narrow length distribution follows twelve similarly distributed internodes. More seeds cannot add architectural alternatives absent from these rules.
+
+### What constrains the next revision
+
+Re-read the [Prigge & Gibson species account](https://www.smmflowers.org/mobile/ANF-descriptions/Juniperus_californica_UCLA_SantaMonicas.pdf), especially its separation of ordinary and whip shoots. The supplied photo qualitatively supports a hierarchy of wood, branched green shoots and unequal short laterals, but hidden junctions prevent a complete topology reconstruction. Both current roles use one scale-leaf shape; neither the role name nor a length inside a flora range establishes a correct shoot identity.
+
+Do not compare bare-stem diameter with the flora's foliage-bearing shoot width. Do not treat a modeled axis as a measured annual shoot unit without identifying boundaries. Leaf overlap is also not a universal numeric target: Prigge & Gibson describe slight overlap along a vertical row, while the Adams description reproduced by the [Gymnosperm Database](https://www.conifers.org/cu/Juniperus_californica.php) allows none or slight overlap. That page's identified twig photograph is useful provenance; its captions alone do not supply dimensional measurements.
+
+**Decision:** leave the engine's version-2 trajectory intact during this comparison. The next experimental change should decouple shoot identity from branch generation and test explicit continuation/child-role transitions on a small spray. Compare the resulting lateral-length and insertion-angle distributions, not just the outline. Keep rates, branching opportunities and transition probabilities marked as assumptions. Repeated identified shoot observations are still needed to choose among developmental explanations; increasing generations until the photograph looks dense would repeat the interval-400 failure.

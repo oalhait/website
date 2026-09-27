@@ -174,6 +174,11 @@ export default function ResourceTrialStudy({
           </p>
         </div>
       </header>
+      <p>
+        <Link href="/experiments/tree-playground/branch-study/resources/reference">
+          Compare shoot proportions with the real branch →
+        </Link>
+      </p>
       <div className={trial.scope}>
         <strong>A small branch fixture, not a whole bush.</strong>
         <p>
