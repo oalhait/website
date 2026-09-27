@@ -54,9 +54,9 @@ The [growing-branch comparison](http://localhost:3000/experiments/tree-playgroun
 
 ```ts
 import { createGrowingBranch, growBranch, branchGrowthDrawing } from './branch-growth.ts';
-const start = createGrowingBranch(1);
+const start = createGrowingBranch(1, "renewing");
 const branch = growBranch(start, 160);
-const next = growBranch(branch, 10);
+const next = growBranch(branch, 100); // crosses into the second growth window
 const drawing = branchGrowthDrawing(next);
 ```
 
@@ -64,7 +64,19 @@ This model begins with one 0.65 mm shoot. Tips append fixed-length nodes, latera
 
 `growBranch(state, intervals, capacity)` returns a new state; capacity defaults to 1 and is a dimensionless growth-rate proxy in [0, 1]. At zero, extension and bud decisions pause while tissue aging continues. History records capacity and events record node creation, bud formation/fate, shoot initiation, wood formation and leaf shedding. Batched updates and continuation from trusted JSON state reproduce the trajectory in the same JavaScript runtime; this API is not a validator for arbitrary snapshot imports.
 
-The comparison holds capacity at 1 and includes seeds 1–8 without filtering. Its fixed frame encloses the cohort through interval 200, including rotation, so the reference never changes apparent scale as the developmental stage changes. Intervals are not calibrated calendar time. Axes stop after one extension budget, and the run is bounded at 200 intervals / 320 axes; subsequent seasonal growth units are not implemented. Birth budgets, probabilities, age thresholds, curvature and radius estimates remain hypotheses. There is no radiation, carbon, hydraulic, mechanical or mature-bush model in this branch experiment. Matching the approved anatomy remains a visual checkpoint rather than biological validation.
+The comparison holds capacity at 1 and includes seeds 1–8 without filtering. Its fixed frame encloses all eight branches through interval 400, including rotation. The reference and branches retain the same physical scale when changing stages, modes or seeds. Teal overlays show only extension formed during the current renewal window; camera and highlight changes do not affect simulation.
+
+### Successive growth units (September 27, 2026)
+
+Version 2 snapshots add a model mode, growth-unit boundaries and terminal decisions. `createGrowingBranch(seed)` retains the original single-unit mode, bounded at 200 intervals and 320 axes. `createGrowingBranch(seed, "renewing")` preserves that development through interval 200, then opens experimental renewal windows at 201 and 301, ending at 400. These are deliberately prescribed windows, not seasons or measured phenology. The page defaults to interval 250 in renewing mode and offers the original mode for comparison; switching to it clamps the stage to 200.
+
+A resting tip gets one seeded decision in each eligible window. A continuing shoot first finishes its existing unit. At positive capacity, renewal either appends a finite node budget to the same axis or leaves its tip inactive for that window. A later window can reconsider an inactive tip; inactivity does not mean death. New laterals arise under the existing node-spacing and bud-release rules. Previously suppressed lateral buds are not reconsidered. Zero capacity postpones terminal decisions and extension while tissue continues aging; skipped windows are not replayed on recovery.
+
+Each axis records its units' start/end node, start/completion interval, and each terminal decision's probability, draw and outcome. Random keys use the axis identity and window rather than frame timing. Nodes never move during renewal. The inspector and JSON export expose these records. Version 1 branch snapshots are rejected by `growBranch`; there is no automatic migration or arbitrary snapshot import UI. Version 2 trusted JSON can resume, including across renewal boundaries.
+
+The renewal run permits at most 1,600 axes after interval 200. At that ceiling, lateral decisions pause but existing tips can continue; the UI reports the computational limit. An unfiltered check at interval 400 produced 673–1,024 axes across seeds 1–8, so none reached it. A trial ceiling of 640 truncated every seed and was discarded as a misleading comparison. The output remains dense and lacks resource or spatial competition; these counts demonstrate software variation, not biological plausibility.
+
+Renewal probabilities by branching order are `[0.95, 0.8, 0.65, 0.45, 0.3]`; added node ranges are `[30–46, 20–32, 12–22, 8–16, 6–12]`. These values, the original birth budgets, tissue ages, curvature and radius estimates are hypotheses. The [evidence checkpoint](../../../docs/ideation/bonsai-exploration/juniper-development-evidence.md#shoot-renewal-checkpoint-september-27-2026) explains the narrower botanical support. No radiation, carbon, hydraulic, mechanical or mature-bush model is added. The older whole-plant engines are unaffected.
 
 ## Previous generic engine
 

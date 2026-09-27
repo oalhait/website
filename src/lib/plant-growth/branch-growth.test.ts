@@ -128,3 +128,108 @@ test("leaf retention starts when a node has enough established geometry to bear 
   );
   assert.equal(JSON.stringify(branch), before);
 });
+
+test("renewal preserves the first growth window and extends existing tips without moving old wood", () => {
+  const baseline = growBranch(createGrowingBranch(1), 200);
+  const first = growBranch(createGrowingBranch(1, "renewing"), 200);
+  assert.deepEqual(first.axes, baseline.axes);
+  assert.deepEqual(first.buds, baseline.buds);
+  const snapshot = JSON.stringify(first);
+  const renewed = growBranch(first, 100);
+  assert.equal(JSON.stringify(first), snapshot);
+  assert.equal(renewed.cycle, 2);
+  assert.ok(renewed.axes.some((a) => a.units.length > 1));
+  assert.ok(renewed.events.some((e) => e.kind === "tip-inactive"));
+  assert.ok(renewed.events.some((e) => e.kind === "tip-renewed"));
+  for (const old of first.axes) {
+    const next = renewed.axes.find((a) => a.id === old.id)!;
+    assert.deepEqual(
+      next.nodes.slice(0, old.nodes.length).map((n) => n.position),
+      old.nodes.map((n) => n.position),
+    );
+    for (let i = 1; i < next.units.length; i++) {
+      assert.equal(next.units[i].startNode, next.units[i - 1].endNode);
+      assert.ok(next.units[i].startStep > next.units[i - 1].completedStep!);
+    }
+  }
+});
+
+test("terminal decisions occur once per window and replay across batching, pauses and JSON resumption", () => {
+  const first = growBranch(createGrowingBranch(2, "renewing"), 200);
+  const paused = growBranch(first, 10, 0);
+  assert.deepEqual(
+    paused.axes.map((a) => a.decisions),
+    first.axes.map((a) => a.decisions),
+  );
+  const recovered = growBranch(paused, 20);
+  assert.ok(
+    recovered.events.some((e) => e.kind === "tip-renewed" && e.step === 211),
+  );
+  const final = growBranch(createGrowingBranch(2, "renewing"), 400);
+  assert.deepEqual(
+    final,
+    growBranch(JSON.parse(JSON.stringify(growBranch(first, 110))), 90),
+  );
+  for (const axis of final.axes) {
+    assert.equal(
+      new Set(axis.decisions.map((d) => d.cycle)).size,
+      axis.decisions.length,
+    );
+    for (const decision of axis.decisions) {
+      assert.equal(
+        decision.outcome,
+        decision.draw < decision.probability ? "renewed" : "inactive",
+      );
+      assert.equal(
+        final.events.filter(
+          (e) =>
+            e.organId === axis.id &&
+            e.step === decision.step &&
+            e.kind.startsWith("tip-"),
+        ).length,
+        1,
+      );
+    }
+  }
+  const deferred = growBranch(growBranch(first, 100, 0), 1);
+  assert.ok(deferred.axes.some((a) => a.decisions.some((d) => d.cycle === 3)));
+  assert.ok(
+    deferred.axes.every((a) => a.decisions.every((d) => d.cycle !== 2)),
+  );
+  assert.ok(
+    final.axes.some(
+      (a) =>
+        a.decisions.some((d) => d.cycle === 2 && d.outcome === "inactive") &&
+        a.decisions.some((d) => d.cycle === 3 && d.outcome === "renewed"),
+    ),
+  );
+  assert.equal(final.status, "limit");
+  assert.throws(() => growBranch(final, 1));
+  assert.throws(
+    () => growBranch({ ...first, version: 1 } as unknown as typeof first, 1),
+    /version/i,
+  );
+});
+
+test("renewal remains bounded across all eight seeds and produces connected laterals on new tissue", () => {
+  for (let seed = 1; seed <= 8; seed++) {
+    const branch = growBranch(createGrowingBranch(seed, "renewing"), 400);
+    assert.ok(branch.axes.length <= branchGrowthRules.renewalMaxAxes);
+    assert.ok(branch.axes.some((a) => a.units.length >= 3));
+    assert.ok(branch.axes.some((a) => a.bornStep > 200));
+    for (const axis of branch.axes) {
+      assert.ok(
+        axis.nodes.every((n) =>
+          Object.values(n.position).every(Number.isFinite),
+        ),
+      );
+      if (axis.parentId) {
+        const parent = branch.axes.find((a) => a.id === axis.parentId)!;
+        assert.deepEqual(
+          axis.nodes[0].position,
+          parent.nodes[axis.parentNode].position,
+        );
+      }
+    }
+  }
+});

@@ -1,5 +1,8 @@
 import type { BranchSpecimen } from "../../lib/plant-growth/branch-specimen.ts";
-import type { GrowingBranch } from "../../lib/plant-growth/branch-growth.ts";
+import {
+  branchGrowthRules,
+  type GrowingBranch,
+} from "../../lib/plant-growth/branch-growth.ts";
 
 export function branchComparisonBounds(
   reference: BranchSpecimen,
@@ -28,4 +31,19 @@ export function branchComparisonBounds(
     width: Math.ceil(maxX) - x + 8,
     height: extent * 2 + 12,
   };
+}
+
+export function branchNewGrowth(branch: GrowingBranch): Record<string, number> {
+  if (branch.cycle === 1) return {};
+  const since =
+    branchGrowthRules.maxSteps +
+    (branch.cycle - 2) * branchGrowthRules.renewalWindow;
+  const starts: Record<string, number> = {};
+  for (const axis of branch.axes) {
+    const first = axis.nodes.findIndex(
+      (node, i) => i > 0 && node.bornStep > since,
+    );
+    if (first !== -1) starts[axis.id] = first - 1;
+  }
+  return starts;
 }

@@ -33,12 +33,14 @@ export default function BranchDrawing({
   detail = false,
   bounds,
   label,
+  newGrowth,
 }: {
   projection: Projection;
   mode: BranchViewMode;
   selected?: string;
   bounds?: Projection["bounds"];
   label?: string;
+  newGrowth?: Record<string, number>;
   onSelect?: (id: string) => void;
   detail?: boolean;
 }) {
@@ -145,6 +147,18 @@ export default function BranchDrawing({
                     />
                   );
                 })}
+            {newGrowth?.[shoot.id] !== undefined && (
+              <path
+                d={`M ${shoot.points.slice(newGrowth[shoot.id]).map(point).join(" L ")}`}
+                data-new-growth={shoot.id}
+                fill="none"
+                stroke="#167c82"
+                strokeWidth={0.8}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                pointerEvents="none"
+              />
+            )}
             {!detail && onSelect && shoot.material === "green" && (
               <path
                 d={path}

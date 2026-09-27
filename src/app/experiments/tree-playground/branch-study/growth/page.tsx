@@ -14,11 +14,11 @@ export const metadata: Metadata = {
 export default function GrowingBranchPage() {
   const reference = createBranchSpecimen();
   const fullCohort = Array.from({ length: 8 }, (_, i) =>
-    growBranch(createGrowingBranch(i + 1), 200),
+    growBranch(createGrowingBranch(i + 1, "renewing"), 400),
   );
   return (
     <BranchGrowthStudy
-      initialBranch={growBranch(createGrowingBranch(1), 160)}
+      initialBranch={growBranch(createGrowingBranch(1, "renewing"), 250)}
       reference={reference}
       bounds={branchComparisonBounds(reference, fullCohort)}
     />

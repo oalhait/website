@@ -204,21 +204,29 @@ export function projectBranchSpecimen(
       normal: project(scale.normal),
     })),
   }));
-  const points = shoots.flatMap((s) => [
-    ...s.points,
-    ...s.scales.flatMap((leaf) => leaf.points),
-  ]);
-  const xs = points.map((p) => p.x),
-    ys = points.map((p) => p.y);
-  const x = Math.floor(Math.min(...xs)) - 8,
-    y = Math.floor(Math.min(...ys)) - 8;
+  let minX = Infinity,
+    minY = Infinity,
+    maxX = -Infinity,
+    maxY = -Infinity;
+  const include = (p: Vec3) => {
+    minX = Math.min(minX, p.x);
+    minY = Math.min(minY, p.y);
+    maxX = Math.max(maxX, p.x);
+    maxY = Math.max(maxY, p.y);
+  };
+  for (const shoot of shoots) {
+    shoot.points.forEach(include);
+    for (const scale of shoot.scales) scale.points.forEach(include);
+  }
+  const x = Math.floor(minX) - 8,
+    y = Math.floor(minY) - 8;
   return {
     shoots,
     bounds: {
       x,
       y,
-      width: Math.ceil(Math.max(...xs)) - x + 8,
-      height: Math.ceil(Math.max(...ys)) - y + 16,
+      width: Math.ceil(maxX) - x + 8,
+      height: Math.ceil(maxY) - y + 16,
     },
   };
 }

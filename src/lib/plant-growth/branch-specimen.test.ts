@@ -127,3 +127,18 @@ test("every seed in the fixed cohort remains projectable at the control extremes
       }
     }
 });
+
+test("projection handles dense foliage without exceeding JavaScript argument limits", () => {
+  const specimen = createBranchSpecimen();
+  const source = specimen.shoots.find((s) => s.scales.length > 0)!;
+  const dense = {
+    shoots: Array.from({ length: 5000 }, (_, i) => ({
+      ...source,
+      id: `dense-${i}`,
+    })),
+  };
+  const expected = projectBranchSpecimen({ shoots: [source] }, 35).bounds;
+  const projected = projectBranchSpecimen(dense, 35);
+  assert.deepEqual(projected.bounds, expected);
+  assert.equal(projected.shoots.length, 5000);
+});

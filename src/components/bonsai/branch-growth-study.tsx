@@ -11,6 +11,7 @@ import {
 import type { GrowingBranch } from "@/lib/plant-growth/branch-growth";
 import { projectBranchSpecimen } from "@/lib/plant-growth/branch-specimen";
 import type { BranchSpecimen } from "@/lib/plant-growth/branch-specimen";
+import { branchNewGrowth } from "./branch-growth-view";
 import BranchDrawing from "./branch-drawing";
 import type { BranchViewMode } from "./branch-drawing";
 import styles from "./branch-study.module.css";
@@ -30,6 +31,20 @@ export default function BranchGrowthStudy({
   const [rotation, setRotation] = useState(0);
   const [selected, setSelected] = useState("axis-0");
   const [includeTissue, setIncludeTissue] = useState(false);
+  const [highlight, setHighlight] = useState(true);
+  const maxSteps =
+    branch.mode === "renewing"
+      ? branchGrowthRules.renewalMaxSteps
+      : branchGrowthRules.maxSteps;
+  const axisLimit =
+    branch.cycle > 1
+      ? branchGrowthRules.renewalMaxAxes
+      : branchGrowthRules.maxAxes;
+  const newGrowth = useMemo(() => branchNewGrowth(branch), [branch]);
+  const decisions = branch.axes
+    .flatMap((a) => a.decisions)
+    .filter((d) => d.cycle === branch.cycle);
+  const renewed = decisions.filter((d) => d.outcome === "renewed").length;
   const grown = useMemo(
     () =>
       projectBranchSpecimen(
@@ -45,9 +60,9 @@ export default function BranchGrowthStudy({
   const cohort = useMemo(
     () =>
       Array.from({ length: 8 }, (_, i) =>
-        growBranch(createGrowingBranch(i + 1), branch.step),
+        growBranch(createGrowingBranch(i + 1, branch.mode), branch.step),
       ),
-    [branch.step],
+    [branch.step, branch.mode],
   );
   const projections = useMemo(
     () =>
@@ -110,6 +125,25 @@ export default function BranchGrowthStudy({
         aria-label="Growth controls"
       >
         <label>
+          Development model
+          <select
+            aria-label="Development model"
+            value={branch.mode}
+            onChange={(e) => {
+              const mode = e.target.value as GrowingBranch["mode"];
+              replace(
+                growBranch(
+                  createGrowingBranch(branch.seed, mode),
+                  Math.min(branch.step, mode === "single" ? 200 : 400),
+                ),
+              );
+            }}
+          >
+            <option value="renewing">Successive growth units</option>
+            <option value="single">Original single unit</option>
+          </select>
+        </label>
+        <label>
           Individual seed
           <select
             aria-label="Individual seed"
@@ -117,7 +151,7 @@ export default function BranchGrowthStudy({
             onChange={(e) =>
               replace(
                 growBranch(
-                  createGrowingBranch(Number(e.target.value)),
+                  createGrowingBranch(Number(e.target.value), branch.mode),
                   branch.step,
                 ),
               )
@@ -156,15 +190,17 @@ export default function BranchGrowthStudy({
         </label>
         <div className={lab.advance}>
           <button
-            disabled={branch.step >= 200}
+            disabled={branch.step >= maxSteps}
             onClick={() => setBranch(growBranch(branch, 1))}
           >
             Grow 1 interval
           </button>
           <button
-            disabled={branch.step >= 200}
+            disabled={branch.step >= maxSteps}
             onClick={() =>
-              setBranch(growBranch(branch, Math.min(10, 200 - branch.step)))
+              setBranch(
+                growBranch(branch, Math.min(10, maxSteps - branch.step)),
+              )
             }
           >
             Grow 10 intervals
@@ -172,22 +208,58 @@ export default function BranchGrowthStudy({
         </div>
       </section>
       <section className={lab.timeline} aria-label="Growth stages">
-        <strong>Interval {branch.step}</strong>
+        <strong>
+          Cycle {branch.cycle} · interval {branch.step}
+        </strong>
         <div>
-          {[0, 40, 80, 120, 160, 200].map((step) => (
-            <button
-              key={step}
-              aria-pressed={branch.step === step}
-              onClick={() =>
-                replace(growBranch(createGrowingBranch(branch.seed), step))
-              }
-            >
-              {step === 0 ? "Starting shoot" : step}
-            </button>
-          ))}
+          {[0, 80, 160, 200, 250, 300, 350, 400]
+            .filter((step) => step <= maxSteps)
+            .map((step) => (
+              <button
+                key={step}
+                aria-pressed={branch.step === step}
+                onClick={() =>
+                  replace(
+                    growBranch(
+                      createGrowingBranch(branch.seed, branch.mode),
+                      step,
+                    ),
+                  )
+                }
+              >
+                {step === 0 ? "Starting shoot" : step}
+              </button>
+            ))}
         </div>
-        <span>Developmental intervals, not days or years.</span>
+        <span>
+          {branch.mode === "single"
+            ? "Original model: one growth unit per shoot, ending at interval 200."
+            : "Cycle 1: 0–200 · cycle 2: 201–300 · cycle 3: 301–400. Experimental windows, not seasons."}
+        </span>
       </section>
+      <div className={lab.renewalStatus} aria-live="polite">
+        <p>
+          {branch.cycle === 1
+            ? "First growth window: the original branch development is preserved. Renewal begins at interval 201 in the successive-units model."
+            : `Cycle ${branch.cycle}: ${renewed} existing tips resumed, ${decisions.length - renewed} remained inactive. Lateral buds can also start new shoots.`}
+        </p>
+        <label className={lab.eventToggle}>
+          <input
+            type="checkbox"
+            aria-label="Highlight this cycle's extension"
+            checked={highlight}
+            onChange={(e) => setHighlight(e.target.checked)}
+          />
+          Highlight this cycle’s extension in teal (cycles 2–3)
+        </label>
+        {branch.axes.length >= axisLimit && (
+          <p role="status">
+            The {axisLimit}-shoot safety limit has been reached. Lateral
+            decisions are paused; existing tips can still extend. This is a
+            computational limit.
+          </p>
+        )}
+      </div>
       <section
         className={lab.comparison}
         aria-label="Reference and growing branch"
@@ -220,6 +292,7 @@ export default function BranchGrowthStudy({
               projection={grown}
               mode={mode}
               bounds={bounds}
+              newGrowth={highlight ? newGrowth : undefined}
               selected={axis.id}
               onSelect={setSelected}
               label={`Growing branch seed ${branch.seed} at interval ${branch.step}`}
@@ -291,8 +364,32 @@ export default function BranchGrowthStudy({
             It has {axis.nodes.length - 1} extension increments and is{" "}
             {axis.state === "extending"
               ? "still extending"
-              : "at its extension limit"}
+              : "resting after completing a growth unit"}
             .
+          </p>
+          <h3>Growth units on this shoot</h3>
+          <ol className={lab.units}>
+            {axis.units.map((unit, i) => (
+              <li key={i}>
+                Unit {i + 1} · cycle {unit.cycle} · started {unit.startStep}
+                <br />
+                Nodes {unit.startNode}–{unit.endNode ?? axis.nodes.length - 1} ·{" "}
+                {unit.completedStep === null
+                  ? "extending"
+                  : `completed ${unit.completedStep}`}
+              </li>
+            ))}
+          </ol>
+          <p className={styles.small}>
+            {axis.state === "resting" && axis.decisionCycle >= branch.cycle
+              ? branch.mode === "single"
+                ? "This model stops after one growth unit per shoot."
+                : branch.status === "limit"
+                  ? "This run has reached its computational limit. Inactive does not mean dead."
+                  : "This tip waits until the next renewal window. Inactive does not mean dead."
+              : axis.state === "extending"
+                ? "This tip is using its current unit’s node budget."
+                : "This tip is eligible for a renewal decision when growth capacity is available."}
           </p>
           <p className={styles.small}>
             The model adds nodes at the tip, waits before deciding lateral bud
@@ -308,7 +405,7 @@ export default function BranchGrowthStudy({
               );
               const link = document.createElement("a");
               link.href = url;
-              link.download = `growing-branch-${branch.seed}-${branch.step}.json`;
+              link.download = `growing-branch-${branch.mode}-${branch.seed}-${branch.step}.json`;
               link.click();
               URL.revokeObjectURL(url);
             }}
@@ -361,9 +458,12 @@ export default function BranchGrowthStudy({
           <p>
             This is a branch-scale hypothesis, not a calibrated California
             juniper life history. Wood age, leaf retention and bud probabilities
-            are assumed. Shoots stop after one extension budget; seasonal
-            renewal, light competition and the mature bush remain future work.
-            Interval 200 is a computational checkpoint, not biological maturity.
+            are assumed. Each resting tip receives one renewal decision per
+            window; an inactive tip may be reconsidered in the next window.
+            Lateral bud decisions remain one-time decisions. These windows are
+            not measured phenology. Light competition and the mature bush remain
+            future work. The interval limit is computational, not biological
+            maturity.
           </p>
           <details>
             <summary>Exact growth rules</summary>

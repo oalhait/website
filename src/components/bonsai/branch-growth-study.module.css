@@ -156,3 +156,18 @@
 .eventToggle input {
   accent-color: #617e51;
 }
+.renewalStatus {
+  padding: 12px 18px;
+  margin: 16px 0;
+  border-left: 3px solid #167c82;
+  background: #e7ede3;
+  font-size: 12px;
+}
+.renewalStatus p {
+  margin: 0 0 8px;
+}
+.units {
+  padding-left: 20px;
+  font-size: 12px;
+  line-height: 1.8;
+}
