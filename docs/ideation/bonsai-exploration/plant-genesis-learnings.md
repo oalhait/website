@@ -489,3 +489,54 @@ The seed-7 failure motivated a policy change beyond its individual trajectory: c
 Across seeds 1–8 at day 96, full exposure and the low-light-then-recovery treatment each produce nine live, completed axes. Upper-side shade produces nine live axes, six completed; sustained darkness kills the three starting axes. All full-light seeds converging on nine axes exposes the fixture's remaining prescribed topology. It is not evidence of natural architectural diversity. The seed-7 recovery regression now passes without changing the twelve-unit death threshold; ledger and tissue-construction balances also remain closed.
 
 The viewer now exposes overlapping node cohorts and bud decisions so visual judgment can be tied to the mechanism. It still lacks measured California juniper timing, shoot-type transitions, proper whip foliage, hydraulics and renewal. Version-1 exports are rejected because these dynamics changed. The next useful comparison is a scaled ordinary/extension shoot reference and its lateral development, before repeating this module across a bush. Keep the version-1 audit above as provenance, not as a description of current behavior.
+
+## Helios leaf-growth and cross-species feasibility audit (2026-09-27)
+
+**Assessment:** Helios has the abstractions needed to attempt California juniper shoot and foliage development. It does not supply a ready-made, validated juniper model. Its strongest contribution to this project is a reusable development engine with explicit species definitions. Our next milestone should test that separation across contrasting plants, rather than make the current juniper fixture more elaborate.
+
+This is a source-level assessment, not a successful Helios juniper simulation. Re-fetched `PlantArchitecture.cpp`, `PlantArchitecture.h`, and `PlantLibrary.cpp` at `da5103dfca17977ddd887abf8bd63ae5d58b4a8a`, still upstream HEAD when checked. Read them alongside the live architecture/carbohydrate documentation and Bailey's December 2025 technical report. No Helios binary was built or executed for this audit.
+
+### What would represent the reference foliage?
+
+The [Prigge–Gibson description](https://www.smmflowers.org/mobile/ANF-descriptions/Juniperus_californica_UCLA_SantaMonicas.pdf) describes leaves in whorls of three and six longitudinal ranks. Ordinary shoots have short internodes and overlapping scales; whip shoots can have longer internodes and awl-shaped leaves. The close-up therefore calls for leaves attached along developing shoots, not foliage clusters pasted onto branch endpoints. These descriptive traits constrain geometry; they do not determine growth rates or bud outcomes.
+
+| Requirement | Candidate Helios representation | Remaining work |
+| --- | --- | --- |
+| Overlapping scales pressed against the stem | Custom 3D leaf prototype with a defined base, orientation and size | Model attachment, thickness and overlap; a broad-leaf texture is insufficient. |
+| Three separate leaves per node | Three attachment slots, one leaf per slot; test a 60° phase between successive whorls | Verify the actual generated positions and frames. Three leaflets on one petiole would represent different anatomy. |
+| Leaves without visible stalks | Preserve attachment slots while suppressing petiole geometry | Check numerical attachment offsets at millimetre scale. |
+| New leaves expanding while stems elongate | Separate organ initiation, leaf expansion and internode expansion | Supply measured or explicitly hypothetical timing and mature dimensions. |
+| Ordinary versus whip foliage | Separate shoot definitions, prototypes and transition policies | Establish when each develops; neither role nor transition is inferred from a photograph. |
+| Persistent foliage and repeated growth | Leaf cohorts/lifespan, bud states and shoot succession | Calibrate retention and continuation; finite node caps alone do not explain cessation. |
+
+The [architecture API](https://plantsimulationlab.github.io/Helios/_plant_architecture_doc.html) permits procedural or imported organ geometry and custom prototype callbacks. This makes a scale leaf representable. Expansion normally enlarges that supplied prototype; it does not derive a scale leaf's anatomy from cellular development. Shape changes beyond the supported deformations need additional rules.
+
+Two implementation details need a small executable test before adopting the settings above:
+
+- [Sessile attachments](https://github.com/PlantSimulationLab/Helios/blob/da5103dfca17977ddd887abf8bd63ae5d58b4a8a/plugins/plantarchitecture/src/PlantArchitecture.cpp#L2139): zero petiole length/radius suppresses its mesh while retaining an internal orientation centerline. Setting the *number* of petioles to zero instead removes the leaves. Test resulting leaf bases, not just visible stalk absence.
+- [Whorl orientation](https://github.com/PlantSimulationLab/Helios/blob/da5103dfca17977ddd887abf8bd63ae5d58b4a8a/plugins/plantarchitecture/src/PlantArchitecture.cpp#L2598): the petiole loop mutates its shared rotation axis when applying node phyllotaxis, then applies the slot rotation. This raises a source-level concern about phase accumulation across multiple slots. It is not a confirmed runtime defect. Explicitly measure three distinct 120°-spaced attachments and alternating node phase before claiming native whorl support works for this configuration.
+
+### What actually generalizes in Helios?
+
+The [technical report](https://arxiv.org/html/2512.17966v1) separates a shared hierarchy of plants, shoots and repeated node/internode/leaf/bud units from species parameters and custom behavior. Its stated broad species scope is angiosperms; juniper is a gymnosperm. The audited library contains neither juniper nor lemon. Extensibility is evidence of feasibility, not validation for either species.
+
+The [bean implementation](https://github.com/PlantSimulationLab/Helios/blob/da5103dfca17977ddd887abf8bd63ae5d58b4a8a/plugins/plantarchitecture/src/PlantLibrary.cpp#L2193) is a useful concrete contrast: its early shoot definition has two simple leaves per node, while the later definition has a compound leaf with three leaflets. It defines separate geometry, node limits, branching parameters and child-type transitions within the same engine. This is more meaningful evidence of generality than changing the silhouette or random seed of one branching rule.
+
+Species definitions can include lifecycle callbacks; they need not be numeric presets alone. However, a callback that constructs a whole target tree would evade the test. Shared code should execute organ creation, attachment, expansion, aging and bud/shoot events. Species code should choose anatomically meaningful parameters and developmental decisions. Audit manually installed starting scaffolds separately from growth that emerged during simulation.
+
+Helios also retains assumptions and limits. Shoot node caps and seasonal caps are explicit; continuation still depends on the chosen species program. The optional [carbohydrate model](https://plantsimulationlab.github.io/Helios/_carbohydrate_model_doc.html) uses almond-based defaults and explicitly documents that direct carbon modulation of elongation is not implemented. Its physiological sophistication is not evidence that every species or environmental response is calibrated. Our reserve-limited expansion remains our own hypothesis, not a reproduced Helios result.
+
+### Consequence for our implementation
+
+The current resource trial is a useful mechanism fixture: overlapping expansion, persistent buds, replay and a closed carbon ledger. Its two supplied extension axes, restricted bud sites, nonbranching compact axes and fixed growth-unit sizes still prescribe its developmental possibilities. The [long-horizon measurements](juniper-development-evidence.md) show that full-light geometry has already stopped changing by day 96 and remains unchanged at 150 and 300. Randomness within that fixture cannot establish generality. Increasing node caps or adding recursion would not resolve the missing developmental evidence.
+
+Keep this fixture as a regression case. The next implementation should exercise one shared TypeScript development engine through species definitions, with rendering and environment providers separate. Do not introduce another disconnected juniper-only engine. Uniform light/water/temperature inputs and scene-derived inputs should enter through the same contract; spatial light interception and directional growth cues are distinct processes.
+
+### Recommended next experiment and acceptance
+
+1. **Run a minimal Helios juniper-organ experiment.** Build a few nodes with three custom sessile scales, followed by ordinary and whip shoot definitions. Export measured leaf bases, orientations, dimensions, leaf area and growth states over time. Resolve the attachment/phase questions above and inspect all views before extending to a bush. This tests representation, not natural juniper growth rates.
+2. **Exercise the same contracts in TypeScript across contrasting species.** Use California juniper for whorled scales and shoot differentiation, bean for simple-to-compound foliage and developmental transition, and a library-backed woody species such as olive for persistent branching. Lemon can follow with its own evidence; it should not be an olive model with different leaves. Require these examples to run without species-name branches in the shared growth loop.
+3. **Evaluate development and appearance separately.** Check organ counts/arrangement, attachment integrity during elongation, independent expansion, bud transitions, reproducible seeded variation, and growth/rest/death reasons. Compare a fixed seed ensemble at early stages and days 150/300, with front, quarter-turn and side views. Long-horizon success means explained, plausible development or rest—not compulsory growth every day. Treat calendar-day predictions as uncalibrated until supported by observations.
+4. **Validate the species models against observations.** Mature photographs constrain form; time series constrain timing and transitions. Keep parameter provenance and uncertainty visible. Passing shared-engine contracts supports a generative plant-development claim; matching measured trajectories is a further requirement for predictive biological claims.
+
+The defensible target is a TypeScript generative plant-development engine inspired by FSPM and Helios, with explicit, testable species models. Generality means shared mechanisms can express materially different plants. It does not require pretending one parameter-free rule explains every tree, nor does a generic API alone demonstrate it.
