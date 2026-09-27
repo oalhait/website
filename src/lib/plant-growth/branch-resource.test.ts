@@ -157,7 +157,10 @@ test("all new structural and leaf carbon is paid for, including lateral meristem
         0.01 +
         a.segments.reduce(
           (m, s) =>
-            m + Math.PI * a.radius ** 2 * s.length * 0.25 + s.leafArea * 0.027,
+            m +
+            0.003 +
+            Math.PI * a.radius ** 2 * s.length * 0.25 +
+            s.leafArea * 0.027,
           0,
         ),
       0,
@@ -209,5 +212,123 @@ test("the full-light control remains alive and the imposed shade reduces matched
   assert.ok(upper(shade) < upper(control));
   assert.ok(
     growResourceTrial(base, 96, 1).axes.every((a) => a.state !== "dead"),
+  );
+});
+
+test("organ initiation overlaps expansion and leaves have their own expansion progress", () => {
+  const start = createResourceTrial(1);
+  start.axes.forEach((a) => {
+    a.reserve = 10;
+  });
+  const plant = growResourceTrial(start, 6, 1);
+  const upper = plant.axes.find((a) => a.id === "upper")!;
+  assert.ok(upper.segments.filter((s) => s.matureStep === null).length >= 2);
+  assert.ok(
+    upper.segments.some(
+      (s) =>
+        s.length > 0 &&
+        Math.abs(s.length / s.targetLength - s.leafArea / 3.3) > 0.05,
+    ),
+  );
+});
+
+test("bud sites exist before extension completes and share a leaf's radial orientation", () => {
+  const start = createResourceTrial(2);
+  const first = growResourceTrial(start, 1, 1);
+  assert.ok(
+    first.buds.some(
+      (b) =>
+        first.axes.find((a) => a.id === b.parentId)!.segments[b.segment]
+          .matureStep === null,
+    ),
+  );
+  const grown = growResourceTrial(start, 80, 1);
+  const drawing = resourceTrialDrawing(grown);
+  for (const bud of grown.buds) {
+    const shoot = drawing.shoots.find((s) => s.id === bud.parentId)!;
+    const radial = shoot.scales[bud.segment * 3 + bud.leafSlot].normal;
+    close(
+      radial.x * bud.radial.x +
+        radial.y * bud.radial.y +
+        radial.z * bud.radial.z,
+      1,
+    );
+    if (bud.state === "released") {
+      const child = grown.axes.find((a) => a.id === bud.id)!;
+      const parent = grown.axes.find((a) => a.id === bud.parentId)!;
+      assert.deepEqual(child.base, parent.segments[bud.segment].end);
+    }
+  }
+});
+
+test("temporarily inhibited buds are reconsidered with recorded activation inputs", () => {
+  const start = createResourceTrial(2);
+  start.axes.forEach((a) => {
+    a.reserve = 10;
+  });
+  const grown = growResourceTrial(start, 96, 1);
+  const decisions = grown.history.flatMap((h) => h.budDecisions);
+  const released = grown.buds.filter((b) => b.state === "released");
+  assert.ok(released.length > 0);
+  assert.ok(
+    released.some((b) =>
+      decisions.some(
+        (d) => d.budId === b.id && d.reason === "apical-inhibition",
+      ),
+    ),
+  );
+  for (const bud of released) {
+    const decision = decisions.find(
+      (d) => d.budId === bud.id && d.reason === "released",
+    )!;
+    assert.ok(decision.available >= decision.required);
+    assert.ok(decision.inhibition <= decision.threshold);
+  }
+});
+
+test("support maintenance is funded before construction when connected reserves can cover it", () => {
+  const start = createResourceTrial(7);
+  start.axes[0].reserve = 0;
+  start.axes[1].reserve = 1;
+  start.axes[2].reserve = 1;
+  const next = growResourceTrial(start, 1, 0);
+  for (const e of next.history[0].entries) close(e.maintenanceDeficit, 0);
+  assert.ok(
+    next.history[0].transfers.some(
+      (f) => f.to === "support" && f.purpose === "maintenance",
+    ),
+  );
+});
+
+test("seed 7 recovers without cascading death from an underfunded support", () => {
+  const grown = growResourceTrial(
+    createResourceTrial(7),
+    96,
+    trialEnvironment("recovery"),
+  );
+  assert.ok(grown.axes.every((a) => a.state !== "dead"));
+  assert.ok(!grown.events.some((e) => e.kind === "tissue-death"));
+});
+
+test("stress accounts for deficit severity and recovers on fully funded days", () => {
+  const start = createResourceTrial(3);
+  start.axes.forEach((a) => {
+    a.reserve = 0;
+  });
+  const slight = growResourceTrial(start, 1, 0.01);
+  const dark = growResourceTrial(start, 1, 0);
+  assert.ok(slight.axes[0].stress < dark.axes[0].stress);
+  assert.ok(dark.axes[0].stress > 0);
+  slight.axes.forEach((a) => {
+    a.reserve = 1;
+  });
+  const recovered = growResourceTrial(slight, 1, 1);
+  assert.ok(recovered.axes[0].stress < slight.axes[0].stress);
+});
+
+test("version 1 resource snapshots are rejected instead of silently changing their trajectory", () => {
+  const old = { ...createResourceTrial(), version: 1 };
+  assert.throws(() =>
+    growResourceTrial(old as ReturnType<typeof createResourceTrial>, 1, 1),
   );
 });

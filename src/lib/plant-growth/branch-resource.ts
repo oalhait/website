@@ -1,9 +1,17 @@
 import type { Vec3 } from "./index.ts";
 import type { SpecimenShoot } from "./branch-specimen.ts";
-import { add, mul, unit, random, scalesFor, frame } from "./shoot-geometry.ts";
+import {
+  add,
+  mul,
+  unit,
+  random,
+  scalesFor,
+  frame,
+  leafWhorlRadial,
+} from "./shoot-geometry.ts";
 
 export const resourceTrialRules = Object.freeze({
-  id: "juniper-source-sink-fixture-v1",
+  id: "juniper-shoot-development-v2",
   maxSteps: 96,
   units:
     "mm, mm², mg carbon; one step is a model day, not calibrated juniper age",
@@ -13,12 +21,30 @@ export const resourceTrialRules = Object.freeze({
   leafCarbonPerArea: 0.027,
   leafAreaPerNode: 3.3,
   transferConductance: 0.18,
-  deficitDaysBeforeDeath: 12,
+  stressBeforeDeath: 12,
+  stressRecovery: 0.5,
+  livingWoodFraction: 0.15,
+  protectedMaintenanceDays: 2,
+  primordiumConstruction: 0.003,
+  budDelay: 3,
+  apicalInhibitionDistance: 2.5,
   budConstruction: 0.01,
   budReserve: 0.025,
   initialReserve: 0.6,
-  extension: Object.freeze({ nodes: 10, radius: 0.22, elongation: 0.4 }),
-  compact: Object.freeze({ nodes: 12, radius: 0.14, elongation: 0.15 }),
+  extension: Object.freeze({
+    nodes: 10,
+    radius: 0.22,
+    elongation: 0.4,
+    phyllochron: 3,
+    leafExpansion: 0.55,
+  }),
+  compact: Object.freeze({
+    nodes: 12,
+    radius: 0.14,
+    elongation: 0.15,
+    phyllochron: 3,
+    leafExpansion: 0.65,
+  }),
 });
 type Role = "support" | "extension" | "compact";
 type Segment = {
@@ -28,6 +54,7 @@ type Segment = {
   length: number;
   targetLength: number;
   leafArea: number;
+  leafMatureStep: number | null;
   bornStep: number;
   matureStep: number | null;
 };
@@ -42,6 +69,10 @@ type Axis = {
   reserve: number;
   state: "growing" | "complete" | "dead";
   deficitDays: number;
+  stress: number;
+  nextInitiationStep: number;
+  apexState: "active" | "resting" | "dead";
+  restReason: "unit-limit" | "resources" | null;
   limited: boolean;
   segments: Segment[];
 };
@@ -49,9 +80,26 @@ type Bud = {
   id: string;
   parentId: string;
   segment: number;
-  state: "waiting" | "released" | "suppressed";
+  state: "waiting" | "inhibited" | "released" | "dead";
   readyStep: number;
-  chosen: boolean;
+  leafSlot: number;
+  radial: Vec3;
+  threshold: number;
+  reason: string;
+};
+type Transfer = {
+  from: string;
+  to: string;
+  amount: number;
+  purpose: "maintenance" | "exchange" | "bud";
+};
+type BudDecision = {
+  budId: string;
+  reason: string;
+  inhibition: number;
+  threshold: number;
+  available: number;
+  required: number;
 };
 export type ResourceLedger = {
   axisId: string;
@@ -65,7 +113,7 @@ export type ResourceLedger = {
 };
 export type ResourceTrial = {
   kind: "branch-resource-trial";
-  version: 1;
+  version: 2;
   seed: number;
   step: number;
   axes: Axis[];
@@ -75,7 +123,8 @@ export type ResourceTrial = {
     step: number;
     samples: { axisId: string; segment: number; light: number; area: number }[];
     entries: ResourceLedger[];
-    transfers: { from: string; to: string; amount: number }[];
+    transfers: Transfer[];
+    budDecisions: BudDecision[];
   }[];
 };
 export type TrialEnvironment =
@@ -120,6 +169,7 @@ function makeSegment(
     bornStep: step,
     matureStep: mature ? step : null,
     leafArea: mature ? resourceTrialRules.leafAreaPerNode : 0,
+    leafMatureStep: mature ? step : null,
   };
 }
 export function createResourceTrial(seed = 1): ResourceTrial {
@@ -136,9 +186,15 @@ export function createResourceTrial(seed = 1): ResourceTrial {
     reserve: resourceTrialRules.initialReserve,
     state: "complete",
     deficitDays: 0,
+    stress: 0,
+    nextInitiationStep: 1,
+    apexState: "active",
+    restReason: null,
     limited: false,
     segments: [],
   };
+  support.apexState = "resting";
+  support.restReason = "unit-limit";
   for (const length of [12, 12, 10]) {
     const segment = makeSegment(
       support.segments.at(-1)?.end ?? support.base,
@@ -174,13 +230,17 @@ export function createResourceTrial(seed = 1): ResourceTrial {
       reserve: 0.05,
       state: "growing",
       deficitDays: 0,
+      stress: 0,
+      nextInitiationStep: 1,
+      apexState: "active",
+      restReason: null,
       limited: false,
       segments,
     });
   }
   return {
     kind: "branch-resource-trial",
-    version: 1,
+    version: 2,
     seed,
     step: 0,
     axes,
@@ -191,10 +251,11 @@ export function createResourceTrial(seed = 1): ResourceTrial {
 }
 function structuralCarbon(axis: Axis) {
   return (
-    0.01 +
+    resourceTrialRules.budConstruction +
     axis.segments.reduce(
       (sum, s) =>
         sum +
+        resourceTrialRules.primordiumConstruction +
         Math.PI *
           axis.radius ** 2 *
           s.length *
@@ -203,6 +264,97 @@ function structuralCarbon(axis: Axis) {
       0,
     )
   );
+}
+function maintenanceDemand(axis: Axis, step: number) {
+  const tissue = axis.segments.reduce<number>((sum, s) => {
+    const woody =
+      axis.role === "support" ||
+      (s.matureStep !== null && step - s.matureStep >= 20);
+    return (
+      sum +
+      resourceTrialRules.primordiumConstruction +
+      s.leafArea * resourceTrialRules.leafCarbonPerArea +
+      Math.PI *
+        axis.radius ** 2 *
+        s.length *
+        resourceTrialRules.stemCarbonPerVolume *
+        (woody ? resourceTrialRules.livingWoodFraction : 1)
+    );
+  }, resourceTrialRules.budConstruction);
+  return tissue * resourceTrialRules.maintenanceFraction;
+}
+function fundMaintenance(
+  axes: Axis[],
+  demands: Map<string, number>,
+  transfer: (
+    from: string,
+    to: string,
+    amount: number,
+    purpose: Transfer["purpose"],
+  ) => void,
+) {
+  const alive = axes.filter((a) => a.state !== "dead");
+  const byId = new Map(alive.map((a) => [a.id, a]));
+  const visited = new Set<string>();
+  for (const root of alive) {
+    if (visited.has(root.id)) continue;
+    const component: Axis[] = [];
+    const queue = [root];
+    for (const a of queue) {
+      if (visited.has(a.id)) continue;
+      visited.add(a.id);
+      component.push(a);
+      if (a.parentId && byId.has(a.parentId)) queue.push(byId.get(a.parentId)!);
+      queue.push(
+        ...alive.filter((b) => b.parentId === a.id && !visited.has(b.id)),
+      );
+    }
+    const supply = component.reduce((n, a) => n + a.reserve, 0);
+    const demand = component.reduce((n, a) => n + demands.get(a.id)!, 0);
+    const shortage = component.reduce(
+      (n, a) => n + Math.max(0, demands.get(a.id)! - a.reserve),
+      0,
+    );
+    const surplus = component.reduce(
+      (n, a) => n + Math.max(0, a.reserve - demands.get(a.id)!),
+      0,
+    );
+    const net = new Map(
+      component.map((a) => {
+        const ownDemand = demands.get(a.id)!;
+        const target =
+          supply < demand
+            ? (ownDemand * supply) / demand
+            : a.reserve +
+              Math.max(0, ownDemand - a.reserve) -
+              Math.max(0, a.reserve - ownDemand) *
+                (surplus > 0 ? shortage / surplus : 0);
+        return [a.id, target - a.reserve];
+      }),
+    );
+    for (const a of [...axes].reverse()) {
+      if (!net.has(a.id) || !a.parentId || !net.has(a.parentId)) continue;
+      const balance = net.get(a.id)!;
+      if (balance > 1e-14) transfer(a.parentId, a.id, balance, "maintenance");
+      if (balance < -1e-14) transfer(a.id, a.parentId, -balance, "maintenance");
+      net.set(a.parentId, net.get(a.parentId)! + balance);
+    }
+  }
+}
+function reflowGeometry(axes: Axis[]) {
+  const byId = new Map(axes.map((a) => [a.id, a]));
+  for (const axis of axes) {
+    if (axis.parentId)
+      axis.base = {
+        ...byId.get(axis.parentId)!.segments[axis.parentSegment].end,
+      };
+    let start = axis.base;
+    for (const segment of axis.segments) {
+      segment.start = { ...start };
+      segment.end = add(start, mul(segment.direction, segment.length));
+      start = segment.end;
+    }
+  }
 }
 function ledger(axis: Axis): ResourceLedger {
   return {
@@ -233,6 +385,7 @@ function advanceResourceTrial(
   };
   const entries = new Map(plant.axes.map((a) => [a.id, ledger(a)]));
   const samples: ResourceTrial["history"][number]["samples"] = [];
+  const budDecisions: BudDecision[] = [];
   const record = (axisId: string, kind: string, detail: string) =>
     plant.events.push({ step: plant.step, axisId, kind, detail });
   const axes = new Map(plant.axes.map((a) => [a.id, a]));
@@ -263,9 +416,30 @@ function advanceResourceTrial(
     });
     axis.reserve += entry.assimilation;
   }
+  const transfers: Transfer[] = [];
+  const transfer = (
+    from: string,
+    to: string,
+    amount: number,
+    purpose: Transfer["purpose"],
+  ) => {
+    if (amount <= 0) return;
+    transfers.push({ from, to, amount, purpose });
+    axes.get(from)!.reserve -= amount;
+    axes.get(to)!.reserve += amount;
+    entries.get(from)!.transfer -= amount;
+    entries.get(to)!.transfer += amount;
+  };
+  const demands = new Map(
+    plant.axes.map((a) => [
+      a.id,
+      a.state === "dead" ? 0 : maintenanceDemand(a, plant.step),
+    ]),
+  );
+  fundMaintenance(plant.axes, demands, transfer);
   const proposals: { from: string; to: string; amount: number }[] = [];
   const outgoing = new Map<string, number>();
-  const transfers: ResourceTrial["history"][number]["transfers"] = [];
+
   for (const child of plant.axes) {
     if (!child.parentId || child.state === "dead") continue;
     const parent = axes.get(child.parentId)!;
@@ -288,7 +462,7 @@ function advanceResourceTrial(
       Math.max(
         0,
         a.reserve -
-          structuralCarbon(a) * resourceTrialRules.maintenanceFraction * 2,
+          demands.get(a.id)! * resourceTrialRules.protectedMaintenanceDays,
       ),
     ]),
   );
@@ -296,71 +470,92 @@ function advanceResourceTrial(
     const amount =
       flow.amount *
       Math.min(1, available.get(flow.from)! / (outgoing.get(flow.from) || 1));
-    if (amount > 0) transfers.push({ from: flow.from, to: flow.to, amount });
-    axes.get(flow.from)!.reserve -= amount;
-    axes.get(flow.to)!.reserve += amount;
-    entries.get(flow.from)!.transfer -= amount;
-    entries.get(flow.to)!.transfer += amount;
+    transfer(flow.from, flow.to, amount, "exchange");
   }
   for (const axis of plant.axes) {
     if (axis.state === "dead") continue;
     const entry = entries.get(axis.id)!;
-    const demand =
-      structuralCarbon(axis) * resourceTrialRules.maintenanceFraction;
+    const demand = demands.get(axis.id)!;
+    axis.reserve = Math.max(0, axis.reserve);
     entry.maintenance = Math.min(axis.reserve, demand);
-    entry.maintenanceDeficit = demand - entry.maintenance;
+    entry.maintenanceDeficit = Math.max(0, demand - entry.maintenance);
     axis.reserve -= entry.maintenance;
     axis.deficitDays =
       entry.maintenanceDeficit > 1e-9 ? axis.deficitDays + 1 : 0;
-  }
-  for (const axis of plant.axes) {
-    if (axis.state === "dead") continue;
-    const parentDead =
-      axis.parentId && axes.get(axis.parentId)!.state === "dead";
-    if (
-      parentDead ||
-      axis.deficitDays >= resourceTrialRules.deficitDaysBeforeDeath
-    ) {
+    const fraction = demand > 0 ? entry.maintenanceDeficit / demand : 0;
+    axis.stress = Math.max(
+      0,
+      axis.stress +
+        fraction -
+        (1 - fraction) * resourceTrialRules.stressRecovery,
+    );
+    if (axis.stress >= resourceTrialRules.stressBeforeDeath) {
       axis.state = "dead";
+      axis.apexState = "dead";
+      axis.limited = false;
       record(
         axis.id,
         "tissue-death",
-        parentDead
-          ? "The supporting axis died; this fixture treats descendants as disconnected from support."
-          : "Twelve consecutive model days of unpaid maintenance triggered the assumed death rule. Wood is retained; photosynthesis stops.",
+        "Accumulated maintenance stress reached the experimental threshold. Wood remains; this axis stops assimilating and growing.",
       );
     }
   }
-  for (const bud of plant.buds) {
-    const parent = axes.get(bud.parentId)!;
-    if (
-      bud.state !== "waiting" ||
-      plant.step < bud.readyStep ||
-      parent.state === "dead"
-    )
-      continue;
-    if (!bud.chosen) {
-      bud.state = "suppressed";
-      record(
-        parent.id,
-        "bud-suppressed",
-        `${bud.id}: the single architectural fate draw excluded this compact shoot.`,
-      );
-      continue;
-    }
-    const cost =
-      resourceTrialRules.budConstruction + resourceTrialRules.budReserve;
-    if (parent.reserve < cost) continue;
-    const segment = parent.segments[bud.segment];
-    const { sideways, normal } = frame(segment.direction);
-    const angle =
-      bud.segment * 2.4 +
-      random(plant.seed, `${parent.id}:phase`) * Math.PI * 2;
-    const radial = add(
-      mul(sideways, Math.cos(angle)),
-      mul(normal, Math.sin(angle)),
+  const growthFunds = (axis: Axis) =>
+    Math.max(
+      0,
+      axis.reserve -
+        maintenanceDemand(axis, plant.step) *
+          resourceTrialRules.protectedMaintenanceDays,
     );
-    const direction = unit(add(mul(segment.direction, 0.8), mul(radial, 0.6)));
+
+  for (const bud of plant.buds) {
+    if (bud.state === "released" || bud.state === "dead") continue;
+    const parent = axes.get(bud.parentId)!;
+    const segment = parent.segments[bud.segment];
+    const settled = parent.segments
+      .slice(0, bud.segment + 1)
+      .every((s) => s.matureStep !== null);
+    const inhibition =
+      parent.restReason === "unit-limit"
+        ? 0
+        : Math.exp(
+            -(parent.segments.length - 1 - bud.segment) /
+              resourceTrialRules.apicalInhibitionDistance,
+          );
+    const available = growthFunds(parent);
+    const required =
+      resourceTrialRules.budConstruction + resourceTrialRules.budReserve;
+    const reason =
+      parent.state === "dead"
+        ? "parent-dead"
+        : !settled || plant.step < bud.readyStep
+          ? "developing-node"
+          : inhibition > bud.threshold
+            ? "apical-inhibition"
+            : available + 1e-12 < required
+              ? "insufficient-reserve"
+              : "released";
+    budDecisions.push({
+      budId: bud.id,
+      reason,
+      inhibition,
+      threshold: bud.threshold,
+      available,
+      required,
+    });
+    if (reason !== bud.reason)
+      record(parent.id, "bud-state", `${bud.id}: ${reason}.`);
+    bud.reason = reason;
+    bud.state =
+      reason === "parent-dead"
+        ? "dead"
+        : reason === "developing-node"
+          ? "waiting"
+          : "inhibited";
+    if (reason !== "released") continue;
+    const direction = unit(
+      add(mul(segment.direction, 0.8), mul(bud.radial, 0.6)),
+    );
     const axis: Axis = {
       id: bud.id,
       parentId: parent.id,
@@ -372,23 +567,23 @@ function advanceResourceTrial(
       reserve: resourceTrialRules.budReserve,
       state: "growing",
       deficitDays: 0,
+      stress: 0,
+      nextInitiationStep: 1,
+      apexState: "active",
+      restReason: null,
       limited: false,
       segments: [],
     };
     const birth = ledger(axis);
     birth.opening = 0;
-    birth.transfer = resourceTrialRules.budReserve;
+    axis.reserve = 0;
     entries.set(axis.id, birth);
     axes.set(axis.id, axis);
     plant.axes.push(axis);
-    transfers.push({
-      from: parent.id,
-      to: axis.id,
-      amount: resourceTrialRules.budReserve,
-    });
-    parent.reserve -= cost;
+    parent.reserve -= resourceTrialRules.budConstruction;
+    transfer(parent.id, axis.id, resourceTrialRules.budReserve, "bud");
     entries.get(parent.id)!.construction += resourceTrialRules.budConstruction;
-    entries.get(parent.id)!.transfer -= resourceTrialRules.budReserve;
+
     bud.state = "released";
     record(
       axis.id,
@@ -400,20 +595,41 @@ function advanceResourceTrial(
     if (axis.state !== "growing" || axis.role === "support") continue;
     const rules = resourceTrialRules[axis.role];
     let tip = axis.segments.at(-1);
-    if (!tip || tip.matureStep !== null) {
-      if (axis.segments.length >= rules.nodes) {
-        axis.state = "complete";
-        continue;
-      }
+    const atLimit = axis.segments.length >= rules.nodes;
+    const canInitiate =
+      growthFunds(axis) >= resourceTrialRules.primordiumConstruction;
+    const restReason = atLimit
+      ? "unit-limit"
+      : canInitiate
+        ? null
+        : "resources";
+    if (axis.restReason !== restReason)
+      record(
+        axis.id,
+        "apex-state",
+        restReason
+          ? `Initiation rests: ${restReason}. Existing organs can continue expanding.`
+          : "The apex can initiate organs again.",
+      );
+    axis.apexState = restReason ? "resting" : "active";
+    axis.restReason = restReason;
+    if (!atLimit && canInitiate && plant.step >= axis.nextInitiationStep) {
       const n = axis.segments.length;
       const length =
         (axis.role === "extension" ? 1.8 : 0.55) +
         random(plant.seed, `${axis.id}:${n}:length`) *
           (axis.role === "extension" ? 0.8 : 0.3);
-      const { normal } = frame(axis.direction);
+      const { normal, sideways } = frame(axis.direction);
       const direction = unit(
         add(
-          axis.direction,
+          add(
+            axis.direction,
+            mul(
+              sideways,
+              (random(plant.seed, `${axis.id}:${n}:lateral-bend`) - 0.5) *
+                0.035,
+            ),
+          ),
           mul(
             normal,
             (random(plant.seed, `${axis.id}:${n}:bend`) - 0.5) * 0.035,
@@ -427,7 +643,26 @@ function advanceResourceTrial(
         plant.step,
         false,
       );
+      axis.reserve -= resourceTrialRules.primordiumConstruction;
+      entries.get(axis.id)!.construction +=
+        resourceTrialRules.primordiumConstruction;
+      axis.nextInitiationStep = plant.step + rules.phyllochron;
       axis.segments.push(tip);
+      if (axis.role === "extension" && (n + 1) % 3 === 0) {
+        const id = `${axis.id}:compact:${n + 1}`;
+        const leafSlot = Math.floor(random(plant.seed, `${id}:leaf-slot`) * 3);
+        plant.buds.push({
+          id,
+          parentId: axis.id,
+          segment: n,
+          leafSlot,
+          radial: leafWhorlRadial(direction, n, leafSlot),
+          threshold: 0.25 + random(plant.seed, `${id}:activation`) * 0.3,
+          state: "waiting",
+          reason: "developing-node",
+          readyStep: plant.step + resourceTrialRules.budDelay,
+        });
+      }
       axis.direction = direction;
       record(
         axis.id,
@@ -435,64 +670,89 @@ function advanceResourceTrial(
         `Internode ${n + 1} is initiated at zero length; extension and its leaf cohort require construction carbon.`,
       );
     }
-    const potential = Math.min(rules.elongation, tip.targetLength - tip.length);
-    const costPerLength =
-      Math.PI * axis.radius ** 2 * resourceTrialRules.stemCarbonPerVolume +
-      (resourceTrialRules.leafAreaPerNode / tip.targetLength) *
-        resourceTrialRules.leafCarbonPerArea;
-    const extension = Math.min(potential, axis.reserve / costPerLength);
-    const spent = extension * costPerLength;
+    const potentials = axis.segments.map((s) => ({
+      stem: Math.max(0, Math.min(rules.elongation, s.targetLength - s.length)),
+      leaf: Math.max(
+        0,
+        Math.min(
+          rules.leafExpansion,
+          resourceTrialRules.leafAreaPerNode - s.leafArea,
+        ),
+      ),
+    }));
+    const stemCost =
+      Math.PI * axis.radius ** 2 * resourceTrialRules.stemCarbonPerVolume;
+    const demand = potentials.reduce(
+      (n, p) =>
+        n + p.stem * stemCost + p.leaf * resourceTrialRules.leafCarbonPerArea,
+      0,
+    );
+    const fraction = demand > 0 ? Math.min(1, growthFunds(axis) / demand) : 1;
+    const spent = demand * fraction;
     axis.reserve = Math.max(0, axis.reserve - spent);
     entries.get(axis.id)!.construction += spent;
-    const limited = extension + 1e-9 < potential;
+    const limited = demand > 0 && fraction < 1 - 1e-9;
     if (limited !== axis.limited)
       record(
         axis.id,
         limited ? "growth-limited" : "growth-recovered",
         limited
-          ? "Available reserve cannot fund the potential extension after maintenance and transfer."
-          : "Available reserve funds the potential extension again.",
+          ? "The shared organ demand exceeds this shoot's available construction reserve."
+          : "The shoot can fund its potential organ expansion again.",
       );
     axis.limited = limited;
-    tip.length += extension;
-    tip.leafArea =
-      (resourceTrialRules.leafAreaPerNode * tip.length) / tip.targetLength;
-    tip.end = add(tip.start, mul(tip.direction, tip.length));
-    if (tip.targetLength - tip.length < 1e-10) {
-      tip.matureStep = plant.step;
-      record(
-        axis.id,
-        "internode-mature",
-        `Internode ${axis.segments.length} completed; its attachment point is now fixed.`,
-      );
-      if (axis.role === "extension" && axis.segments.length % 3 === 0) {
-        const id = `${axis.id}:compact:${axis.segments.length}`;
-        plant.buds.push({
-          id,
-          parentId: axis.id,
-          segment: axis.segments.length - 1,
-          state: "waiting",
-          readyStep: plant.step + 3,
-          chosen: random(plant.seed, `${id}:fate`) < 0.85,
-        });
+    axis.segments.forEach((segment, i) => {
+      segment.length += potentials[i].stem * fraction;
+      segment.leafArea += potentials[i].leaf * fraction;
+      if (
+        segment.matureStep === null &&
+        segment.targetLength - segment.length < 1e-10
+      ) {
+        segment.matureStep = plant.step;
+        record(
+          axis.id,
+          "internode-mature",
+          `Internode ${i + 1} finished extending.`,
+        );
       }
-      if (axis.segments.length === rules.nodes) {
+      if (
+        segment.leafMatureStep === null &&
+        resourceTrialRules.leafAreaPerNode - segment.leafArea < 1e-10
+      ) {
+        segment.leafMatureStep = plant.step;
+        record(
+          axis.id,
+          "leaves-mature",
+          `Leaf cohort ${i + 1} finished expanding.`,
+        );
+      }
+    });
+    if (axis.segments.length === rules.nodes) {
+      axis.apexState = "resting";
+      axis.restReason = "unit-limit";
+      if (
+        axis.segments.every(
+          (s) => s.matureStep !== null && s.leafMatureStep !== null,
+        )
+      ) {
         axis.state = "complete";
         axis.limited = false;
         record(
           axis.id,
           "unit-complete",
-          `${axis.role} shoot completed its prescribed growth unit; this is an architectural limit, not starvation.`,
+          "All organs in the prescribed unit finished expanding; the apex rests. Renewal is not modeled.",
         );
       }
     }
   }
+  reflowGeometry(plant.axes);
   for (const axis of plant.axes) entries.get(axis.id)!.closing = axis.reserve;
   plant.history.push({
     step: plant.step,
     samples,
     entries: [...entries.values()],
     transfers,
+    budDecisions,
   });
   return plant;
 }
@@ -501,7 +761,7 @@ export function growResourceTrial(
   steps = 1,
   environment: TrialEnvironment = 1,
 ): ResourceTrial {
-  if (plant.kind !== "branch-resource-trial" || plant.version !== 1)
+  if (plant.kind !== "branch-resource-trial" || plant.version !== 2)
     throw new Error("Unsupported resource trial snapshot.");
   if (
     !Number.isInteger(steps) ||

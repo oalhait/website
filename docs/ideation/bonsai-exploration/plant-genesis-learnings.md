@@ -445,11 +445,11 @@ The important remaining distinction is architecture versus physiology. The small
 - **[Bastien, Douady & Moulia (2015), shoot tropism](https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.1004037):** the model combines responses to light direction, gravity and curvature, with photogravitropic comparisons against oat coleoptiles. It motivates an explicit orientation process. It does not validate applying those parameters to woody juniper or mechanically bending established branches. Light used for photosynthesis and light used as a directional cue need separate contracts.
 - **[Helios architecture documentation](https://plantsimulationlab.github.io/Helios/_plant_architecture_doc.html):** phytomer emergence timing, internode extension, leaf expansion and shoot identity have separate parameters. Our serial internode expansion is an additional restriction, not required by that architecture. The live documentation now also describes curvature per unit length with spatial correlation and notes a change from the older per-segment scheme. Treat this as a new documentation observation; it does not update the pinned source audit above. The [carbohydrate documentation](https://plantsimulationlab.github.io/Helios/_carbohydrate_model_doc.html) still warns that direct carbon modulation of elongation is not explicitly implemented. Our reserve-limited elongation is our own hypothesis.
 
-### Developmental stages and current coverage
+### Developmental stages and version-1 coverage
 
 These processes overlap and recur; they are not a single linear animation from seed to adult. The audit below distinguishes missing features from intentionally omitted parts of a branch fixture.
 
-| Process | What the current resource trial represents | Gap to address |
+| Process | What the version-1 resource trial represents | Gap to address |
 | --- | --- | --- |
 | Establishment | Pre-existing wood, two leafy shoots and 0.7 mg C reserves | No seed, germination, root or seed-reserve transition. Keep the fixture labeled; do not present it as plant genesis. |
 | Organ production | Creates the next internode only after the current one reaches its target length | No independent initiation clock, preformed organs or overlapping expansion cohorts. |
@@ -478,3 +478,14 @@ Audited `src/lib/plant-growth/branch-resource.ts` at commit `4dd1267`, using `gr
 4. **Add environmental processes in controlled comparisons.** Start with a stated uniform water/temperature/light environment, then supply spatial values through the same interface. Separate absorbed light, directional cues and water-limited expansion. Compare architecture alone, resources, orientation and their combination with matched seeds. Keep a scene sun optional and keep defaults reproducible. Girth and later renewal follow the accepted small module; seedling establishment and whole-bush development remain separate validation milestones.
 
 The highest-value missing evidence is a time series of identified, unwired California juniper shoots: scaled close-ups from two directions, node and bud positions, shoot type, dates, extension and lateral outcomes. Use separate observations for seedling establishment. Existing mature photographs constrain appearance and dimensions but cannot reveal which buds waited, which shoots resumed, or why a fork formed. Continue targeted literature work and implement testable mechanisms together; a molecular-scale simulator or another broad reading list is not required before the next useful experiment.
+
+
+### Shoot-development implementation checkpoint (2026-09-27)
+
+Version 2 of the resource trial implements the first three audit recommendations within the same small fixture. Initiation now has its own clock, while stems and leaves have independent expansion rates and share a finite construction budget. Bud sites share the leaf-whorl coordinate frame, persist through waiting/inhibition, and record the inputs to each release decision. A finite growth unit can finish initiating organs before those organs finish expanding.
+
+The seed-7 failure motivated a policy change beyond its individual trajectory: connected living axes fund maintenance before construction; woody maintenance uses a living-tissue fraction; stress tracks deficit severity and recovery. Dead support no longer automatically kills funded descendants. These are explicit competing modeling assumptions. In particular, daily redistribution ignores transport rates, and retaining living descendants without hydraulics is not a biological survival claim.
+
+Across seeds 1–8 at day 96, full exposure and the low-light-then-recovery treatment each produce nine live, completed axes. Upper-side shade produces nine live axes, six completed; sustained darkness kills the three starting axes. All full-light seeds converging on nine axes exposes the fixture's remaining prescribed topology. It is not evidence of natural architectural diversity. The seed-7 recovery regression now passes without changing the twelve-unit death threshold; ledger and tissue-construction balances also remain closed.
+
+The viewer now exposes overlapping node cohorts and bud decisions so visual judgment can be tied to the mechanism. It still lacks measured California juniper timing, shoot-type transitions, proper whip foliage, hydraulics and renewal. Version-1 exports are rejected because these dynamics changed. The next useful comparison is a scaled ordinary/extension shoot reference and its lateral development, before repeating this module across a bush. Keep the version-1 audit above as provenance, not as a description of current behavior.

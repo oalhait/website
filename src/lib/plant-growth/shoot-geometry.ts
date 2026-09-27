@@ -33,6 +33,11 @@ export function frame(direction: Vec3) {
   );
   return { sideways, normal: cross(direction, sideways) };
 }
+export function leafWhorlRadial(direction: Vec3, node: number, slot: number) {
+  const { sideways, normal } = frame(direction);
+  const angle = (slot * Math.PI * 2) / 3 + (node * Math.PI) / 3;
+  return add(mul(sideways, Math.cos(angle)), mul(normal, Math.sin(angle)));
+}
 export function scalesFor(
   points: Vec3[],
   seed: number,
@@ -41,14 +46,8 @@ export function scalesFor(
 ) {
   return points.slice(1, -1).flatMap((position, index) => {
     const tangent = unit(difference(points[index + 2], points[index]));
-    const { sideways, normal } = frame(tangent);
     return Array.from({ length: 3 }, (_, slot) => {
-      const angle =
-        (slot * Math.PI * 2) / 3 + ((index + nodeOffset) * Math.PI) / 3;
-      const radial = add(
-        mul(sideways, Math.cos(angle)),
-        mul(normal, Math.sin(angle)),
-      );
+      const radial = leafWhorlRadial(tangent, index + nodeOffset, slot);
       const width = unit(cross(tangent, radial));
       const base = add(position, mul(radial, 0.55));
       const shoulder = add(add(position, mul(tangent, 0.65)), mul(radial, 0.7));

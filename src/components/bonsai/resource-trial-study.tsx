@@ -110,6 +110,8 @@ export default function ResourceTrialStudy({
     ...pair[0].axes.filter((a) => !plant.axes.some((b) => b.id === a.id)),
   ];
   const axis = inspectable.find((a) => a.id === selected) ?? plant.axes[1];
+  const treatmentAxis = plant.axes.find((a) => a.id === axis.id);
+  const buds = plant.buds.filter((b) => b.parentId === axis.id);
   const entry = plant.history.at(-1)?.entries.find((e) => e.axisId === axis.id);
   const events = plant.events
     .filter((e) => e.axisId === axis.id)
@@ -125,6 +127,21 @@ export default function ResourceTrialStudy({
           ? 0
           : (a?.segments.reduce((sum, s) => sum + s.leafArea, 0) ?? 0),
       reserve: a?.reserve ?? 0,
+      expanding:
+        a?.state === "dead"
+          ? 0
+          : (a?.segments.filter(
+              (s) => s.matureStep === null || s.leafMatureStep === null,
+            ).length ?? 0),
+      apex: !a
+        ? "Not yet initiated"
+        : a.apexState === "dead"
+          ? "Dead"
+          : a.apexState === "active"
+            ? "Initiating"
+            : a.restReason === "unit-limit"
+              ? "Resting · unit limit"
+              : "Resting · resources",
       state: a
         ? a.state === "dead"
           ? "Dead; wood retained"
@@ -147,23 +164,24 @@ export default function ResourceTrialStudy({
             <p className={styles.eyebrow}>
               California juniper · mechanism test
             </p>
-            <h1>What pays for growth?</h1>
+            <h1>How a shoot develops.</h1>
           </div>
           <p>
             One support, two extension shoots.
             <br />
-            The same starting branch and seed under two light treatments. Every
-            new increment spends carbon.
+            Organs form, expand and release lateral shoots over time. Compare
+            the same branch under two light treatments.
           </p>
         </div>
       </header>
       <div className={trial.scope}>
         <strong>A small branch fixture, not a whole bush.</strong>
         <p>
-          Extension shoots can produce compact foliage shoots; compact shoots do
-          not branch again in this test. Those architectural limits are
-          explicit. The experiment asks whether light, reserves and construction
-          costs explain the growth within them.
+          New nodes appear on their own schedule while earlier stems and leaves
+          keep expanding. Buds wait for a stable attachment, reduced tip
+          inhibition and sufficient reserves. Extension shoots still produce
+          only one generation of compact shoots; this is not yet a whole-plant
+          model.
         </p>
       </div>
       <section
@@ -232,7 +250,7 @@ export default function ResourceTrialStudy({
       <section className={lab.timeline} aria-label="Trial timeline">
         <strong>Model day {day}</strong>
         <div>
-          {[0, 8, 16, 32, 64, 96].map((d) => (
+          {[0, 4, 8, 16, 32, 64, 96].map((d) => (
             <button key={d} aria-pressed={day === d} onClick={() => setDay(d)}>
               {d === 0 ? "Starting fixture" : d}
             </button>
@@ -336,6 +354,18 @@ export default function ResourceTrialStudy({
                 ))}
               </tr>
               <tr>
+                <th>Expanding cohorts</th>
+                {axisRows.map((r, i) => (
+                  <td key={i}>{r.expanding}</td>
+                ))}
+              </tr>
+              <tr>
+                <th>Apex</th>
+                {axisRows.map((r, i) => (
+                  <td key={i}>{r.apex}</td>
+                ))}
+              </tr>
+              <tr>
                 <th>State</th>
                 {axisRows.map((r, i) => (
                   <td key={i}>{r.state}</td>
@@ -378,9 +408,11 @@ export default function ResourceTrialStudy({
                 </tbody>
               </table>
               <p className={styles.small}>
-                {axis.deficitDays} consecutive days of unpaid maintenance. The
-                trial assumes death after 12; death retains the wood and stops
-                photosynthesis. This threshold is uncalibrated.
+                Accumulated stress: {treatmentAxis?.stress.toFixed(3) ?? "0"} /{" "}
+                {resourceTrialRules.stressBeforeDeath}. A fully unpaid day adds
+                one; partial deficits add less and paid maintenance permits
+                recovery. Connected shoots share maintenance costs before
+                construction. These policies remain assumptions.
               </p>
               <details>
                 <summary>Transfers involving this shoot</summary>
@@ -393,7 +425,7 @@ export default function ResourceTrialStudy({
                     .map((f, i) => (
                       <li key={i}>
                         {names[f.from] ?? f.from} → {names[f.to] ?? f.to}:{" "}
-                        {f.amount.toFixed(5)} mg C
+                        {f.amount.toFixed(5)} mg C · {f.purpose}
                       </li>
                     ))}
                 </ul>
@@ -407,6 +439,115 @@ export default function ResourceTrialStudy({
             </p>
           )}
         </div>
+      </section>
+      <section
+        className={trial.development}
+        aria-label="Shoot development inspector"
+      >
+        <div className={styles.panelTitle}>
+          <span>Treatment · {names[axis.id] ?? axis.id}</span>
+          <h2>Organs grow together</h2>
+        </div>
+        <p className={styles.small}>
+          Each row is one node and its leaf cohort. Stem length and leaf area
+          expand independently and share the available construction budget.
+          Younger nodes move with an elongating parent internode; established
+          woody attachment points stay fixed.
+        </p>
+        {treatmentAxis ? (
+          <div className={trial.developmentGrid}>
+            <div>
+              <h3>Stem and leaf expansion</h3>
+              {treatmentAxis.state === "dead" && (
+                <p>
+                  This shoot is dead. The recorded sizes below no longer expand.
+                </p>
+              )}
+              <table className={trial.table}>
+                <thead>
+                  <tr>
+                    <th>Node · born day</th>
+                    <th>Stem length</th>
+                    <th>Leaf area</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {treatmentAxis.segments.map((s, i) => (
+                    <tr key={i}>
+                      <th>
+                        {i + 1} · {s.bornStep}
+                      </th>
+                      <td>
+                        <progress
+                          aria-label={`Node ${i + 1} stem extension`}
+                          max={s.targetLength}
+                          value={s.length}
+                        />
+                        {s.length.toFixed(2)} / {s.targetLength.toFixed(2)} mm
+                      </td>
+                      <td>
+                        {treatmentAxis.role === "support" ? (
+                          "No leaves"
+                        ) : (
+                          <>
+                            <progress
+                              aria-label={`Node ${i + 1} leaf expansion`}
+                              max={resourceTrialRules.leafAreaPerNode}
+                              value={s.leafArea}
+                            />
+                            {s.leafArea.toFixed(2)} /{" "}
+                            {resourceTrialRules.leafAreaPerNode.toFixed(2)} mm²
+                          </>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div>
+              <h3>Bud development</h3>
+              <p className={styles.small}>
+                One candidate bud at every third extension node; its leaf
+                position and activation threshold are seeded. This spacing is
+                still prescribed.
+              </p>
+              {buds.length ? (
+                buds.map((b) => {
+                  const decision = plant.history
+                    .flatMap((h) => h.budDecisions)
+                    .findLast((d) => d.budId === b.id);
+                  return (
+                    <article className={trial.bud} key={b.id}>
+                      <strong>
+                        Node {b.segment + 1} · leaf {b.leafSlot + 1}
+                      </strong>
+                      <span>{b.state}</span>
+                      <p>{b.reason.replaceAll("-", " ")}</p>
+                      {decision && (
+                        <small>
+                          Last decision: tip inhibition{" "}
+                          {decision.inhibition.toFixed(2)} / threshold{" "}
+                          {decision.threshold.toFixed(2)}; available{" "}
+                          {decision.available.toFixed(4)} / required{" "}
+                          {decision.required.toFixed(4)} mg C.
+                        </small>
+                      )}
+                    </article>
+                  );
+                })
+              ) : (
+                <p className={styles.small}>
+                  {treatmentAxis.role === "extension"
+                    ? "No candidate bud sites have formed yet."
+                    : "This shoot role creates no lateral bud sites in the current fixture."}
+                </p>
+              )}
+            </div>
+          </div>
+        ) : (
+          <p>This shoot has not formed in the treatment.</p>
+        )}
       </section>
       <section className={lab.inspector}>
         <div>
@@ -429,10 +570,10 @@ export default function ResourceTrialStudy({
         <div>
           <h2>An inspectable experiment</h2>
           <p>
-            Leaf cohorts expand as their internodes grow. Those same cohorts
-            provide the area for assimilation and appear in the drawing. New
-            laterals receive a finite reserve from their parent; transfers
-            cannot create carbon.
+            Stem and leaf expansion have separate rates. The displayed leaf
+            cohorts also supply assimilation. Buds can wait and be reconsidered;
+            each activation records its inputs. New organs and shoots both incur
+            construction costs, and transfers conserve carbon.
           </p>
           <button
             onClick={() => {
@@ -460,9 +601,9 @@ export default function ResourceTrialStudy({
       <section className={lab.ensembleSection} aria-label="Fixed seed ensemble">
         <h2>Eight seeds, one treatment</h2>
         <p>
-          The same starting topology, varying lengths, gentle directions and
-          one-time bud fates. All eight are shown at day {day}; no seeds are
-          selected for appearance.
+          The same starting topology, varying lengths, gentle directions and bud
+          positions and activation thresholds. All eight are shown at day {day};
+          no seeds are selected for appearance.
         </p>
         <div className={lab.ensemble}>
           {cohort.map((p, i) => (
@@ -493,20 +634,21 @@ export default function ResourceTrialStudy({
         <div>
           <h2>What this establishes</h2>
           <p>
-            Finite reserves, per-shoot accounting, conservative transfer, paid
-            gradual extension, and explicit compact versus extension-shoot
-            roles. Existing mature wood stays in place. The previous branch
-            studies remain available for comparison.
+            Overlapping organ development, anatomically aligned bud sites,
+            reversible inhibition, maintenance before construction, and stress
+            that tracks deficit severity and recovery. Existing mature wood
+            stays in place. The previous renewal study remains available.
           </p>
         </div>
         <div>
           <h2>What remains a hypothesis</h2>
           <p>
             Assimilation and construction coefficients, initial reserves, bud
-            probabilities and stress thresholds. There are no roots, water
-            balance, self-shading, seasonal renewal, mechanical bending or
-            competition for space. The small silhouette also depends on the
-            prescribed shoot roles and finite growth units.
+            thresholds, initiation schedules, living wood fractions and stress
+            responses. There are no roots, water balance, self-shading, seasonal
+            renewal, mechanical bending or competition for space. The small
+            silhouette also depends on the prescribed shoot roles and finite
+            growth units.
           </p>
           <details>
             <summary>Exact experimental parameters</summary>
