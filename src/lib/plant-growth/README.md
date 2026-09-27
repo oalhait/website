@@ -68,6 +68,8 @@ The comparison holds capacity at 1 and includes seeds 1–8 without filtering. I
 
 ### Successive growth units (September 27, 2026)
 
+**Biological checkpoint rejected:** the interval-400 result did not meet the user’s natural-growth target. Keep this mode as a diagnostic comparison. The [failure audit and revised direction](../../../docs/ideation/bonsai-exploration/plant-genesis-learnings.md#interval-400-failure-and-revised-modeling-direction-2026-09-27) supersede further tuning of its renewal probabilities as the next milestone.
+
 Version 2 snapshots add a model mode, growth-unit boundaries and terminal decisions. `createGrowingBranch(seed)` retains the original single-unit mode, bounded at 200 intervals and 320 axes. `createGrowingBranch(seed, "renewing")` preserves that development through interval 200, then opens experimental renewal windows at 201 and 301, ending at 400. These are deliberately prescribed windows, not seasons or measured phenology. The page defaults to interval 250 in renewing mode and offers the original mode for comparison; switching to it clamps the stage to 200.
 
 A resting tip gets one seeded decision in each eligible window. A continuing shoot first finishes its existing unit. At positive capacity, renewal either appends a finite node budget to the same axis or leaves its tip inactive for that window. A later window can reconsider an inactive tip; inactivity does not mean death. New laterals arise under the existing node-spacing and bud-release rules. Previously suppressed lateral buds are not reconsidered. Zero capacity postpones terminal decisions and extension while tissue continues aging; skipped windows are not replayed on recovery.

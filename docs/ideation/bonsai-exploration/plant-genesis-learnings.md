@@ -380,3 +380,45 @@ further tuning the juniper silhouette.
 Success for this unit is a defensible juvenile growth model across an ensemble,
 with explicit failures and uncertainty. Passing deterministic software tests or
 producing one attractive tree does not meet that criterion.
+
+## Interval-400 failure and revised modeling direction (2026-09-27)
+
+The user rejected the renewed branch at interval 400. Its earlier appearance was a useful anatomy checkpoint, but extending those rules did not establish a credible growth model. Retain this experiment as a comparison case; do not tune its probabilities or raise its limits as the main route to realism.
+
+### What the branch experiment actually does
+
+Audited `branch-growth.ts` after the shoot-renewal checkpoint. Each axis receives a node budget based on branching order. Extension adds fully sized 0.65 mm increments. Lateral opportunities use fixed spacing and release probabilities. Renewal grants additional increments through another order-based draw. It does not consult foliage productivity, available carbon, local exposure, neighboring geometry, or a distinct shoot role. The uniform `capacity` argument scales extension speed and gates decisions at zero; it is not an energy budget. Wood radius is derived from accumulated descendant node counts, with one radius across an axis's woody portion.
+
+Reproduction: `growBranch(createGrowingBranch(1, "renewing"), interval)`, with default capacity. No seed filtering:
+
+| Interval | Axes | Axes of order 4 | Resting axes |
+| --- | ---: | ---: | ---: |
+| 200 | 265 | 151 | 252 |
+| 300 | 565 | 357 | 564 |
+| 400 | 1,024 | 674 | 1,004 |
+
+Nearly all axes are resting at each late checkpoint because they have spent their assigned budgets. This does not demonstrate resource limitation. Holding capacity at zero for 200 intervals after interval 200 retains all 265 axes while tissue continues aging; the model has no maintenance deficit or death state. The combination of repeated branching, retained axes, fixed curvature and coarse wood rendering explains implementation-level causes of the dense result. Which biological processes would quantitatively correct it remains an open question.
+
+### Helios mechanisms to use as explicit reference contracts
+
+Re-read the [architecture documentation](https://plantsimulationlab.github.io/Helios/_plant_architecture_doc.html), [carbohydrate documentation](https://plantsimulationlab.github.io/Helios/_carbohydrate_model_doc.html), and [2025 technical report](https://arxiv.org/html/2512.17966v1). Source checks below retain upstream pin `da5103dfca17977ddd887abf8bd63ae5d58b4a8a` rather than silently mixing implementations.
+
+- **Shoot identity and succession:** [`sampleChildShootType`](https://github.com/PlantSimulationLab/Helios/blob/da5103dfca17977ddd887abf8bd63ae5d58b4a8a/plugins/plantarchitecture/src/PlantArchitecture.cpp#L5350) chooses among named shoot types. Our branching order is topology, not a substitute for compact versus extension-shoot identity.
+- **Initiation versus expansion:** [the growth loop](https://github.com/PlantSimulationLab/Helios/blob/da5103dfca17977ddd887abf8bd63ae5d58b4a8a/plugins/plantarchitecture/src/PlantArchitecture.cpp#L9408) elongates existing internodes separately from [new phytomer production](https://github.com/PlantSimulationLab/Helios/blob/da5103dfca17977ddd887abf8bd63ae5d58b4a8a/plugins/plantarchitecture/src/PlantArchitecture.cpp#L9580). Our branch prototype's instant increments omit this distinction.
+- **Optional resource feedback:** [the source integration](https://github.com/PlantSimulationLab/Helios/blob/da5103dfca17977ddd887abf8bd63ae5d58b4a8a/plugins/plantarchitecture/src/PlantArchitecture.cpp#L9654) conditionally charges maintenance and growth, transfers carbon, adjusts initiation timing and checks organ abortion. The separate carbohydrate documentation says this model is disabled by default, needs initialized reserves and photosynthetic inputs, and uses almond-based defaults. Those are not juniper constants. It also explicitly says direct carbon modulation of elongation is not implemented; do not describe every growth process as carbon-limited merely because this module is enabled.
+- **Spatial response:** the architecture documentation's optional perception-cone mechanism steers new growth toward gaps. It is distinct from a light-interception model; either one alone is not a complete environmental simulation.
+
+The source-sink framework is useful, but Helios also relies on parameterized architecture and species-specific construction. Its reported calibration limitations still matter. A plausible Helios render is not proof of seed-to-mature-tree emergence, and reproducing its APIs would not validate our California juniper rules.
+
+### Next implementation gate
+
+Keep the 3D graph, stable IDs, replay, event inspection, scale-leaf geometry and renderer separation. Replace the branch experiment's growth policy, reusing tested pieces of the earlier development engine where appropriate instead of creating another disconnected public engine.
+
+The next prototype should start with one extension axis and two attached laterals so mechanisms can be tested independently of seedling architecture. This is a diagnostic fixture, not an asserted natural germination state. Its minimum scope is:
+
+1. Explicit shoot roles and allowed child-role transitions; separate bud activation, organ initiation and elongation. California juniper's ordinary/whip distinction motivates roles, but transition rates remain assumptions until observed.
+2. Per-shoot foliage area and intercepted-light inputs; uniform exposure and a scene provider share the same interface. Rendered leaf cohorts and functional leaf cohorts must agree. Account explicitly for the fixture's initial reserves or imported support.
+3. A per-shoot balance for assimilation, maintenance, construction and transfer. Use stated units and parameter provenance. Immature growth and foliage expansion must be charged; reserves must not become an untracked source of free geometry. Any normalized placeholder must be labeled as such.
+4. Recorded allocation/deficit decisions, then an explicit sustained-stress policy that distinguishes arrested growth, tissue death and retained dead wood. Do not equate one shaded interval with death or remove branches to improve the picture.
+
+Acceptance combines mechanism tests and visual evidence. Check carbon bookkeeping and transfer conservation, gradual extension and attachment integrity, replay across step sizes, low-light slowdown relative to a matched full-light run, and recovery before the selected stress threshold. Compare architecture alone, spatial response, resource feedback and their combination to identify what actually changes the result. Then run a fixed seed ensemble at multiple stages against photographed branch architecture. Passing unit tests alone is not a realism checkpoint. Expand to a whole bush only after this smaller experiment is defensible; wiring remains later work.
