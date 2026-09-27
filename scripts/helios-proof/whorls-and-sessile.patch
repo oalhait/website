@@ -1,0 +1,62 @@
+--- a/plugins/plantarchitecture/include/PlantArchitecture.h
++++ b/plugins/plantarchitecture/include/PlantArchitecture.h
+@@ -1968,6 +1968,7 @@
+ 
++    std::vector<bool> suppress_petiole_geometry;
+     //! Object ID of the tube making up each petiole. Index is petiole within internode.
+     //! Equal to no_petiole_objID where the petiole has no geometry (suppressed, or too small to build).
+     std::vector<uint> petiole_objIDs;
+ 
+     //! Sentinel marking a petiole that has no Context geometry. Zero is a valid object ID, so
+--- a/plugins/plantarchitecture/src/PlantArchitecture.cpp
++++ b/plugins/plantarchitecture/src/PlantArchitecture.cpp
+@@ -2136,7 +2136,7 @@
+     std::vector<float> dr_petiole(phytomer_parameters.petiole.petioles_per_internode);
+     std::vector<float> dr_petiole_max(phytomer_parameters.petiole.petioles_per_internode);
+     // Per-petiole flag: if either radius or length is zero, suppress the petiole tube geometry but still compute vertices for leaf orientation
+-    std::vector<bool> suppress_petiole_geometry(phytomer_parameters.petiole.petioles_per_internode, false);
++    suppress_petiole_geometry.assign(phytomer_parameters.petiole.petioles_per_internode, false);
+     for (int p = 0; p < phytomer_parameters.petiole.petioles_per_internode; p++) {
+         petiole_vertices.at(p).resize(Ndiv_petiole_length + 1);
+         petiole_radii.at(p).resize(Ndiv_petiole_length + 1);
+@@ -2600,6 +2600,7 @@
+         // looping over petioles
+ 
+         vec3 petiole_axis = internode_axis;
++        vec3 slot_rotation_axis = petiole_rotation_axis;
+ 
+         // petiole pitch rotation
+         if (shoot_index.y + 1 == shoot_index.z) {
+@@ -2615,20 +2616,20 @@
+                 petiole_pitch.at(petiole) = deg2rad(5.f);
+             }
+         }
+-        petiole_axis = rotatePointAboutLine(petiole_axis, nullorigin, petiole_rotation_axis, std::abs(petiole_pitch.at(petiole)));
++        petiole_axis = rotatePointAboutLine(petiole_axis, nullorigin, slot_rotation_axis, std::abs(petiole_pitch.at(petiole)));
+ 
+         // petiole yaw rotation
+         if (phytomer_index != 0 && internode_phyllotactic_angle != 0) {
+             // not first phytomer along shoot
+             petiole_axis = rotatePointAboutLine(petiole_axis, nullorigin, internode_axis, internode_phyllotactic_angle);
+-            petiole_rotation_axis = rotatePointAboutLine(petiole_rotation_axis, nullorigin, internode_axis, internode_phyllotactic_angle);
++            slot_rotation_axis = rotatePointAboutLine(slot_rotation_axis, nullorigin, internode_axis, internode_phyllotactic_angle);
+         }
+ 
+         // petiole curvature
+         petiole_curvature.at(petiole) = phytomer_parameters.petiole.curvature.val();
+         phytomer_parameters.petiole.curvature.resample();
+ 
+-        vec3 petiole_rotation_axis_actual = petiole_rotation_axis;
++        vec3 petiole_rotation_axis_actual = slot_rotation_axis;
+         vec3 petiole_axis_actual = petiole_axis;
+ 
+         if (petiole > 0) {
+@@ -3776,7 +3777,7 @@
+     if (context_ptr->doesObjectExist(petiole_objIDs.at(petiole_index))) {
+         context_ptr->setTubeNodes(petiole_objIDs.at(petiole_index), petiole_vertices.at(petiole_index));
+         context_ptr->setTubeRadii(petiole_objIDs.at(petiole_index), petiole_radii.at(petiole_index));
+-    } else if (build_context_geometry_petiole) {
++    } else if (build_context_geometry_petiole && !suppress_petiole_geometry.at(petiole_index)) {
+         // Petiole geometry doesn't exist - try to create it now that it has been scaled up
+         uint Ndiv_petiole_radius = std::max(uint(3), phytomer_parameters.petiole.radial_subdivisions);
+         petiole_objIDs.at(petiole_index) = makePetioleTube(Ndiv_petiole_radius, petiole_vertices.at(petiole_index), petiole_radii.at(petiole_index), petiole_colors, context_ptr);

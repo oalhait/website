@@ -69,6 +69,11 @@ export default function ResourceReferenceStudy() {
           </p>
         </div>
       </header>
+      <p>
+        <Link href="/experiments/tree-playground/branch-study/resources/helios">
+          Open the native Helios leaf-growth experiment →
+        </Link>
+      </p>
       <div className={reference.finding}>
         <strong>The main gap is the branching program.</strong>
         <p>
