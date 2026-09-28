@@ -1,720 +1,271 @@
-import type { Conditions, Plant, Vec3 } from "./index.ts";
+import type { Vec3 } from './index.ts';
+import { add, mul, unit, cross, frame, random, difference } from './shoot-geometry.ts';
+export * from './development-legacy.ts';
 
-export const maxDevelopmentSteps = 240;
-export const maxDevelopmentSegments = 900;
-const maxAxes = 256;
-const maxSamples = 50_000;
-const maxSamplesPerStep = maxAxes + maxDevelopmentSegments * 3;
-export const developmentParameters = Object.freeze({
-  id: "juniper-development-hypothesis-v1",
-  units: "meters; developmental intervals have no calibrated duration",
-  budArrangement:
-    "Three candidate axillary positions per mature node; rotational offset is a hypothesis.",
-  resourceModel:
-    "Local light × water × temperature growth-capacity proxy, without carbon allocation or self-shading.",
-  leader: Object.freeze({
-    nodes: Object.freeze([5, 8]),
-    internodeLength: Object.freeze([0.022, 0.034]),
-    restIntervals: 5,
-  }),
-  extension: Object.freeze({
-    nodes: Object.freeze([3, 5]),
-    internodeLength: Object.freeze([0.015, 0.027]),
-    restIntervals: 7,
-  }),
-  short: Object.freeze({
-    nodes: Object.freeze([1, 2]),
-    internodeLength: Object.freeze([0.001, 0.0025]),
-    restIntervals: 0,
-  }),
-  elongationPerInterval: 0.006,
-  curvaturePerMeter: 1.1,
-  curvatureCorrelationLength: 0.12,
-  maximumAxes: maxAxes,
-});
-export type ShootType = "leader" | "extension" | "short";
-type Segment = {
-  id: string;
-  parentId: string | null;
-  axisId: string;
-  originBudId: string | null;
-  bornStep: number;
-  start: Vec3;
-  end: Vec3;
-  direction: Vec3;
-  length: number;
-  targetLength: number;
-  mature: boolean;
-  matureStep: number | null;
-  radius: number;
-  leafArea: number;
+type Range = [number, number];
+export type ShootDefinition = {
+  internode: Range; radius: number; phase: number; interval: number;
+  stemRate: number; leafRate: number; unitNodes: Range; restDays: Range;
+  nextType: string | null; curvature: number; upward: number;
+  leaf: { slots: number; leaflets: 1 | 3; length: Range; width: number; form: 'scale' | 'awl' | 'broad'; petiole: number; lifespan: number };
+  buds: { delay: Range; threshold: Range; apicalControl: number; maxLaterals: Range; viability: number; angle: Range; activity: number; children: { type: string; weight: number }[] };
 };
-type Axis = {
-  id: string;
-  parentAxisId: string | null;
-  order: number;
-  bornStep: number;
-  shootType: ShootType;
-  state: "growing" | "resting" | "arrested";
-  tipId: string;
-  direction: Vec3;
-  curvature: Vec3;
-  unit: number;
-  node: number;
-  unitNodes: number;
-  restUntil: number;
-  environmentArrested: boolean;
+export type PlantDefinition = {
+  id: string; name: string; rootType: string; direction: Vec3;
+  optimumTemperature: number; temperatureRange: number;
+  shoots: Record<string, ShootDefinition>;
 };
-type Bud = {
-  id: string;
-  segmentId: string;
-  axisId: string;
-  bornStep: number;
-  direction: Vec3;
-  state: "dormant" | "released" | "suppressed" | "spent";
-  shootType: "extension" | "short";
-  decisionStep: number | null;
+export type ModelEnvironment = { light: number; water: number; temperatureC: number };
+export type EnvironmentProvider = (query: { day: number; organId: string; kind: 'apex' | 'bud'; position: Vec3 }) => ModelEnvironment;
+export const modelLimits = { maxDays: 1000, maxNodes: 3000, maxAxes: 300 };
+export type ModelNode = {
+  id: string; index: number; bornDay: number; type: string; unit: number; quota: number;
+  phase: number; direction: Vec3; sideways: Vec3; targetLength: number;
+  stemFraction: number; leafFraction: number; leafLength: number; radius: number;
+  start: Vec3; end: Vec3; leafState: 'expanding' | 'mature' | 'shed';
 };
-export type DevelopmentEvent = {
-  step: number;
-  organId: string;
-  reason:
-    | "bud-released"
-    | "bud-suppressed"
-    | "shoot-initiated"
-    | "internode-mature"
-    | "growth-unit-complete"
-    | "growth-unit-resumed"
-    | "short-shoot-arrest"
-    | "environment-arrest"
-    | "environment-recovery"
-    | "ground-constrained";
-  detail: string;
+export type ModelAxis = {
+  id: string; parentAxisId: string | null; parentNode: number | null; parentBudId: string | null;
+  bornDay: number; type: string; state: 'active' | 'resting' | 'finished'; reason: string;
+  unit: number; unitNodeCount: number; targetNodes: number; quota: number;
+  clock: number; restUntil: number; activity: number; direction: Vec3; bend: Vec3;
+  nodes: ModelNode[]; environment: ModelEnvironment;
 };
-type Sample = { organId: string; conditions: Conditions };
-export type DevelopmentPlant = {
-  version: 2;
-  profileId: string;
-  seed: number;
-  step: number;
-  status: "growing" | "capacity" | "complete";
-  segments: Segment[];
-  axes: Axis[];
-  buds: Bud[];
-  events: DevelopmentEvent[];
-  history: { step: number; samples: Sample[] }[];
+export type ModelBud = {
+  id: string; axisId: string; nodeIndex: number; slot: number; formedDay: number;
+  delay: number; threshold: number; childType: string; state: 'waiting' | 'inhibited' | 'released' | 'dead';
+  reason: string; childAxisId: string | null;
+  decision: { day: number; readiness: number; capacity: number; distalNodes: number; environment: ModelEnvironment } | null;
 };
-export type DevelopmentEnvironment = (query: {
-  position: Vec3;
-  step: number;
-  segmentId: string;
-  organId: string;
-  plant: DevelopmentPlant;
-}) => Conditions;
-const up = { x: 0, y: 1, z: 0 };
-const add = (a: Vec3, b: Vec3): Vec3 => ({
-  x: a.x + b.x,
-  y: a.y + b.y,
-  z: a.z + b.z,
-});
-const scale = (v: Vec3, n: number): Vec3 => ({
-  x: v.x * n,
-  y: v.y * n,
-  z: v.z * n,
-});
+export type ModelEvent = { day: number; axisId: string; organId: string; reason: string };
+export type PlantModel = {
+  version: 3; definition: PlantDefinition; seed: number; day: number;
+  status: 'running' | 'capacity'; limits: typeof modelLimits;
+  axes: ModelAxis[]; buds: ModelBud[]; events: ModelEvent[];
+};
+const origin = { x: 0, y: 0, z: 0 };
+const ambient: ModelEnvironment = { light: 1, water: 1, temperatureC: 22 };
+const canonicalVector = (v: Vec3): Vec3 => ({ x: v.x + 0, y: v.y + 0, z: v.z + 0 });
 const dot = (a: Vec3, b: Vec3) => a.x * b.x + a.y * b.y + a.z * b.z;
-const norm = (v: Vec3) => Math.hypot(v.x, v.y, v.z);
-const unit = (v: Vec3): Vec3 =>
-  Math.abs(norm(v) - 1) < 1e-12 ? { ...v } : scale(v, 1 / norm(v));
-const cross = (a: Vec3, b: Vec3): Vec3 => ({
-  x: a.y * b.z - a.z * b.y,
-  y: a.z * b.x - a.x * b.z,
-  z: a.x * b.y - a.y * b.x,
-});
-const finite = (n: unknown, min: number, max: number): n is number =>
-  typeof n === "number" && Number.isFinite(n) && n >= min && n <= max;
-function random(seed: number, key: string) {
-  let hash = 2166136261;
-  for (const c of `${seed}:${key}`)
-    hash = Math.imul(hash ^ c.charCodeAt(0), 16777619);
-  hash ^= hash >>> 16;
-  hash = Math.imul(hash, 0x7feb352d);
-  hash ^= hash >>> 15;
-  return ((Math.imul(hash, 0x846ca68b) ^ (hash >>> 16)) >>> 0) / 4294967296;
-}
-function vector(seed: number, key: string): Vec3 {
-  return {
-    x: random(seed, `${key}:x`) * 2 - 1,
-    y: random(seed, `${key}:y`) * 2 - 1,
-    z: random(seed, `${key}:z`) * 2 - 1,
+const sample = (p: PlantModel, key: string, range: Range) => range[0] + random(p.seed, key) * (range[1] - range[0]);
+const count = (p: PlantModel, key: string, range: Range) => Math.floor(sample(p, key, [range[0], range[1] + 1]));
+const event = (p: PlantModel, a: ModelAxis, organId: string, reason: string) => p.events.push({ day: p.day, axisId: a.id, organId, reason });
+
+function validateDefinition(d: PlantDefinition) {
+  const positive = (v: number, label: string, zero = false) => {
+    if (!Number.isFinite(v) || (zero ? v < 0 : v <= 0)) throw new Error(`Invalid ${label}`);
   };
-}
-function conditionsCopy(overrides: Partial<Conditions>): Conditions {
-  const c = {
-    light: 1,
-    water: 0.8,
-    temperatureC: 22,
-    lightDirection: up,
-    ...overrides,
+  const range = (r: Range, label: string, zero = false, integer = false) => {
+    if (!Array.isArray(r) || r.length !== 2) throw new Error(`Invalid ${label}`);
+    r.forEach(v => positive(v, label, zero));
+    if (r[0] > r[1] || (integer && !r.every(Number.isInteger))) throw new Error(`Invalid ${label}`);
   };
-  if (
-    !finite(c.light, 0, 1) ||
-    !finite(c.water, 0, 1) ||
-    !finite(c.temperatureC, -80, 70) ||
-    !c.lightDirection ||
-    ![c.lightDirection.x, c.lightDirection.y, c.lightDirection.z].every((n) =>
-      finite(n, -10000, 10000),
-    ) ||
-    norm(c.lightDirection) < 1e-8
-  )
-    throw new Error("Invalid developmental environment.");
-  return { ...c, lightDirection: unit(c.lightDirection) };
-}
-const vigor = (c: Conditions) =>
-  c.light * c.water * Math.max(0, 1 - Math.abs(c.temperatureC - 22) / 22);
-const unitNodes = (
-  seed: number,
-  id: string,
-  type: ShootType,
-  cycle: number,
-) => {
-  const [min, max] = developmentParameters[type].nodes;
-  return (
-    min + Math.floor(random(seed, `${id}:unit:${cycle}`) * (max - min + 1))
-  );
-};
-function event(
-  plant: DevelopmentPlant,
-  organId: string,
-  reason: DevelopmentEvent["reason"],
-  detail: string,
-) {
-  plant.events.push({ step: plant.step, organId, reason, detail });
-}
-export function createDevelopmentPlant({
-  seed = 17,
-}: { seed?: number } = {}): DevelopmentPlant {
-  if (!finite(seed, 0, 0xffffffff) || !Number.isInteger(seed))
-    throw new Error("Seed must be an unsigned 32-bit integer.");
-  const direction = unit(add(up, scale(vector(seed, "initial-lean"), 0.16)));
-  return {
-    version: 2,
-    profileId: developmentParameters.id,
-    seed,
-    step: 0,
-    status: "growing",
-    segments: [
-      {
-        id: "s0",
-        parentId: null,
-        axisId: "a0",
-        originBudId: null,
-        bornStep: 0,
-        start: { x: 0, y: 0, z: 0 },
-        end: scale(direction, 0.025),
-        direction,
-        length: 0.025,
-        targetLength: 0.025,
-        mature: true,
-        matureStep: 0,
-        radius: 0.001,
-        leafArea: 0.0004,
-      },
-    ],
-    axes: [
-      {
-        id: "a0",
-        parentAxisId: null,
-        order: 0,
-        bornStep: 0,
-        shootType: "leader",
-        state: "growing",
-        tipId: "s0",
-        direction,
-        curvature: scale(vector(seed, "a0:curvature"), 0.6),
-        unit: 0,
-        node: 0,
-        unitNodes: unitNodes(seed, "a0", "leader", 0),
-        restUntil: 0,
-        environmentArrested: false,
-      },
-    ],
-    buds: [],
-    events: [],
-    history: [],
-  };
-}
-function branchDirection(parent: Vec3, azimuth: number, angle: number) {
-  const tangent = unit(
-    cross(parent, Math.abs(parent.y) < 0.9 ? up : { x: 1, y: 0, z: 0 }),
-  );
-  const normal = cross(parent, tangent);
-  return unit(
-    add(
-      scale(parent, Math.cos(angle)),
-      add(
-        scale(tangent, Math.sin(angle) * Math.cos(azimuth)),
-        scale(normal, Math.sin(angle) * Math.sin(azimuth)),
-      ),
-    ),
-  );
-}
-function initiateSegment(
-  plant: DevelopmentPlant,
-  axis: Axis,
-  parent: Segment,
-  c: Conditions,
-  originBudId: string | null,
-) {
-  const [min, max] = developmentParameters[axis.shootType].internodeLength;
-  const targetLength =
-    min +
-    (max - min) *
-      random(plant.seed, `${axis.id}:${axis.unit}:${axis.node}:length`);
-  const retention = Math.exp(
-    -targetLength / developmentParameters.curvatureCorrelationLength,
-  );
-  axis.curvature = add(
-    scale(axis.curvature, retention),
-    scale(
-      vector(plant.seed, `${axis.id}:${axis.unit}:${axis.node}:bend`),
-      (1 - retention) * developmentParameters.curvaturePerMeter,
-    ),
-  );
-  const tendency = add(
-    axis.curvature,
-    add(
-      scale(up, axis.shootType === "leader" ? 0.8 : 0.25),
-      scale(c.lightDirection, 0.35 * c.light),
-    ),
-  );
-  const perpendicular = add(
-    tendency,
-    scale(axis.direction, -dot(axis.direction, tendency)),
-  );
-  let direction = unit(add(axis.direction, scale(perpendicular, targetLength)));
-  if (parent.end.y + direction.y * targetLength < 0) {
-    direction = unit({ ...direction, y: Math.max(0, direction.y) });
-    event(
-      plant,
-      axis.id,
-      "ground-constrained",
-      "New internode direction constrained at the ground plane; no soil collision model.",
-    );
-  }
-  const id = `s${plant.segments.length}`;
-  const segment: Segment = {
-    id,
-    parentId: parent.id,
-    axisId: axis.id,
-    originBudId,
-    bornStep: plant.step,
-    start: { ...parent.end },
-    end: { ...parent.end },
-    direction,
-    length: 0,
-    targetLength,
-    mature: false,
-    matureStep: null,
-    radius: 0.0005,
-    leafArea: 0,
-  };
-  plant.segments.push(segment);
-  axis.tipId = id;
-  axis.direction = direction;
-  return segment;
-}
-function matureSegment(plant: DevelopmentPlant, axis: Axis, segment: Segment) {
-  segment.mature = true;
-  segment.matureStep = plant.step;
-  segment.leafArea = axis.shootType === "short" ? 0.0009 : 0.0004;
-  axis.node++;
-  event(
-    plant,
-    segment.id,
-    "internode-mature",
-    "Target length reached; this node can now support lateral growth.",
-  );
-  for (let slot = 0; slot < 3; slot++) {
-    const id = `${segment.id}:bud:${slot}`;
-    const extension =
-      axis.order < 2 &&
-      random(plant.seed, `${id}:type`) < (segment.end.y < 0.1 ? 0.85 : 0.35);
-    const azimuth =
-      random(plant.seed, `${axis.id}:azimuth`) * Math.PI * 2 +
-      (axis.node * Math.PI) / 3 +
-      (slot * Math.PI * 2) / 3;
-    const direction = branchDirection(
-      segment.direction,
-      azimuth,
-      0.8 + random(plant.seed, `${id}:angle`) * 0.35,
-    );
-    plant.buds.push({
-      id,
-      segmentId: segment.id,
-      axisId: axis.id,
-      bornStep: plant.step,
-      direction,
-      state: "dormant",
-      shootType: extension ? "extension" : "short",
-      decisionStep: null,
-    });
-  }
-  if (axis.node === axis.unitNodes) {
-    if (axis.shootType === "short") {
-      axis.state = "arrested";
-      event(
-        plant,
-        axis.id,
-        "short-shoot-arrest",
-        "Compact shoot reached its finite node budget; terminal arrest is a model hypothesis.",
-      );
-    } else {
-      axis.state = "resting";
-      axis.restUntil =
-        plant.step + developmentParameters[axis.shootType].restIntervals;
-      event(
-        plant,
-        axis.id,
-        "growth-unit-complete",
-        "Finite shoot cohort completed; terminal rests before a later growth unit.",
-      );
+  if (!d.shoots[d.rootType] || !Number.isFinite(d.optimumTemperature)) throw new Error('Invalid plant definition');
+  positive(d.temperatureRange, 'temperature range');
+  positive(Math.hypot(d.direction.x, d.direction.y, d.direction.z), 'root direction');
+  for (const s of Object.values(d.shoots)) {
+    range(s.internode, 'internode'); range(s.unitNodes, 'unit nodes', false, true);
+    range(s.restDays, 'rest days', true, true); range(s.leaf.length, 'leaf length');
+    range(s.buds.delay, 'bud delay', true); range(s.buds.threshold, 'bud threshold', true);
+    range(s.buds.maxLaterals, 'lateral allocation', true, true); range(s.buds.angle, 'bud angle', true);
+    [s.radius, s.interval, s.stemRate, s.leafRate, s.leaf.width, s.leaf.lifespan, s.buds.viability, s.buds.activity].forEach(v => positive(v, 'growth parameter'));
+    [s.phase, s.curvature, s.upward, s.leaf.petiole, s.buds.apicalControl].forEach(v => positive(v, 'growth parameter', true));
+    if (![s.leaf.slots, s.leaf.leaflets].every(v => Number.isSafeInteger(v) && v > 0 && v <= 12)) throw new Error('Invalid leaf arrangement');
+    if (s.interval < 1 || s.buds.activity > 1 || s.buds.angle[1] > 180 || ![1, 3].includes(s.leaf.leaflets)) throw new Error('Unsupported growth parameter');
+    if (!['scale', 'awl', 'broad'].includes(s.leaf.form)) throw new Error('Invalid leaf form');
+    if (s.nextType !== null && !d.shoots[s.nextType]) throw new Error('Unknown shoot transition');
+    for (const child of s.buds.children) {
+      if (!d.shoots[child.type]) throw new Error('Unknown child shoot type');
+      positive(child.weight, 'child weight');
     }
   }
 }
-function advance(
-  plant: DevelopmentPlant,
-  environment: DevelopmentEnvironment,
-): DevelopmentPlant {
-  const next: DevelopmentPlant = {
-    ...plant,
-    step: plant.step + 1,
-    segments: plant.segments.map((s) => ({ ...s })),
-    axes: plant.axes.map((a) => ({ ...a })),
-    buds: plant.buds.map((b) => ({ ...b })),
-    events: [...plant.events],
-    history: [...plant.history],
-  };
-  const segments = new Map(
-    next.segments.map((segment) => [segment.id, segment]),
-  );
-  const samples: Sample[] = [];
-  const conditions = new Map<string, Conditions>();
-  const sampleConditions = (organId: string, segment: Segment) => {
-    const c = conditionsCopy(
-      environment({
-        position: { ...segment.end },
-        step: next.step,
-        segmentId: segment.id,
-        organId,
-        plant,
-      }),
-    );
-    conditions.set(organId, c);
-    samples.push({ organId, conditions: c });
-  };
-  for (const axis of plant.axes)
-    sampleConditions(axis.id, segments.get(axis.tipId)!);
-  for (const bud of plant.buds) {
-    if (
-      bud.state === "released" ||
-      (bud.state === "dormant" && next.step - bud.bornStep >= 2)
-    )
-      sampleConditions(bud.id, segments.get(bud.segmentId)!);
+
+export function createPlantModel(definition: PlantDefinition, seed: number, limits = modelLimits): PlantModel {
+  validateDefinition(definition);
+  if (!Number.isSafeInteger(seed) || seed < 0 || seed > 0xffffffff) throw new Error('Seed must be a uint32');
+  for (const key of Object.keys(modelLimits) as (keyof typeof modelLimits)[]) {
+    if (!Number.isSafeInteger(limits[key]) || limits[key] < 1 || limits[key] > modelLimits[key]) throw new Error(`Invalid ${key}`);
   }
-  const originalAxes = [...next.axes];
-  for (const bud of next.buds) {
-    if (bud.state !== "dormant" || next.step - bud.bornStep < 2) continue;
-    const axis = originalAxes.find((candidate) => candidate.id === bud.axisId)!;
-    const segment = segments.get(bud.segmentId)!;
-    const c = conditions.get(bud.id)!;
-    const chance =
-      axis.order >= 3
-        ? 0
-        : (segment.end.y < 0.1
-            ? 0.16
-            : axis.shootType === "short"
-              ? 0.035
-              : 0.085) * Math.sqrt(vigor(c));
-    const released = random(next.seed, `${bud.id}:fate`) < chance;
-    bud.state = released ? "released" : "suppressed";
-    bud.decisionStep = next.step;
-    event(
-      next,
-      bud.id,
-      released ? "bud-released" : "bud-suppressed",
-      released
-        ? "One developmental decision released this bud; it can wait for growth capacity without rerolling."
-        : "One developmental decision suppressed this bud permanently in this model.",
-    );
+  const p: PlantModel = { version: 3, definition: structuredClone(definition), seed, day: 0, status: 'running', limits: { ...limits }, axes: [], buds: [], events: [] };
+  addAxis(p, definition.rootType, definition.direction, 1, null, null);
+  attachGeometry(p);
+  return p;
+}
+
+function stop(p: PlantModel, a: ModelAxis) {
+  if (p.status !== 'capacity') event(p, a, a.id, 'capacity-limit');
+  p.status = 'capacity';
+}
+function setReason(p: PlantModel, a: ModelAxis, reason: string) {
+  if (a.reason !== reason) event(p, a, a.id, reason);
+  a.reason = reason;
+}
+function configureUnit(p: PlantModel, a: ModelAxis) {
+  const s = p.definition.shoots[a.type], key = `${a.id}:unit-${a.unit}`;
+  a.targetNodes = count(p, `${key}:nodes`, s.unitNodes);
+  a.quota = count(p, `${key}:quota`, s.buds.maxLaterals);
+  a.unitNodeCount = 0;
+}
+function addAxis(p: PlantModel, type: string, direction: Vec3, activity: number, parent: ModelAxis | null, bud: ModelBud | null) {
+  if (p.axes.length >= p.limits.maxAxes) { stop(p, parent!); return null; }
+  const id = `axis-${p.axes.length}`, tangent = unit(direction), basis = frame(tangent);
+  const bendAngle = random(p.seed, `${id}:bend`) * Math.PI * 2;
+  const a: ModelAxis = {
+    id, parentAxisId: parent?.id ?? null, parentNode: bud?.nodeIndex ?? null, parentBudId: bud?.id ?? null,
+    bornDay: p.day, type, state: 'active', reason: 'shoot-born', unit: 0, unitNodeCount: 0, targetNodes: 0, quota: 0,
+    clock: 0, restUntil: 0, activity, direction: tangent,
+    bend: canonicalVector(add(mul(basis.sideways, Math.cos(bendAngle)), mul(basis.normal, Math.sin(bendAngle)))),
+    nodes: [], environment: { ...ambient },
+  };
+  configureUnit(p, a);
+  if (!addNode(p, a)) return null;
+  p.axes.push(a);
+  event(p, a, a.id, 'shoot-born');
+  return a;
+}
+function addNode(p: PlantModel, a: ModelAxis) {
+  if (p.axes.reduce((n, axis) => n + axis.nodes.length, 0) >= p.limits.maxNodes) { stop(p, a); return false; }
+  const s = p.definition.shoots[a.type], index = a.nodes.length, id = `${a.id}:node-${index}`;
+  const previous = a.nodes.at(-1), length = sample(p, `${id}:length`, s.internode);
+  const oldDirection = previous?.direction ?? a.direction;
+  const direction = unit(add(oldDirection, add(mul(a.bend, s.curvature * length), mul({ x: 0, y: 0, z: 1 }, s.upward * length))));
+  const oldSide = previous?.sideways ?? frame(direction).sideways;
+  const projected = difference(oldSide, mul(direction, dot(oldSide, direction)));
+  const sideways = Math.hypot(projected.x, projected.y, projected.z) > 1e-8 ? unit(projected) : frame(direction).sideways;
+  const node: ModelNode = {
+    id, index, bornDay: p.day, type: a.type, unit: a.unit, quota: a.quota,
+    phase: (index * s.phase) % 360, direction, sideways: canonicalVector(sideways), targetLength: length,
+    stemFraction: 0.05, leafFraction: 0.05, leafLength: sample(p, `${id}:leaf`, s.leaf.length), radius: s.radius * Math.sqrt(a.activity),
+    start: { ...origin }, end: { ...origin }, leafState: 'expanding',
+  };
+  a.nodes.push(node); a.unitNodeCount++;
+  event(p, a, id, 'node-born');
+  if (s.buds.children.length) for (let slot = 0; slot < s.leaf.slots; slot++) {
+    const budId = `${id}:bud-${slot}`, total = s.buds.children.reduce((sum, c) => sum + c.weight, 0);
+    let choice = random(p.seed, `${budId}:type`) * total;
+    const child = s.buds.children.find(c => (choice -= c.weight) < 0) ?? s.buds.children.at(-1)!;
+    p.buds.push({ id: budId, axisId: a.id, nodeIndex: index, slot, formedDay: p.day,
+      delay: sample(p, `${budId}:delay`, s.buds.delay), threshold: sample(p, `${budId}:threshold`, s.buds.threshold),
+      childType: child.type, state: 'waiting', reason: 'bud-immature', childAxisId: null, decision: null });
   }
-  for (const axis of originalAxes) {
-    const c = conditions.get(axis.id)!;
-    const capacity = vigor(c);
-    if (axis.state === "arrested") continue;
-    if (capacity < 0.01) {
-      if (!axis.environmentArrested)
-        event(
-          next,
-          axis.id,
-          "environment-arrest",
-          "Local environmental growth capacity is insufficient; existing geometry is retained.",
-        );
-      axis.environmentArrested = true;
-      continue;
+  return true;
+}
+
+export function nodeLeafSites(p: PlantModel, n: ModelNode) {
+  const s = p.definition.shoots[n.type], normal = cross(n.direction, n.sideways);
+  return Array.from({ length: s.leaf.slots }, (_, slot) => {
+    const angle = (n.phase * Math.PI) / 180 + (slot * Math.PI * 2) / s.leaf.slots;
+    const radial = add(mul(n.sideways, Math.cos(angle)), mul(normal, Math.sin(angle)));
+    return { slot, radial, base: add(n.end, mul(radial, n.radius)) };
+  });
+}
+function attachGeometry(p: PlantModel) {
+  const axes = new Map(p.axes.map(a => [a.id, a]));
+  for (const a of p.axes) {
+    let start = a.parentAxisId === null ? origin : axes.get(a.parentAxisId)!.nodes[a.parentNode!].end;
+    for (const node of a.nodes) {
+      node.start = { ...start };
+      node.end = add(start, mul(node.direction, node.targetLength * node.stemFraction));
+      start = node.end;
     }
-    if (axis.environmentArrested)
-      event(
-        next,
-        axis.id,
-        "environment-recovery",
-        "Local environmental growth capacity recovered.",
-      );
-    axis.environmentArrested = false;
-    if (axis.state === "resting") {
-      if (next.step < axis.restUntil) continue;
-      axis.state = "growing";
-      axis.unit++;
-      axis.node = 0;
-      axis.unitNodes = unitNodes(next.seed, axis.id, axis.shootType, axis.unit);
-      event(
-        next,
-        axis.id,
-        "growth-unit-resumed",
-        "Terminal resumed a new finite shoot cohort.",
-      );
+  }
+}
+function capacity(p: PlantModel, e: ModelEnvironment) {
+  if (![e.light, e.water, e.temperatureC].every(Number.isFinite) || e.light < 0 || e.light > 1 || e.water < 0 || e.water > 1) throw new Error('Invalid environment sample');
+  return Math.min(e.light, e.water) * Math.max(0, 1 - Math.abs(e.temperatureC - p.definition.optimumTemperature) / p.definition.temperatureRange);
+}
+function developAxis(p: PlantModel, a: ModelAxis, environment: EnvironmentProvider) {
+  const e = environment({ day: p.day, organId: a.id, kind: 'apex', position: { ...a.nodes.at(-1)!.end } });
+  a.environment = { ...e };
+  const growth = a.activity * capacity(p, e);
+  for (const node of a.nodes) {
+    const s = p.definition.shoots[node.type];
+    node.stemFraction = Math.min(1, node.stemFraction + s.stemRate * growth);
+    node.leafFraction = Math.min(1, node.leafFraction + s.leafRate * growth);
+    const state = p.day - node.bornDay >= s.leaf.lifespan ? 'shed' : node.leafFraction >= 1 ? 'mature' : 'expanding';
+    if (state !== node.leafState) event(p, a, node.id, `leaf-${state}`);
+    node.leafState = state;
+  }
+  if (a.state === 'finished') return;
+  if (growth <= 0) { setReason(p, a, 'environment-limited'); return; }
+  if (a.state === 'resting') {
+    if (p.day < a.restUntil) { setReason(p, a, 'unit-rest'); return; }
+    a.type = p.definition.shoots[a.type].nextType!;
+    a.unit++; a.state = 'active'; a.clock = 0; configureUnit(p, a);
+    setReason(p, a, 'unit-resumed');
+  }
+  const s = p.definition.shoots[a.type];
+  if (a.unitNodeCount >= a.targetNodes) {
+    if (a.nodes.at(-1)!.stemFraction < 1) { setReason(p, a, 'unit-expanding'); return; }
+    a.state = s.nextType === null ? 'finished' : 'resting';
+    a.restUntil = p.day + count(p, `${a.id}:unit-${a.unit}:rest`, s.restDays);
+    setReason(p, a, s.nextType === null ? 'terminal-unit-complete' : 'unit-rest');
+    return;
+  }
+  a.clock += growth;
+  setReason(p, a, 'node-initiation');
+  if (a.clock >= s.interval) {
+    a.clock -= s.interval;
+    if (addNode(p, a) && a.unitNodeCount >= a.targetNodes) setReason(p, a, 'unit-expanding');
+  }
+}
+function developBuds(p: PlantModel, environment: EnvironmentProvider) {
+  const axes = new Map(p.axes.map(a => [a.id, a]));
+  const released = new Map<string, number>();
+  for (const b of p.buds) if (b.state === 'released') {
+    const n = axes.get(b.axisId)!.nodes[b.nodeIndex], key = `${b.axisId}:${n.unit}`;
+    released.set(key, (released.get(key) ?? 0) + 1);
+  }
+  const candidates: { bud: ModelBud; axis: ModelAxis; score: number }[] = [];
+  for (const b of p.buds) {
+    if (b.state === 'released' || b.state === 'dead') continue;
+    const a = axes.get(b.axisId)!, n = a.nodes[b.nodeIndex], s = p.definition.shoots[n.type];
+    const e = environment({ day: p.day, organId: b.id, kind: 'bud', position: { ...n.end } });
+    const c = capacity(p, e), distal = a.nodes.length - b.nodeIndex - 1;
+    const inhibition = a.state === 'active' && s.buds.apicalControl > 0 ? distal / (distal + s.buds.apicalControl) : 1;
+    const readiness = a.activity * c * inhibition;
+    b.decision = { day: p.day, readiness, capacity: c, distalNodes: distal, environment: { ...e } };
+    let reason: string;
+    if (p.day - b.formedDay >= s.buds.viability) { b.state = 'dead'; reason = 'bud-expired'; }
+    else if (p.day - b.formedDay < b.delay || n.leafFraction < 0.6) { b.state = 'waiting'; reason = 'bud-immature'; }
+    else if (c <= 0) { b.state = 'inhibited'; reason = 'environment-limited'; }
+    else if (readiness < b.threshold) { b.state = 'inhibited'; reason = 'below-bud-threshold'; }
+    else { candidates.push({ bud: b, axis: a, score: readiness - b.threshold }); continue; }
+    if (b.reason !== reason) event(p, a, b.id, reason);
+    b.reason = reason;
+  }
+  candidates.sort((a, b) => b.score - a.score || a.bud.id.localeCompare(b.bud.id));
+  for (const { bud: b, axis: a } of candidates) {
+    if (p.status === 'capacity') break;
+    const n = a.nodes[b.nodeIndex], s = p.definition.shoots[n.type], key = `${a.id}:${n.unit}`;
+    if ((released.get(key) ?? 0) >= n.quota) {
+      if (b.reason !== 'unit-branch-allocation') event(p, a, b.id, 'unit-branch-allocation');
+      b.state = 'inhibited'; b.reason = 'unit-branch-allocation'; continue;
     }
-    let tip = segments.get(axis.tipId)!;
-    if (tip.mature) {
-      if (next.segments.length >= maxDevelopmentSegments) break;
-      tip = initiateSegment(next, axis, tip, c, null);
-      segments.set(tip.id, tip);
+    const site = nodeLeafSites(p, n)[b.slot], angle = sample(p, `${b.id}:angle`, s.buds.angle) * Math.PI / 180;
+    const direction = add(mul(n.direction, Math.cos(angle)), mul(site.radial, Math.sin(angle)));
+    const child = addAxis(p, b.childType, direction, a.activity * s.buds.activity, a, b);
+    if (child) {
+      b.childAxisId = child.id; b.state = 'released'; b.reason = 'bud-released';
+      event(p, a, b.id, b.reason); released.set(key, (released.get(key) ?? 0) + 1);
     }
-    tip.length = Math.min(
-      tip.targetLength,
-      tip.length + developmentParameters.elongationPerInterval * capacity,
-    );
-    tip.end = add(tip.start, scale(tip.direction, tip.length));
-    if (tip.length === tip.targetLength) matureSegment(next, axis, tip);
   }
-  for (const bud of next.buds) {
-    if (
-      bud.state !== "released" ||
-      next.axes.length >= maxAxes ||
-      next.segments.length >= maxDevelopmentSegments
-    )
-      continue;
-    const c = conditions.get(bud.id)!;
-    if (vigor(c) < 0.01) continue;
-    const parent = segments.get(bud.segmentId)!;
-    const parentAxis = originalAxes.find(
-      (candidate) => candidate.id === bud.axisId,
-    )!;
-    const id = `a${next.axes.length}`;
-    const axis: Axis = {
-      id,
-      parentAxisId: bud.axisId,
-      order: parentAxis.order + 1,
-      bornStep: next.step,
-      shootType: bud.shootType,
-      state: "growing",
-      tipId: parent.id,
-      direction: bud.direction,
-      curvature: scale(vector(next.seed, `${bud.id}:curvature`), 0.7),
-      unit: 0,
-      node: 0,
-      unitNodes: unitNodes(next.seed, id, bud.shootType, 0),
-      restUntil: 0,
-      environmentArrested: false,
-    };
-    next.axes.push(axis);
-    const tip = initiateSegment(next, axis, parent, c, bud.id);
-    tip.length = Math.min(
-      tip.targetLength,
-      developmentParameters.elongationPerInterval * vigor(c),
-    );
-    tip.end = add(tip.start, scale(tip.direction, tip.length));
-    segments.set(tip.id, tip);
-    if (tip.length === tip.targetLength) matureSegment(next, axis, tip);
-    bud.state = "spent";
-    event(
-      next,
-      id,
-      "shoot-initiated",
-      `Released bud initiated a ${bud.shootType} shoot.`,
-    );
+}
+
+export function advancePlantModel(plant: PlantModel, days: number, environment: EnvironmentProvider = () => ambient): PlantModel {
+  if (!Number.isSafeInteger(days) || days < 0 || days > modelLimits.maxDays) throw new Error('Advance requires 0–1000 whole model days');
+  const p = structuredClone(plant);
+  for (let i = 0; i < days && p.status === 'running'; i++) {
+    if (p.day >= p.limits.maxDays) { stop(p, p.axes[0]); break; }
+    p.day++;
+    for (const a of p.axes) {
+      developAxis(p, a, environment);
+      if ((p.status as PlantModel['status']) === 'capacity') break;
+    }
+    attachGeometry(p);
+    if (p.status === 'running') developBuds(p, environment);
+    attachGeometry(p);
   }
-  const supported = new Map(
-    next.segments.map((segment) => [segment.id, segment.leafArea]),
-  );
-  for (const segment of [...next.segments].reverse()) {
-    const area = supported.get(segment.id)!;
-    segment.radius = Math.max(
-      segment.radius,
-      0.0005 * Math.sqrt(1 + area / 0.0004),
-    );
-    if (segment.parentId)
-      supported.set(segment.parentId, supported.get(segment.parentId)! + area);
-  }
-  next.history.push({ step: next.step, samples });
-  next.status =
-    next.segments.length >= maxDevelopmentSegments ||
-    next.history.reduce((count, record) => count + record.samples.length, 0) >=
-      maxSamples - maxSamplesPerStep
-      ? "capacity"
-      : next.step >= maxDevelopmentSteps
-        ? "complete"
-        : "growing";
-  return next;
-}
-export function growDevelopmentPlant(
-  plant: DevelopmentPlant,
-  input: Partial<Conditions> | DevelopmentEnvironment = {},
-  steps = 1,
-): DevelopmentPlant {
-  if (
-    !Number.isInteger(steps) ||
-    steps < 0 ||
-    steps > maxDevelopmentSteps ||
-    plant.step + steps > maxDevelopmentSteps
-  )
-    throw new Error(
-      `Development is bounded to ${maxDevelopmentSteps} intervals.`,
-    );
-  const c = typeof input === "function" ? null : conditionsCopy(input);
-  const environment = typeof input === "function" ? input : () => c!;
-  let next = plant;
-  for (let index = 0; index < steps && next.status === "growing"; index++)
-    next = advance(next, environment);
-  return next;
-}
-export function serializeDevelopmentPlant(plant: DevelopmentPlant): string {
-  return JSON.stringify(plant);
-}
-function matchesReplay(expected: unknown, actual: unknown): boolean {
-  if (expected === actual) return true;
-  if (typeof expected === "number" && typeof actual === "number")
-    return (
-      Number.isFinite(actual) &&
-      !Number.isInteger(expected) &&
-      Math.abs(expected - actual) <= 1e-12 * Math.max(1, Math.abs(expected))
-    );
-  if (
-    !expected ||
-    !actual ||
-    typeof expected !== "object" ||
-    typeof actual !== "object" ||
-    Array.isArray(expected) !== Array.isArray(actual)
-  )
-    return false;
-  const left = expected as Record<string, unknown>;
-  const right = actual as Record<string, unknown>;
-  const keys = Object.keys(left);
-  return (
-    keys.length === Object.keys(right).length &&
-    keys.every(
-      (key) =>
-        Object.hasOwn(right, key) && matchesReplay(left[key], right[key]),
-    )
-  );
-}
-export function deserializeDevelopmentPlant(json: string): DevelopmentPlant {
-  if (json.length > 20_000_000)
-    throw new Error("Developmental snapshot is too large.");
-  const value = JSON.parse(json) as DevelopmentPlant;
-  if (
-    !value ||
-    value.version !== 2 ||
-    value.profileId !== developmentParameters.id ||
-    !Number.isInteger(value.step) ||
-    value.step < 0 ||
-    value.step > maxDevelopmentSteps ||
-    !Array.isArray(value.history) ||
-    value.history.length !== value.step
-  )
-    throw new Error("Invalid developmental snapshot.");
-  if (
-    value.history.reduce(
-      (count, record) =>
-        count +
-        (Array.isArray(record?.samples)
-          ? record.samples.length
-          : maxSamples + 1),
-      0,
-    ) > maxSamples
-  )
-    throw new Error("Too many developmental samples.");
-  let replay = createDevelopmentPlant({ seed: value.seed });
-  for (const record of value.history) {
-    if (
-      !record ||
-      record.step !== replay.step + 1 ||
-      !Array.isArray(record.samples) ||
-      record.samples.length > maxSamplesPerStep
-    )
-      throw new Error("Invalid developmental samples.");
-    let index = 0;
-    replay = growDevelopmentPlant(replay, ({ organId }) => {
-      const sample = record.samples[index];
-      if (!sample || sample.organId !== organId)
-        throw new Error("Invalid developmental sample ordering.");
-      index++;
-      return conditionsCopy(sample.conditions);
-    });
-    if (index !== record.samples.length)
-      throw new Error("Unused developmental samples.");
-  }
-  if (!matchesReplay(replay, value))
-    throw new Error(
-      "Developmental snapshot does not match its recorded history.",
-    );
-  return replay;
-}
-export function developmentDrawingPlant(plant: DevelopmentPlant): Plant {
-  return {
-    version: 1,
-    seed: plant.seed,
-    step: plant.step,
-    maxSegments: maxDevelopmentSegments,
-    status: plant.status === "capacity" ? "capacity" : "growing",
-    reserve: 0,
-    profile: {
-      id: plant.profileId,
-      version: 1,
-      internodeLength: 0.034,
-      branchingProbability: 0.085,
-      apicalControl: 0,
-      branchAngle: 0.95,
-      gravitropism: 0,
-      phototropism: 0,
-      tortuosity: 0,
-      leafArea: 0.0004,
-      leafRetention: maxDevelopmentSteps,
-      resourceGain: 1,
-      growthCost: 1,
-    },
-    segments: plant.segments,
-    axes: plant.axes,
-    buds: [],
-    history: [],
-  };
-}
-export function summarizeDevelopmentPlant(plant: DevelopmentPlant) {
-  const points = plant.segments.flatMap((segment) => [
-    segment.start,
-    segment.end,
-  ]);
-  const span = (key: keyof Vec3) =>
-    Math.max(...points.map((point) => point[key])) -
-    Math.min(...points.map((point) => point[key]));
-  return {
-    segments: plant.segments.length,
-    axes: plant.axes.length,
-    height: span("y"),
-    width: Math.max(span("x"), span("z")),
-    activeTips: plant.axes.filter((axis) => axis.state !== "arrested").length,
-    arrestedTips: plant.axes.filter((axis) => axis.state === "arrested").length,
-    suppressedBuds: plant.buds.filter((bud) => bud.state === "suppressed")
-      .length,
-  };
+  return p;
 }

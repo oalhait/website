@@ -1,8 +1,39 @@
 # Natural plant growth core
 
-## Current developmental experiment
+## Shared development core (version 3)
 
-The [development lab](http://localhost:3000/experiments/tree-playground/growth) now runs the separate `development.ts` engine, with version 2 snapshots. The original engine and lemon/buckbrush comparisons remain available in the [previous lab](http://localhost:3000/experiments/tree-playground/growth/legacy); the version 1 API below is unchanged.
+The [shared development study](http://localhost:3000/experiments/tree-playground/growth/shared) runs California juniper and bean through the same TypeScript loop in `development.ts`. `development-species.ts` supplies distinct developmental definitions; `development-geometry.ts` derives renderable stems, stalks and leaf faces from the resulting state. Neither the core nor geometry adapter branches on species names. This is an experimental generative development model, not a calibrated biological simulator or a Helios port.
+
+```ts
+import { createPlantModel, advancePlantModel } from './development.ts';
+import { juniperDefinition } from './development-species.ts';
+
+const initial = createPlantModel(juniperDefinition, 17);
+const spray = advancePlantModel(initial, 150);
+const continued = advancePlantModel(spray, 150, query => ({
+  light: 0.7, water: 1, temperatureC: 22,
+}));
+```
+
+The starting object contains one partly expanded node and its candidate buds. It does not simulate germination. Coordinates are **plant-local, Z-up, millimeters**; time advances in whole, uncalibrated model days. These units differ from the legacy API below. The provider receives `{ day, organId, kind, position }` for apices and unresolved buds. A scene adapter must transform positions and calculate exposure; the engine does not ray-trace a sun. Without a provider, light and water are 1 and temperature is 22°C. Conditions supplied on a later call affect only that call's future days.
+
+The daily loop expands existing internodes and leaves independently, initiates nodes at each active apex, transitions completed units into rest or terminal completion, then evaluates unresolved buds. It updates attachment positions as supporting internodes elongate. Leaf lifespan and bud viability run on elapsed days, including during environmental pauses. Mature leaf shedding does not imply death of an axis or the plant.
+
+Species definitions provide leaf slots and phyllotaxis, simple or trifoliate foliage, geometry templates, initiation and expansion rates, finite growth-unit sizes, rest durations, next shoot types and bud policies. Juniper's ordinary shoots can branch and renew; they are not a permanently sterile terminal category. Bean changes from two opposite simple leaves to compound foliage on a continuing axis and eventually completes a prescribed vegetative program. It has no flowers, fruit or annual whole-plant senescence model.
+
+Bud delay, release threshold and child type are sampled once from the seed. Unreleased buds remain eligible until their viability window expires. Readiness is relative axis activity × environmental capacity × an apical-inhibition factor; eligible buds compete by readiness minus threshold for a **prescribed per-unit lateral allowance**. Child activity is reduced by a species parameter. These are explicit architecture hypotheses, not a carbon allocation model. Capacity is `min(light, water) × max(0, 1 − abs(temperature − optimum) / range)`; there is no photosynthesis, interception, self-shading, root feedback or calibrated climate response.
+
+States retain identities, parent attachments, organ ages, growth-unit membership, bud fate, last decision inputs and transition events. `advancePlantModel` returns a new state. Seeded replay, batching and continuation from trusted JSON snapshots reproduce the same trajectory in one JS runtime. Providers are not serialized, and there is no full environmental sample log or arbitrary-import validator; replaying a dynamic scene from day zero requires the same input sequence. Last-bit cross-runtime math may differ, so the SVG layer rounds presentation values independently.
+
+Computational limits are 1,000 days, 3,000 nodes and 300 axes, optionally lowered on creation. A limit produces `status: "capacity"`, a `capacity-limit` event and the actual reached day. `running` means the engine can continue, not that every shoot is active or the plant is biologically alive. Public definitions reject invalid ranges, missing transitions, unsupported leaflet counts and subdaily node intervals. Secondary thickening, mechanics and wiring are absent.
+
+The viewer compares unfiltered seeds 1–8 at days 0, 5, 15, 30, 75, 150 and 300. The main view can fit a specimen or use the ensemble's shared scale; the timeline and seed skeletons always use shared scale. All camera changes affect rendering only. Changing the light selector rebuilds the **whole history** under that constant input. The inspector distinguishes unit rest, incomplete expansion, branch allocation, threshold inhibition and bud expiry; JSON export captures the inspected plant.
+
+Full-input day-300 software audit: juniper seeds 1–8 produced 64–124 axes and 464–941 nodes; bean produced 5–16 axes and 35–102 nodes. None hit a computational limit. These numbers establish nontrivial seeded development, not plausible rates or a natural mature form. The next evidence gap is species branching/renewal calibration and spatial competition, not another increase in node caps.
+
+## Historical developmental experiment (version 2)
+
+The [development lab](http://localhost:3000/experiments/tree-playground/growth) runs `development-legacy.ts`, with version 2 snapshots. Its API is re-exported by `development.ts` for compatibility. The original engine and lemon/buckbrush comparisons remain available in the [previous lab](http://localhost:3000/experiments/tree-playground/growth/legacy); the version 1 API below is unchanged.
 
 ```ts
 import {

@@ -1,0 +1,60 @@
+.scope { padding: 12px 16px; border-left: 3px solid #8b9f74; background: #dfe7d8; }
+.controls { display: grid; grid-template-columns: 1.5fr .6fr .8fr 1.3fr; gap: 20px; padding: 20px 0; }
+.controls label, .inspector label { display: grid; gap: 8px; font-size: 12px; min-width: 0; }
+.controls select, .inspector select { width: 100%; min-width: 0; }
+.toolbar, .buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.toolbar { justify-content: space-between; margin: 0 0 18px; }
+.buttons button { font-size: 11px; }
+.toolbar button[aria-pressed="true"], .gallery button[aria-pressed="true"], .timeline button[aria-pressed="true"] { border-color: #536d44; background: #dbe4d4; }
+.workspace { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(310px, 1fr); gap: 24px; align-items: start; }
+.specimen { margin: 0; padding: 22px; background: #f3f5ee; border: 1px solid #c4cebb; border-radius: 8px; position: sticky; top: 18px; }
+.specimen figcaption { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; }
+.specimen figcaption span { color: #6d7b63; }
+.drawing { height: clamp(320px, 38vw, 580px); }
+.drawing svg { width: 100%; height: 100%; }
+.viewControls { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin: 14px 0; }
+.viewControls label { display: grid; grid-template-columns: 1fr auto; gap: 8px; font-size: 11px; }
+.viewControls input { grid-column: 1/-1; width: 100%; accent-color: #637e50; }
+.specimen p { font-size: 11px; margin-bottom: 0; }
+.inspector { padding: 16px 0; min-width: 0; }
+.metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding-block: 16px; border-block: 1px solid #bfccb8; margin: 20px 0; }
+.metrics dt { font-size: 10px; color: #6c7f5e; min-height: 26px; }
+.metrics dd { font: 25px 'Iowan Old Style', serif; margin: 0; }
+.facts { font-size: 12px; display: grid; gap: 10px; margin: 18px 0; }
+.facts div { display: flex; justify-content: space-between; gap: 12px; }
+.facts dt { color: #78826e; }
+.facts dd { margin: 0; text-align: right; }
+.buds { display: grid; gap: 8px; margin: 12px 0; }
+.buds > div { padding: 12px; border: 1px solid #c6d0bd; border-radius: 5px; }
+.buds strong { font-size: 12px; }
+.buds p { margin: 5px 0; font-size: 11px; }
+.buds small { display: block; color: #73806a; font-size: 10px; }
+.buds button { font-size: 11px; margin-top: 8px; }
+.inspector details { margin: 18px 0; font-size: 12px; }
+.inspector summary { cursor: pointer; }
+.events { max-height: 240px; overflow: auto; padding: 0 0 0 22px; }
+.events li { margin: 10px 0; line-height: 1.5; }
+.section { margin-top: 36px; padding-top: 28px; border-top: 1px solid #bfcdb5; }
+.gallery, .timeline { display: grid; gap: 12px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.timeline { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.gallery button, .timeline button { text-align: left; min-width: 0; padding: 14px; display: grid; gap: 8px; }
+.gallery span, .timeline span { font-size: 10px; letter-spacing: 1px; }
+.gallery strong, .timeline strong { font-size: 11px; font-weight: 400; }
+.gallery svg, .timeline svg { width: 100%; height: 170px; }
+.timeline svg { height: 230px; }
+.method { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; margin-top: 36px; padding-top: 28px; border-top: 1px solid #bfcdb5; }
+.method a { font-size: 12px; }
+@media(max-width: 900px) { .workspace { grid-template-columns: minmax(0, 1.2fr) minmax(280px, 1fr); gap: 16px; } .specimen { padding: 16px; } .metrics { grid-template-columns: repeat(2, 1fr); } .method { grid-template-columns: 1fr; gap: 16px; } }
+@media(max-width: 680px) {
+  .controls { grid-template-columns: 1fr 1fr; gap: 16px; }
+  .workspace { grid-template-columns: 1fr; }
+  .specimen { position: static; }
+  .drawing { height: 340px; }
+  .metrics { grid-template-columns: repeat(4, 1fr); }
+  .gallery { grid-template-columns: 1fr 1fr; }
+  .gallery svg { height: 145px; }
+  .timeline { gap: 6px; }
+  .timeline button { padding: 8px; }
+  .timeline svg { height: 125px; }
+  .timeline strong { font-size: 10px; }
+}
