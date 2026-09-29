@@ -29,7 +29,7 @@ Computational limits are 1,000 days, 3,000 nodes and 300 axes, optionally lowere
 
 The viewer compares unfiltered seeds 1–8 at days 0, 5, 15, 30, 75, 150 and 300. The main view can fit a specimen or use the ensemble's shared scale; the timeline and seed skeletons always use shared scale. All camera changes affect rendering only. Changing the light selector rebuilds the **whole history** under that constant input. The inspector distinguishes unit rest, incomplete expansion, branch allocation, threshold inhibition and bud expiry; JSON export captures the inspected plant.
 
-Full-input day-300 software audit: juniper seeds 1–8 produced 64–124 axes and 464–941 nodes; bean produced 5–16 axes and 35–102 nodes. None hit a computational limit. These numbers establish nontrivial seeded development, not plausible rates or a natural mature form. The next evidence gap is species branching/renewal calibration and spatial competition, not another increase in node caps.
+Full-input day-300 software audit: juniper seeds 1–8 produced 64–124 axes and 464–941 nodes; bean produced 5–16 axes and 35–102 nodes. None hit a computational limit. These numbers establish nontrivial seeded development, not plausible rates or a natural mature form. The next evidence gap is species branching/renewal calibration and spatial competition, not another increase in node caps. The current juniper defaults also impose an implicit depth ceiling: activity falls by 0.65 per generation, so depth-four axes have maximum bud readiness 0.1785, below the minimum threshold 0.2. They can renew but cannot produce depth-five children; this is a model limitation, not observed biology.
 
 ## Historical developmental experiment (version 2)
 
