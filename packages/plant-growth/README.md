@@ -141,3 +141,9 @@ Primary elongation, leaf expansion, and thickening share one funded realization 
 Optional ledger fields `woodVolumeDemandMm3` and `woodVolumeRealizedMm3` report only the secondary component of potential and realized volume increase. They exclude elongation at the old radius; the length/radius cross-term belongs to the secondary component. The existing `construction` field remains the total resource debit. Radius changes can move leaf bases with the stem surface, but they preserve leaf dimensions and branch centerline attachments.
 
 This follows Helios' use of supported foliage and changes in wood volume as useful modeling concepts. It does not reproduce Helios' complete girth/carbohydrate implementation, its age adjustments, its minimum growth factor, or its almond-related parameter values. Geometry accounting alone does not validate cambial growth in California juniper.
+
+### Branch quota experiment
+
+`ResourceGrowthOptions` also accepts `budExperiment: { unitQuota: 'enforced' | 'bypassed' }`. Omission and `enforced` retain the original result exactly. `bypassed` skips only the cumulative growth-unit branch allowance. Bud age, leaf expansion, local-light readiness, shoot types, resource funding, maintenance deficits and capacity limits still apply. The prescribed-capacity development path is unchanged.
+
+This is an ablation: it measures the consequence of removing one rule. It is not a substitute for bud competence, branch selection or species calibration. More branches can reach a computational limit before the requested step. Save the option with the other growth conditions for continuation. The app's [paired study](http://localhost:3000/experiments/tree-playground/growth/branching) compares all eight seeds using the same conditions, scale and camera; the young-plant inspector also exposes the policy and includes it in exports.

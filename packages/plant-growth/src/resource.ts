@@ -88,7 +88,10 @@ export type ResourceHistory = {
 };
 export type ResourceAdvanceResult = { plant: PlantModel; resource: ResourceState; diagnostics: ResourceHistory[] };
 export type ResourceInputProvider = (plant: PlantModel, day: number) => ResourceDayInput;
-export type ResourceGrowthOptions = { wood?: WoodThickeningOptions };
+export type ResourceGrowthOptions = {
+  wood?: WoodThickeningOptions;
+  budExperiment?: { unitQuota: 'enforced' | 'bypassed' };
+};
 
 const EPSILON = 1e-12;
 
@@ -105,7 +108,11 @@ function factor(value: number, label: string) {
 }
 function validateResourceGrowthOptions(options?: ResourceGrowthOptions) {
   if (options === undefined) return options;
-  if (!options || typeof options !== 'object' || Array.isArray(options) || Object.keys(options).some(key => key !== 'wood')) throw new Error('Invalid resource growth options');
+  if (!options || typeof options !== 'object' || Array.isArray(options) || Object.keys(options).some(key => key !== 'wood' && key !== 'budExperiment')) throw new Error('Invalid resource growth options');
+  if (options.budExperiment !== undefined) {
+    const experiment = options.budExperiment;
+    if (!experiment || typeof experiment !== 'object' || Array.isArray(experiment) || Object.keys(experiment).some(key => key !== 'unitQuota') || (experiment.unitQuota !== 'enforced' && experiment.unitQuota !== 'bypassed')) throw new Error('Invalid resource bud experiment options');
+  }
   if (options.wood === undefined) return options;
   const wood = options.wood;
   if (!wood || typeof wood !== 'object' || Array.isArray(wood) || Object.keys(wood).some(key => key !== 'leafSurfaceToWoodCrossSectionRatio' && key !== 'maxRadiusIncrementMm')) throw new Error('Invalid resource wood options');
@@ -562,7 +569,7 @@ export function advancePlantModelWithResources(
         const key = `${axis.id}:${node.unit}`;
         if (entries.get(axis.id)!.maintenanceDeficit > EPSILON) {
           bud.state = 'inhibited'; reason = 'maintenance-deficit';
-        } else if ((released.get(key) ?? 0) >= node.quota) {
+        } else if (options?.budExperiment?.unitQuota !== 'bypassed' && (released.get(key) ?? 0) >= node.quota) {
           bud.state = 'inhibited'; reason = 'unit-branch-allocation';
         } else {
           const site = nodeLeafSites(plant, node)[bud.slot], angle = samplePlantRange(plant, `${bud.id}:angle`, shoot.buds.angle) * Math.PI / 180;

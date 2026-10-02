@@ -162,3 +162,52 @@ The bounded follow-up search found no undisturbed, dated California-juniper seri
 The [identified juvenile-foliage photograph](https://www.conifers.org/cu/ju/cal/05.jpg), captioned Rancho Santa Ana Botanic Garden, 2004-04-13 [C3], was visually inspected. It shows projecting, pointed leaves around the shoots, unlike the appressed scales in the mature twig reference. There is no ruler or known plant age in that image. It supports a foliage-form comparison, not a developmental clock or reconstructed branching graph.
 
 A next phase experiment should keep meristem phase separate from structural/leafy shoot role, retain each leaf cohort's identity at initiation, and permit mixed cohorts without rewriting old organs. Compare the present shoot-form control with juvenile-held morphology and an explicitly prescribed transition on one meristem. Under prescribed light with foliage feedback disabled, changing phase alone should preserve the axis graph and old wood. The transition's time must remain a test input until observations support an autonomous rule. This can test representation; it cannot validate the branching program.
+
+## Branch selection: isolate architecture from resource supply — October 2, 2026
+
+The young-juniper definition currently imposes three separate controls. Its leader produces extension axes; extension axes produce ordinary axes; ordinary axes continue producing ordinary axes. Each type also continues into itself. Consequently an ordinary axis cannot become a new framework axis, regardless of light or resources. The per-unit lateral quota is a separate lifetime allowance copied onto the unit's nodes, not a daily release rate. Finally, the positional inhibition rule favors older proximal buds while an axis is active and changes its positional inhibition factor abruptly to one when it rests; activity, environmental capacity and the other eligibility checks still apply. These are inspectable model choices, not established California-juniper development rules.
+
+Helios provides a useful contrast. In the [pinned phytomer creation path](https://github.com/PlantSimulationLab/Helios/blob/da5103dfca17977ddd887abf8bd63ae5d58b4a8a/plugins/plantarchitecture/src/PlantArchitecture.cpp#L1458), non-dormancy bud opportunities receive an activation draw and become active or dead. The [bud-break probability](https://github.com/PlantSimulationLab/Helios/blob/da5103dfca17977ddd887abf8bd63ae5d58b4a8a/plugins/plantarchitecture/src/PlantArchitecture.cpp#L5401) retains positional minimum, maximum and decay parameters. Active buds then pass a [separate delay before child shoot creation](https://github.com/PlantSimulationLab/Helios/blob/da5103dfca17977ddd887abf8bd63ae5d58b4a8a/plugins/plantarchitecture/src/PlantArchitecture.cpp#L9510). This separates opportunity, competence and outgrowth; it does not mean every affordable bud grows, and it is not evidence for California-juniper probabilities. Our current eligible buds instead retry the same threshold decision until release or expiry.
+
+The original experiment design was to first count buds excluded by the quota at the actual decision point, including their full birth demand and the parent's then-available reserve. Count unique buds separately from repeated bud-days. Individually affordable buds are not necessarily jointly affordable. If quota exclusions are material, compare quota enforcement with a funded-only bypass while retaining child types, delays, local-light signals, maintenance, construction costs and computational limits. Preserve the control as the default. Reaching the computational cap under bypass would show that resource accounting alone does not bound branch population within that experiment’s computational envelope; a denser result would not itself validate natural growth.
+
+Use the same eight seeds, conditions, stage labels, scale and camera for both policies. Report capacity stops as censored runs. Measure actual lengths and branching order alongside counts, and distinguish retained wood from low branches with live foliage and continued extension: this engine has no branch-death process, so a branch remaining in the graph does not prove biological survival. After branching diverges, sequential axis IDs may change later random keys; the paired seed is not a guarantee that every later shoot remains a matched counterfactual.
+
+### Observed quota audit and ablation
+
+The passive audit counted 1,212,726 quota-rejected bud-days across juniper seeds 1–8 through step 300. Every rejected candidate was individually affordable at its decision point. Unique rejected buds ranged from 1,986 to 3,380 per seed; repeated bud-days are not additional bud sites. Seed 1 first rejected a candidate at step 22, with 134.353068 uR available and 0.237579 uR required for its complete birth. Instrumented and untouched runs agreed exactly, including resources and diagnostics. This establishes a material quota effect under these conditions, not joint affordability or a biological branching rule.
+
+The public package now supports an explicit `budExperiment.unitQuota` option. Omission or `enforced` preserves the control; `bypassed` skips only the lifetime quota. The [paired browser comparison](http://localhost:3000/experiments/tree-playground/growth/branching) displays all eight seeds at a common scale, with matching camera controls and actual stopping steps. The inspector exports the option with the resumable state.
+
+Both arms used uniform full light, water factor 1, temperature 22°C converted through each species definition, initial mobile reserve 100 uR and storage zero, and the study's relative resource coefficients (source 0.2, leaf/wood/bud maintenance 0.005/0.001/0.001). Funded wood used area ratio 600 and maximum radius increment 0.01 mm. No coefficient is a measured species rate. The unchanged computational limits were 300 axes and 3,000 nodes.
+
+| Species / seed | First differing step | Enforced actual terminal step | Bypassed actual terminal step / axes / nodes |
+| --- | ---: | ---: | --- |
+| Juniper 1 | 22 | 300 | 86 / 300 / 911 |
+| Juniper 2 | 25 | 300 | 95 / 300 / 1,176 |
+| Juniper 3 | 27 | 300 | 89 / 300 / 1,072 |
+| Juniper 4 | 27 | 300 | 96 / 300 / 1,189 |
+| Juniper 5 | 27 | 300 | 95 / 300 / 1,186 |
+| Juniper 6 | 25 | 300 | 96 / 300 / 1,160 |
+| Juniper 7 | 30 | 300 | 99 / 300 / 1,294 |
+| Juniper 8 | 19 | 300 | 90 / 300 / 1,160 |
+| Lemon 1 | 57 | 300 | 188 / 300 / 1,145 |
+| Lemon 2 | 56 | 300 | 185 / 300 / 1,120 |
+| Lemon 3 | 56 | 300 | 182 / 300 / 1,166 |
+| Lemon 4 | 65 | 300 | 186 / 300 / 1,130 |
+| Lemon 5 | 65 | 300 | 189 / 300 / 1,181 |
+| Lemon 6 | 58 | 300 | 191 / 300 / 1,072 |
+| Lemon 7 | 62 | 300 | 186 / 300 / 1,109 |
+| Lemon 8 | 51 | 300 | 180 / 300 / 1,126 |
+
+Every bypassed run stopped at the axis cap and is censored; none represents a completed step-300 trajectory. At step 75, before censoring, juniper averaged 6.4 axes under enforcement and 162.9 under bypass. Lemon averaged 4.9 versus 77.8 at step 150, also before censoring. All 32 runs had zero maintenance deficits. An independent numeric runner checked 220,853 axis-day ledger entries with no closure violations; the largest absolute residual was 9.31e-10 uR. A separate geometry oracle reconciled leaf polygons and stem cylinders with construction charges through 75 steps for both species, with maximum error below 3e-11 uR.
+
+The result shows that resource funding alone does not control branch population within this experiment's computational envelope. It does not establish that either silhouette is biologically correct, that real junipers lack quotas, or that hitting 300 modeled axes is itself unnatural. Abundant resources, prescribed bud sites, positional readiness and the fixed shoot hierarchy remain explicit assumptions. Keep quota enforcement as the default while investigating bud population and activation separately.
+
+### Next distinction: sites, competence and outgrowth
+
+The current engine makes one modeled bud per leaf slot whenever a shoot has child types. The California-juniper descriptions establish leaf arrangement and ordinary/whip morphology, but do not establish that bud population. Our release loop repeatedly compares a bud's changing readiness with its fixed threshold; it does not draw a fresh activation lottery each day.
+
+[Fink's 1984 anatomical study](https://bsapubs.onlinelibrary.wiley.com/doi/10.1002/j.1537-2197.1984.tb12483.x), *American Journal of Botany* 71:44–51, reports persisting meristems in apparently empty axils of six conifers, with subsequent bud formation in some species or treatments. The publisher abstract was inspected; the full paper was not. None of its six species is *Juniperus*. It supports separating axillary potential from developed outgrowth, but supplies no California-juniper occupancy, probability or lifetime.
+
+The next bounded mechanism experiment should represent selected existing axillary sites independently of leaf count, then store a one-time eligibility decision for each modeled bud. Test this first on finite synthetic shoots with terminal children, retaining delay, light, maintenance and full birth funding. A rejected eligibility draw must neither retry every day nor be mislabeled as demonstrated cell death. Preserve old definitions and snapshots exactly when the feature is omitted. This would test a reusable representation inspired by one Helios pathway; it would not yet justify a new juniper default. Delayed differentiation, damage reactivation and ordinary-to-framework transitions remain separate open mechanisms.

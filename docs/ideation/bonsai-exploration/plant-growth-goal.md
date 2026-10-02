@@ -2,6 +2,8 @@
 
 Status: active. This records the goal and evidence required, not a completion claim.
 
+Latest checkpoint: branch-quota comparison, October 2, 2026. See the final checkpoint below and the observed ablation in [validation notes](plant-growth-validation.md).
+
 Omar's objective is a reusable tree-growth package instantiated in the existing app, with trees that develop as credible natural organisms. The first whole-plant target is a **young, unwired California juniper bush with believable development over time** (confirmed October 2, 2026). Multiple species and the package remain part of the objective. Bonsai references can inform anatomy and later intervention work; trained silhouettes cannot validate unwired growth.
 
 ## Required outcome and evidence
@@ -66,3 +68,13 @@ Root verification independently reconciled actual geometry and construction over
 Desktop and mobile controls expose the option, the secondary volume charge, and resumable growth options. The live juniper scene at step 150 had all eight seeds available; seed 1 had 15 axes, 102 nodes and a 0.50 mm base radius. At step 300 it had 56 axes, 630 nodes and a 1.13 mm base radius. The live uniform lemon seed 1 reached step 300 with 16 axes, 138 nodes and a 2.72 mm base radius. These are outputs under the displayed experimental settings, not biological targets or calibrated ages.
 
 The visual review still shows a strongly prescribed central leader and lateral hierarchy. Funded thickening increases stem radii but does not establish a natural young bush or validate mechanical strength. The next structural investigation isolates per-unit branch quotas from fixed shoot-type transitions and bud release timing; removing quotas is an experiment, not a presumed biological correction. Juvenile leaf-cohort preservation remains a separate requirement because changing leaf dimensions also changes resource income. The overall goal remains active.
+
+## Branch-quota checkpoint — October 2, 2026
+
+The package now exposes an opt-in quota bypass that preserves every other release and funding check. A [paired study](http://localhost:3000/experiments/tree-playground/growth/branching) compares all eight seeds for both young species at a shared scale. The inspector also exposes the option and includes it in resumable exports. Existing callers retain quota enforcement.
+
+The passive audit found repeated exclusions of individually affordable buds. In the subsequent 32-run comparison, every control reached step 300; every bypass reached the unchanged 300-axis cap first (juniper steps 86–99, lemon 180–191). No maintenance deficit occurred. These censored results show that funding alone does not select branch population under the current abundant-source conditions. They do not validate either architecture. The [validation notes](plant-growth-validation.md) preserve conditions, per-seed outcomes and the distinction between a computational cap and biological evidence.
+
+All 350 repository tests, TypeScript and changed-source lint passed. Desktop and mobile interactions were exercised, including species, age, camera, foliage and capacity labels. A real browser export with bypass and funded wood resumed from step 75 to 76 in an isolated installed package: topology and nonnumeric state matched fresh replay; maximum numeric difference across runtimes was 2.28e-13. Independent geometry and ledger checks also passed.
+
+The next structural experiment separates modeled axillary sites from leaf count and one-time bud eligibility from later outgrowth. It should begin with finite synthetic fixtures, preserving the present species defaults. California-juniper bud occupancy, delayed differentiation and framework reiteration still lack calibration; a denser rendering cannot supply it. The goal remains active.

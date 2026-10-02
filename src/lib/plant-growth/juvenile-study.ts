@@ -13,6 +13,7 @@ export type StudySettings = {
   water: number;
   temperatureC: number;
   wood: boolean;
+  budExperiment?: 'enforced' | 'bypassed';
   resource?: { sourceRate: number; initialReserve: number };
 };
 export type StudyFrame = { requestedDay: number; plant: PlantModel; leafLight: LeafLightMetrics; diagnostic?: PlantSceneStepDiagnostic; resource?: ResourceState; resourceDiagnostic?: ResourceHistory };
@@ -31,7 +32,10 @@ export function studyResourceCoefficients(settings: NonNullable<StudySettings['r
 }
 
 export function studyResourceOptions(settings: StudySettings): ResourceGrowthOptions {
-  return settings.wood ? { wood: woodOptions } : {};
+  return {
+    ...(settings.wood ? { wood: woodOptions } : {}),
+    ...(settings.budExperiment ? { budExperiment: { unitQuota: settings.budExperiment } } : {}),
+  };
 }
 
 export function studyScene(settings: StudySettings): PlantSceneConfiguration {
@@ -59,6 +63,7 @@ export function studyScene(settings: StudySettings): PlantSceneConfiguration {
 export function* iterateStudySpecimen(definition: PlantDefinition, seed: number, settings: StudySettings, ages: readonly number[] = studyAges): Generator<StudyFrame> {
   if (ages.some((day, i) => !Number.isSafeInteger(day) || day < 0 || day > 1000 || (i > 0 && day <= ages[i - 1]))) throw new Error('Study ages must be increasing whole model days in 0–1000');
   if (!['uniform', 'sky', 'wall'].includes(settings.environment)) throw new Error('Unknown study environment');
+  if (settings.budExperiment && !settings.resource) throw new Error('Bud experiments require the resource mode');
   let plant = createPlantModel(definition, seed);
   let resource = settings.resource ? createResourceState(plant, { mobileU: settings.resource.initialReserve, storageU: 0 }) : undefined;
   let resourceDiagnostic: ResourceHistory | undefined;

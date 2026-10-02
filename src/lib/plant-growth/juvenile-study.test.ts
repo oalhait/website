@@ -102,3 +102,16 @@ test('study exports retain scene, coefficients and pools for exact resource cont
   assert.equal('resource' in controlExport, false);
   assert.throws(() => createStudyExport(control, conditions), /resource mode/);
 });
+
+test('resource study forwards quota policy and saves it for continuation', () => {
+  const definition = structuredClone(beanDefinition);
+  const root = definition.shoots[definition.rootType];
+  Object.assign(root.buds, { maxLaterals: [0, 0], delay: [0, 0], threshold: [0, 0], apicalControl: 0 });
+  const conditions: StudySettings = { ...settings, resource: { sourceRate: 0.2, initialReserve: 10000 }, budExperiment: 'bypassed' };
+  const bypass = growStudySpecimen(definition, 1, conditions, [12])[0];
+  const control = growStudySpecimen(definition, 1, { ...conditions, budExperiment: 'enforced' }, [12])[0];
+  assert.equal(control.plant.axes.length, 1);
+  assert.ok(bypass.plant.axes.length > 1);
+  assert.deepEqual(createStudyExport(bypass, conditions).growthOptions?.budExperiment, { unitQuota: 'bypassed' });
+  assert.throws(() => growStudySpecimen(definition, 1, { ...settings, budExperiment: 'bypassed' }, [12]), /resource/);
+});
