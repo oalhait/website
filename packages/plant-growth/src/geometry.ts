@@ -4,7 +4,7 @@ import type { Vec3 } from './index.js';
 import { add, cross, mul, random, unit } from './geometry-utils.js';
 
 export type ModelLine = { axisId: string; nodeId: string; start: Vec3; end: Vec3; radius: number; young: boolean };
-export type ModelLeaf = { axisId: string; nodeId: string; base: Vec3; faces: Vec3[][]; fraction: number; shade: number };
+export type ModelLeaf = { id: string; axisId: string; nodeId: string; base: Vec3; faces: Vec3[][]; fraction: number; shade: number };
 export type ModelGeometry = { stems: ModelLine[]; stalks: ModelLine[]; leaves: ModelLeaf[] };
 
 export function modelGeometry(p: PlantModel): ModelGeometry {
@@ -35,7 +35,7 @@ export function modelGeometry(p: PlantModel): ModelGeometry {
         const faces = broad
           ? [[base, left, ridge], [base, ridge, right], [left, point(.76, -s.leaf.width * .33, 0), ridge], [ridge, point(.76, s.leaf.width * .33, 0), right], [point(.76, -s.leaf.width * .33, 0), tip, ridge], [ridge, tip, point(.76, s.leaf.width * .33, 0)]]
           : [[base, left, ridge], [base, ridge, right], [left, tip, ridge], [ridge, tip, right]];
-        g.leaves.push({ ...common, base, faces, fraction: scale, shade: random(p.seed, `${n.id}:${site.slot}:shade`) });
+        g.leaves.push({ id: `leaf:${n.id}:${site.slot}:${leaflet}`, ...common, base, faces, fraction: scale, shade: random(p.seed, `${n.id}:${site.slot}:shade`) });
       }
     }
   }

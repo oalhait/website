@@ -3,7 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "files": ["dist", "README.md"],
+  "files": [
+    "dist",
+    "README.md"
+  ],
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
@@ -19,7 +22,15 @@
       "types": "./dist/geometry.d.ts",
       "import": "./dist/geometry.js"
     },
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./environment": {
+      "types": "./dist/environment.d.ts",
+      "import": "./dist/environment.js"
+    },
+    "./wood": {
+      "types": "./dist/wood.d.ts",
+      "import": "./dist/wood.js"
+    }
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
