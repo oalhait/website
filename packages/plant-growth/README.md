@@ -147,3 +147,20 @@ This follows Helios' use of supported foliage and changes in wood volume as usef
 `ResourceGrowthOptions` also accepts `budExperiment: { unitQuota: 'enforced' | 'bypassed' }`. Omission and `enforced` retain the original result exactly. `bypassed` skips only the cumulative growth-unit branch allowance. Bud age, leaf expansion, local-light readiness, shoot types, resource funding, maintenance deficits and capacity limits still apply. The prescribed-capacity development path is unchanged.
 
 This is an ablation: it measures the consequence of removing one rule. It is not a substitute for bud competence, branch selection or species calibration. More branches can reach a computational limit before the requested step. Save the option with the other growth conditions for continuation. The app's [paired study](http://localhost:3000/experiments/tree-playground/growth/branching) compares all eight seeds using the same conditions, scale and camera; the young-plant inspector also exposes the policy and includes it in exports.
+
+### Bud sites and birth eligibility
+
+Two optional fields in each `ShootDefinition.buds` separate modeled bud sites from later release:
+
+```ts
+shoot.buds.opportunities = { leafSlots: [0, 2] };
+shoot.buds.competence = { mode: 'at-birth', probability: 0.5 };
+```
+
+The site list selects distinct existing leaf axils; it does not change leaves. Slots retain their original IDs and attachment directions. An empty list creates no buds, while omission retains one bud per leaf slot for shoots with child types. Accessory, adventitious and newly differentiated dormant meristems are not represented by this selector.
+
+The competence probability is an experimental eligibility rule, sampled once using the plant seed and bud ID. Each bud stores `birthCompetence` with its probability, draw and result. Probability zero excludes every modeled bud; one preserves the old release behavior apart from metadata. An excluded bud remains inhibited until its ordinary expiry and still incurs the existing nondead-bud maintenance cost. Exclusion is not a biological cell-death claim. Eligible buds still require maturity, sufficient readiness, an available quota when enforced, and full funding in resource mode. Eligibility does not grant later growth resources.
+
+Both development paths use these fields. Omission preserves legacy state shape and behavior. Existing buds are never resampled if a definition changes; the rule affects subsequent formation only. Previewing an unfunded node is deterministic and does not persist decisions. Metadata is readonly in TypeScript and preserved by the engine, but the serializable object is not runtime-frozen. Save the complete plant definition and bud state with the ordinary continuation data.
+
+The young-plant inspector's **Bud eligibility at formation** control applies one probability to every shoot type and restarts the specimen. Its values are sensitivity inputs, not measured juniper or lemon probabilities. The core permits separate rules per shoot type; no species default changes with this experiment. The inspector reports selected-axis birth decisions, release and expiry separately.

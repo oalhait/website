@@ -8,7 +8,12 @@ export type ShootDefinition = {
   nextType: string | null; curvature: number; upward: number;
   activity?: number; role?: string;
   leaf: { slots: number; leaflets: 1 | 3; length: Range; width: number; form: 'scale' | 'awl' | 'broad'; petiole: number; lifespan: number };
-  buds: { delay: Range; threshold: Range; apicalControl: number; maxLaterals: Range; viability: number; angle: Range; activity: number; children: { type: string; weight: number }[] };
+  buds: {
+    delay: Range; threshold: Range; apicalControl: number; maxLaterals: Range; viability: number; angle: Range; activity: number;
+    children: { type: string; weight: number }[];
+    opportunities?: { leafSlots: number[] };
+    competence?: { mode: 'at-birth'; probability: number };
+  };
 };
 export type PlantDefinition = {
   id: string; name: string; rootType: string; direction: Vec3;
@@ -36,6 +41,7 @@ export type ModelBud = {
   id: string; axisId: string; nodeIndex: number; slot: number; formedDay: number;
   delay: number; threshold: number; childType: string; state: 'waiting' | 'inhibited' | 'released' | 'dead';
   reason: string; childAxisId: string | null;
+  readonly birthCompetence?: Readonly<{ mode: 'at-birth'; probability: number; draw: number; eligible: boolean }>;
   decision: { day: number; readiness: number; capacity: number; distalNodes: number; environment: ModelEnvironment } | null;
 };
 export type ModelEvent = { day: number; axisId: string; organId: string; reason: string };
@@ -56,6 +62,20 @@ export type NodePreview = { node: ModelNode; buds: ModelBud[] };
 export type AxisPreview = { axis: ModelAxis; node: ModelNode; buds: ModelBud[] };
 
 export const samplePlantRange = (p: PlantModel, key: string, range: Range) => sample(p, key, range);
+
+function validateBudFormation(s: ShootDefinition) {
+  const opportunities = s.buds.opportunities;
+  if (opportunities !== undefined) {
+    if (!opportunities || typeof opportunities !== 'object' || Array.isArray(opportunities) || Object.keys(opportunities).some(key => key !== 'leafSlots')) throw new Error('Invalid bud opportunities');
+    const slots = opportunities.leafSlots;
+    if (!Array.isArray(slots) || Array.from(slots).some(slot => !Number.isSafeInteger(slot) || slot < 0 || slot >= s.leaf.slots) || new Set(slots).size !== slots.length) throw new Error('Invalid bud opportunities');
+  }
+  const competence = s.buds.competence;
+  if (competence !== undefined) {
+    if (!competence || typeof competence !== 'object' || Array.isArray(competence) || Object.keys(competence).some(key => key !== 'mode' && key !== 'probability')) throw new Error('Invalid bud competence');
+    if (competence.mode !== 'at-birth' || !Number.isFinite(competence.probability) || competence.probability < 0 || competence.probability > 1) throw new Error('Invalid bud competence');
+  }
+}
 
 function validateDefinition(d: PlantDefinition) {
   const positive = (v: number, label: string, zero = false) => {
@@ -84,6 +104,7 @@ function validateDefinition(d: PlantDefinition) {
     [s.radius, s.interval, s.stemRate, s.leafRate, s.leaf.width, s.leaf.lifespan, s.buds.viability, s.buds.activity].forEach(v => positive(v, 'growth parameter'));
     [s.phase, s.curvature, s.upward, s.leaf.petiole, s.buds.apicalControl].forEach(v => positive(v, 'growth parameter', true));
     if (![s.leaf.slots, s.leaf.leaflets].every(v => Number.isSafeInteger(v) && v > 0 && v <= 12)) throw new Error('Invalid leaf arrangement');
+    validateBudFormation(s);
     if (s.interval < 1 || s.buds.activity > 1 || s.buds.angle[1] > 180 || ![1, 3].includes(s.leaf.leaflets)) throw new Error('Unsupported growth parameter');
     if (!['scale', 'awl', 'broad'].includes(s.leaf.form)) throw new Error('Invalid leaf form');
     if (s.nextType !== null && !d.shoots[s.nextType]) throw new Error('Unknown shoot transition');
@@ -170,13 +191,18 @@ export function previewNode(p: PlantModel, a: ModelAxis): NodePreview | null {
     start: { ...origin }, end: { ...origin }, leafState: 'expanding',
   };
   const buds: ModelBud[] = [];
-  if (s.buds.children.length) for (let slot = 0; slot < s.leaf.slots; slot++) {
+  const slots = s.buds.opportunities?.leafSlots ?? Array.from({ length: s.leaf.slots }, (_, slot) => slot);
+  if (s.buds.children.length) for (const slot of [...slots].sort((a, b) => a - b)) {
     const budId = `${id}:bud-${slot}`, total = s.buds.children.reduce((sum, c) => sum + c.weight, 0);
     let choice = random(p.seed, `${budId}:type`) * total;
     const child = s.buds.children.find(c => (choice -= c.weight) < 0) ?? s.buds.children.at(-1)!;
+    const competence = s.buds.competence, draw = competence ? random(p.seed, `${budId}:competence`) : undefined;
+    const birthCompetence = competence ? { mode: competence.mode, probability: competence.probability, draw: draw!, eligible: competence.probability === 1 || (competence.probability > 0 && draw! < competence.probability) } : undefined;
+    const ineligible = birthCompetence?.eligible === false;
     buds.push({ id: budId, axisId: a.id, nodeIndex: index, slot, formedDay: p.day,
       delay: sample(p, `${budId}:delay`, s.buds.delay), threshold: sample(p, `${budId}:threshold`, s.buds.threshold),
-      childType: child.type, state: 'waiting', reason: 'bud-immature', childAxisId: null, decision: null });
+      childType: child.type, state: ineligible ? 'inhibited' : 'waiting', reason: ineligible ? 'birth-competence-ineligible' : 'bud-immature', childAxisId: null, decision: null,
+      ...(birthCompetence ? { birthCompetence } : {}) });
   }
   return { node, buds };
 }
@@ -271,6 +297,7 @@ function developBuds(p: PlantModel, environment: EnvironmentProvider) {
     b.decision = { day: p.day, readiness, capacity: c, distalNodes: distal, environment: { ...e } };
     let reason: string;
     if (p.day - b.formedDay >= s.buds.viability) { b.state = 'dead'; reason = 'bud-expired'; }
+    else if (b.birthCompetence?.eligible === false) { b.state = 'inhibited'; reason = 'birth-competence-ineligible'; }
     else if (p.day - b.formedDay < b.delay || n.leafFraction < 0.6) { b.state = 'waiting'; reason = 'bud-immature'; }
     else if (c <= 0) { b.state = 'inhibited'; reason = 'environment-limited'; }
     else if (readiness < b.threshold) { b.state = 'inhibited'; reason = 'below-bud-threshold'; }

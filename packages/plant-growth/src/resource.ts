@@ -555,6 +555,7 @@ export function advancePlantModelWithResources(
         bud.decision = { day: plant.day, readiness, capacity, distalNodes: distal, environment: environmentForResource(plant, water, temperature) };
         let reason = 'bud-immature';
         if (plant.day - bud.formedDay >= shoot.buds.viability) { bud.state = 'dead'; reason = 'bud-expired'; }
+        else if (bud.birthCompetence?.eligible === false) { bud.state = 'inhibited'; reason = 'birth-competence-ineligible'; }
         else if (plant.day - bud.formedDay < bud.delay || node.leafFraction < 0.6) { bud.state = 'waiting'; reason = 'bud-immature'; }
         else if (capacity <= 0) { bud.state = 'inhibited'; reason = 'environment-limited'; }
         else if (readiness < bud.threshold) { bud.state = 'inhibited'; reason = 'below-bud-threshold'; }

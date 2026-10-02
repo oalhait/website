@@ -211,3 +211,24 @@ The current engine makes one modeled bud per leaf slot whenever a shoot has chil
 [Fink's 1984 anatomical study](https://bsapubs.onlinelibrary.wiley.com/doi/10.1002/j.1537-2197.1984.tb12483.x), *American Journal of Botany* 71:44–51, reports persisting meristems in apparently empty axils of six conifers, with subsequent bud formation in some species or treatments. The publisher abstract was inspected; the full paper was not. None of its six species is *Juniperus*. It supports separating axillary potential from developed outgrowth, but supplies no California-juniper occupancy, probability or lifetime.
 
 The next bounded mechanism experiment should represent selected existing axillary sites independently of leaf count, then store a one-time eligibility decision for each modeled bud. Test this first on finite synthetic shoots with terminal children, retaining delay, light, maintenance and full birth funding. A rejected eligibility draw must neither retry every day nor be mislabeled as demonstrated cell death. Preserve old definitions and snapshots exactly when the feature is omitted. This would test a reusable representation inspired by one Helios pathway; it would not yet justify a new juniper default. Delayed differentiation, damage reactivation and ordinary-to-framework transitions remain separate open mechanisms.
+
+### Birth-eligibility experiment: implemented result
+
+The package now implements optional axillary-slot selection and a persistent birth-eligibility draw in both growth paths. Synthetic finite-shoot fixtures verify independent leaf geometry, original axil attachments, no repeated draws, ordinary expiry and maintenance, complete birth funding, and separately funded subsequent elongation. Existing species definitions are unchanged. The inspector exposes a common probability across shoot types and restarts growth when it changes; the complete definition and decisions are exported.
+
+The sensitivity run used the same uniform, abundant-resource conditions as the quota ablation, with quota bypass and funded wood enabled. It tested probabilities 0.25, 0.5 and 1 across both species and all eight seeds, without choosing a probability from appearance.
+
+| Species | Synthetic probability | Actual terminal steps, seeds 1–8 | Completed step 300 |
+| --- | ---: | --- | ---: |
+| Juniper | 0.25 | 177, 174, 161, 179, 150, 160, 178, 155 | 0/8 |
+| Juniper | 0.5 | 119, 115, 117, 120, 117, 119, 125, 110 | 0/8 |
+| Juniper | 1 | 86, 95, 89, 96, 95, 96, 99, 90 | 0/8 |
+| Lemon | 0.25 | 300, 300, 300, 300, 300, 300, 300, 300 | 8/8 |
+| Lemon | 0.5 | 276, 248, 265, 266, 251, 291, 300, 253 | 1/8 |
+| Lemon | 1 | 188, 185, 182, 186, 189, 191, 186, 180 | 0/8 |
+
+The remaining 39 of 48 runs reached the unchanged 300-axis cap and are censored. At step 75, before censoring, mean juniper axis counts were 14.0, 47.5 and 162.9 respectively. All runs had zero maintenance deficits and zero ledger-closure violations (maximum absolute residual 1.16e-9 uR). Probability-one results matched every common structural, geometric, reserve and deficit metric from the prior bypass comparison for all 16 species/seed pairs at all four snapshots, within relative tolerance 1e-8. This is a metric comparison, not a full-state equality claim.
+
+Root verification separately established exact default preservation against the previous compiled package through step 300 for both species, seeds 1 and 5, with funded wood. The actual browser's juniper seed 1 at step 75 and probability 0.5 had 43 axes and 113 nodes. Its root axis held 33 birth decisions: 15 eligible, 18 excluded and 6 released. A probability-zero lemon reached step 300 with one axis and 15 nodes; 15 buds were excluded, one had expired and none released. These observations distinguish eligibility, expiry and shoot formation without treating a bud as a new branch merely because it exists.
+
+Lower probabilities delay branching and capacity stops, but do not change the prescribed shoot-type hierarchy. Every tested juniper probability still reached the cap before step 300. This does not identify a correct natural branching frequency or justify selecting a smaller probability until a silhouette looks attractive. Structural differentiation, persistence of growth, foliage phase and real-specimen comparisons remain necessary; an independent bud-fate rule is a reusable capability, not a completed plant-genesis model.

@@ -2,7 +2,7 @@
 
 Status: active. This records the goal and evidence required, not a completion claim.
 
-Latest checkpoint: branch-quota comparison, October 2, 2026. See the final checkpoint below and the observed ablation in [validation notes](plant-growth-validation.md).
+Latest checkpoint: bud sites and birth eligibility, October 2, 2026. See the final checkpoint below and the sensitivity results in [validation notes](plant-growth-validation.md).
 
 Omar's objective is a reusable tree-growth package instantiated in the existing app, with trees that develop as credible natural organisms. The first whole-plant target is a **young, unwired California juniper bush with believable development over time** (confirmed October 2, 2026). Multiple species and the package remain part of the objective. Bonsai references can inform anatomy and later intervention work; trained silhouettes cannot validate unwired growth.
 
@@ -78,3 +78,13 @@ The passive audit found repeated exclusions of individually affordable buds. In 
 All 350 repository tests, TypeScript and changed-source lint passed. Desktop and mobile interactions were exercised, including species, age, camera, foliage and capacity labels. A real browser export with bypass and funded wood resumed from step 75 to 76 in an isolated installed package: topology and nonnumeric state matched fresh replay; maximum numeric difference across runtimes was 2.28e-13. Independent geometry and ledger checks also passed.
 
 The next structural experiment separates modeled axillary sites from leaf count and one-time bud eligibility from later outgrowth. It should begin with finite synthetic fixtures, preserving the present species defaults. California-juniper bud occupancy, delayed differentiation and framework reiteration still lack calibration; a denser rendering cannot supply it. The goal remains active.
+
+## Bud-formation checkpoint — October 2, 2026
+
+Species programs can now select modeled leaf axils and assign a one-time bud-eligibility probability independently of later release. Both development paths preserve these decisions and retain maturity and expiry checks; resource mode additionally retains maintenance and funding checks. Existing species defaults remain unchanged. The app inspector exposes probability as an experimental control, reports formation/release/expiry separately, and exports the definition and persistent decisions. Results are tied to the selected species and settings so an earlier run cannot appear under newly selected conditions.
+
+The 48-run sensitivity study confirmed that reducing eligibility changes branch density and delays saturation; it did not solve the fixed architectural hierarchy. All 24 juniper runs reached the unchanged axis cap, while nine lemon runs completed step 300. The [validation notes](plant-growth-validation.md) record each terminal step and the censoring. No probability was selected as a natural rate.
+
+All 362 repository tests, TypeScript and changed-source lint passed. An independent old/new comparison preserved default funded-wood output exactly through step 300 for both species, seeds 1 and 5. The actual app's probability-0.5 juniper export resumed from step 75 to 76 in an isolated installed package with exact topology and nonnumeric state; maximum numeric difference versus fresh replay was 1.14e-13 across runtimes. Desktop and 390-pixel mobile controls, species switching, zero-eligibility behavior and export state were verified.
+
+This checkpoint establishes distinct bud sites, birth eligibility and funded outgrowth as package capabilities. Natural whole-plant validation remains incomplete. Further work must address the prescribed structural/foliage hierarchy and juvenile leaf cohorts, then judge trajectories against identified natural references; additional probability tuning alone cannot establish the requested young juniper bush.

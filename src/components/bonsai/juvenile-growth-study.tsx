@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import type { PlantDefinition } from '@plant-genesis/core';
 import { youngJuniperDefinition, youngLemonDefinition } from '@plant-genesis/core/juvenile-species';
 import { geometryBounds, modelGeometry } from '@plant-genesis/core/geometry';
 import { createStudyExport, studyAges, studySeeds, studyResourceCoefficients, studyResourceOptions, type StudySettings, type StudyFrame } from '../../lib/plant-growth/juvenile-study';
@@ -10,10 +11,12 @@ import { subscribeStudyWorker } from './juvenile-worker';
 import styles from './branch-study.module.css';
 import study from './shared-development-study.module.css';
 
+type StudyResults = { definition: PlantDefinition; settings: StudySettings; seeds: Record<number, StudyFrame[]> };
+
 export default function JuvenileGrowthStudy() {
   const [species, setSpecies] = useState('juniper');
   const [settings, setSettings] = useState<StudySettings>({ environment: 'uniform', light: 1, water: 1, temperatureC: 22, wood: true });
-  const [runs, setRuns] = useState<Record<number, StudyFrame[]>>({});
+  const [results, setResults] = useState<StudyResults | null>(null);
   const [error, setError] = useState('');
   const [elapsed, setElapsed] = useState(0);
   const [seed, setSeed] = useState(1);
@@ -26,15 +29,16 @@ export default function JuvenileGrowthStudy() {
   const [showExport, setShowExport] = useState(false);
   const definition = species === 'juniper' ? youngJuniperDefinition : youngLemonDefinition;
   useEffect(() => {
-    setRuns({}); setError(''); setElapsed(0);
+    setResults(null); setError(''); setElapsed(0);
     const worker = new Worker(new URL('./juvenile-study.worker.ts', import.meta.url));
     return subscribeStudyWorker(worker, { definition, settings }, message => {
       if (message.error) { setError(message.error); return; }
       const { seed: completedSeed, frames, elapsedMs } = message;
-      if (completedSeed && frames) setRuns(previous => ({ ...previous, [completedSeed]: frames }));
+      if (completedSeed && frames) setResults(previous => ({ definition, settings, seeds: { ...(previous?.definition === definition && previous.settings === settings ? previous.seeds : {}), [completedSeed]: frames } }));
       if (elapsedMs !== undefined) setElapsed(elapsedMs);
     }, setError);
   }, [definition, settings]);
+  const runs = useMemo(() => results?.definition === definition && results.settings === settings ? results.seeds : {}, [results, definition, settings]);
   const frames = runs[seed];
   const frame = frames?.find(f => f.requestedDay === age);
   const plant = frame?.plant;
@@ -52,6 +56,7 @@ export default function JuvenileGrowthStudy() {
   const axisLight = leafLight?.axes.find(a => a.axisId === axis?.id);
   const axisBudget = frame?.resourceDiagnostic?.entries.find(entry => entry.axisId === axis?.id);
   const axisPool = axis && frame?.resource?.axes[axis.id];
+  const formationBuds = plant?.buds.filter(bud => bud.axisId === axis?.id && bud.birthCompetence) ?? [];
   const exportJson = useMemo(() => showExport && frame && Boolean(frame.resource) === Boolean(settings.resource) ? JSON.stringify(createStudyExport(frame, settings), null, 2) : '', [showExport, frame, settings]);
   const change = <K extends keyof StudySettings>(key: K, value: StudySettings[K]) => setSettings(previous => ({ ...previous, [key]: value }));
   const exportPlant = () => {
@@ -81,7 +86,9 @@ export default function JuvenileGrowthStudy() {
       <label>Temperature<select aria-label="Temperature" value={settings.temperatureC} onChange={e => change('temperatureC', Number(e.target.value))}><option value={22}>22°C</option><option value={10}>10°C</option><option value={35}>35°C</option></select></label>
       <label>Supporting wood<select aria-label="Supporting wood" value={settings.wood ? 'on' : 'off'} onChange={e => change('wood', e.target.value === 'on')}><option value="on">{settings.resource ? 'Resource-funded thickening' : 'Area-based thickening'}</option><option value="off">Initial radii only</option></select></label>
       {settings.resource && <label>Branch allowance<select aria-label="Branch allowance" value={settings.budExperiment ?? 'enforced'} onChange={e => change('budExperiment', e.target.value as StudySettings['budExperiment'])}><option value="enforced">Enforce unit quota · control</option><option value="bypassed">Bypass quota · experiment</option></select></label>}
+      <label>Bud eligibility at formation<select aria-label="Bud eligibility at formation" value={settings.budFormation?.probability ?? 'control'} onChange={e => change('budFormation', e.target.value === 'control' ? undefined : { probability: Number(e.target.value) })}><option value="control">Existing buds · control</option>{[0, 0.25, 0.5, 0.75, 1].map(probability => <option key={probability} value={probability}>{probability * 100}% probability · experiment</option>)}</select></label>
     </section>
+    {settings.budFormation && <p className={study.scope}>Each modeled bud receives one eligibility draw when it forms. Excluded buds cannot release in this experiment; eligible buds still need suitable conditions and, in resource mode, funding. This probability is a sensitivity control, not a measured juniper or lemon rate. Changing it restarts growth.</p>}
     {settings.budExperiment === 'bypassed' && <p className={study.scope}>Only the branch quota is bypassed. Bud maturity, local light, shoot types and resource costs still apply. This experiment can reach computational limits; extra branches are not evidence of biological realism.</p>}
     <p role="status">{error ? `Simulation failed: ${error}` : completed === 8 ? `Eight seeds ready · ${(elapsed / 1000).toFixed(1)}s computation` : `Growing ${completed}/8 seeds through day 300 · ${visibleReady}/8 ready at day ${age}. Controls remain available.`}</p>
     {settings.resource && <p className={study.scope}>An experimental budget now funds leaf and stem expansion, new nodes, and branches. Leaves supply relative units (uR); shoots can exchange and store them. Rates are uncalibrated, and a model day is not a calendar day. {settings.wood ? 'Supporting wood shares the same budget as leaves and elongation; insufficient resources can slow all three.' : 'Supporting wood is off, so this run keeps initial radii.'} Scene runs through day 300 can take several minutes; earlier stages appear first.</p>}
@@ -103,6 +110,7 @@ export default function JuvenileGrowthStudy() {
         <p>{axis.reason.replaceAll('-', ' ')}. Branches originate at persistent buds; the renderer does not create them.</p>
         {frame?.diagnostic && <p>{settings.environment === 'uniform' ? 'Prescribed exposure' : 'Mean exposure across growth queries'}: {frame.diagnostic.light.mean.toFixed(2)}. {settings.environment !== 'uniform' && `${frame.diagnostic.light.surfaceCount} leaf/obstacle surfaces in the latest day-start field.`}</p>}
         {leafLight && <div><h3>Light reaching leaves</h3><dl className={study.facts}><div><dt>Whole-plant leaf surface</dt><dd>{leafLight.leafSurfaceMm2.toFixed(1)} mm²</dd></div><div><dt>Exposure-weighted area</dt><dd>{leafLight.interceptedAreaMm2.toFixed(1)} mm²</dd></div><div><dt>Inspected axis mean</dt><dd>{axisLight && axisLight.areaMm2 > 0 ? (axisLight.interceptedAreaMm2 / axisLight.areaMm2).toFixed(2) : 'No leaf surface'}</dd></div></dl><p>{settings.environment === 'uniform' ? 'Every leaf receives the prescribed exposure, independent of orientation.' : 'Measured on this frame’s leaf faces, including orientation and shade from neighboring leaves.'} {settings.resource ? 'The previous day’s leaf surfaces supplied this step’s budget.' : 'These measurements do not fund growth in the control.'} These are not photosynthesis rates.</p></div>}
+        {settings.budFormation && <div><h3>Inspected axis’s bud formation</h3><dl className={study.facts}><div><dt>Decisions recorded</dt><dd>{formationBuds.length}</dd></div><div><dt>Eligible at formation</dt><dd>{formationBuds.filter(bud => bud.birthCompetence!.eligible).length}</dd></div><div><dt>Excluded at formation</dt><dd>{formationBuds.filter(bud => !bud.birthCompetence!.eligible).length}</dd></div><div><dt>Released shoots</dt><dd>{formationBuds.filter(bud => bud.state === 'released').length}</dd></div><div><dt>Expired before release</dt><dd>{formationBuds.filter(bud => bud.state === 'dead').length}</dd></div></dl><p>Birth decisions persist through waiting and expiry. Eligibility does not guarantee release or continued growth. Exclusion is not a claim that the bud’s cells died.</p></div>}
         {axisPool && <div><h3>Inspected shoot’s resource budget</h3><dl className={study.facts}><div><dt>Mobile reserve</dt><dd>{axisPool.mobileU.toFixed(3)} uR</dd></div><div><dt>Stored reserve</dt><dd>{axisPool.storageU.toFixed(3)} uR</dd></div>{axisBudget && <><div><dt>Last day’s income</dt><dd>{axisBudget.assimilation.toFixed(3)} uR</dd></div><div><dt>Maintenance paid</dt><dd>{axisBudget.maintenance.toFixed(3)} uR</dd></div><div><dt>Unmet maintenance</dt><dd>{axisBudget.maintenanceDeficit.toFixed(3)} uR</dd></div><div><dt>Construction paid</dt><dd>{axisBudget.construction.toFixed(3)} uR</dd></div>{settings.wood && <div><dt>Wood thickening volume</dt><dd>{(axisBudget.woodVolumeRealizedMm3 ?? 0).toFixed(3)} mm³</dd></div>}<div><dt>Transfer in / out</dt><dd>{axisBudget.transferIn.toFixed(3)} / {axisBudget.transferOut.toFixed(3)} uR</dd></div></>}</dl><p>Unmet maintenance halts growth on that shoot; it does not yet trigger a modeled death response.</p></div>}
         {settings.resource && <details><summary>Budget parameters · relative units</summary><pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{JSON.stringify({ coefficients: studyResourceCoefficients(settings.resource), growthOptions: studyResourceOptions(settings) }, null, 2)}</pre></details>}
         <p>Run status: <strong>{plant.status}</strong>. {plant.status === 'capacity' && `Stopped on model day ${plant.day}; requested ${age}. This is a computational limit.`}</p>

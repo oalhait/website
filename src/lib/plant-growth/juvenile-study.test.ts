@@ -115,3 +115,32 @@ test('resource study forwards quota policy and saves it for continuation', () =>
   assert.deepEqual(createStudyExport(bypass, conditions).growthOptions?.budExperiment, { unitQuota: 'bypassed' });
   assert.throws(() => growStudySpecimen(definition, 1, { ...settings, budExperiment: 'bypassed' }, [12]), /resource/);
 });
+
+test('bud formation settings apply to new plants without mutating the species program', () => {
+  const original = structuredClone(beanDefinition);
+  const conditions = { ...settings, budFormation: { probability: 0 } };
+  const frames = growStudySpecimen(beanDefinition, 1, conditions, [0, 30]);
+  assert.deepEqual(beanDefinition, original);
+  assert.ok(frames[0].plant.buds.length > 0);
+  assert.ok(frames[0].plant.buds.every(bud => bud.birthCompetence?.eligible === false));
+  assert.equal(frames[1].plant.axes.length, 1);
+  const exported = JSON.parse(JSON.stringify(createStudyExport(frames[0], conditions)));
+  assert.equal(exported.settings.budFormation.probability, 0);
+  assert.deepEqual(advancePlantModel(exported.plant, 30), frames[1].plant);
+  const control = growStudySpecimen(beanDefinition, 1, settings, [30])[0];
+  assert.ok(control.plant.axes.length > 1);
+  assert.ok(control.plant.buds.every(bud => bud.birthCompetence === undefined));
+});
+
+test('resource and scene studies preserve bud formation decisions through export and continuation', () => {
+  const conditions: StudySettings = { ...settings, environment: 'sky', wood: true, resource: { sourceRate: 0.2, initialReserve: 100 }, budExperiment: 'bypassed', budFormation: { probability: 0.5 } };
+  const frames = growStudySpecimen(beanDefinition, 3, conditions, [5, 8]);
+  assert.ok(frames[0].plant.buds.every(bud => bud.birthCompetence?.probability === 0.5));
+  const exported = JSON.parse(JSON.stringify(createStudyExport(frames[0], conditions)));
+  const continued = advanceResourcePlantInScene(exported, 3, exported.scene, exported.coefficients, exported.growthOptions);
+  assert.deepEqual(continued.plant, frames[1].plant);
+  assert.deepEqual(continued.resource, frames[1].resource);
+  for (const probability of [-1, 1.01, NaN, Infinity]) {
+    assert.throws(() => growStudySpecimen(beanDefinition, 1, { ...settings, budFormation: { probability } }, [0]), /competence|probability/i);
+  }
+});
