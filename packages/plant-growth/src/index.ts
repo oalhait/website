@@ -7,3 +7,4 @@ export * from './environment.js';
 export * from './wood.js';
 export * from './scene.js';
 export * from './juvenile-species.js';
+export * from './leaf-light.js';

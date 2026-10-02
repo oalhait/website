@@ -47,6 +47,8 @@ export default function JuvenileGrowthStudy() {
   const galleryBounds = useMemo(() => geometryBounds(gallery.flatMap(f => f ? [f.geometry] : [])), [gallery]);
   const bounds = useMemo(() => fit && geometry ? geometryBounds([geometry]) : galleryBounds, [fit, geometry, galleryBounds]);
   const axis = plant?.axes.find(a => a.id === axisId) ?? plant?.axes[0];
+  const leafLight = frame?.leafLight;
+  const axisLight = leafLight?.axes.find(a => a.axisId === axis?.id);
   const change = <K extends keyof StudySettings>(key: K, value: StudySettings[K]) => setSettings(previous => ({ ...previous, [key]: value }));
   const exportPlant = () => {
     if (!plant) return;
@@ -60,7 +62,7 @@ export default function JuvenileGrowthStudy() {
       <Link href="/experiments/tree-playground/growth/shared">← Original shoot experiments</Link>
       <div className={styles.intro}><div><p className={styles.eyebrow}>Plant genesis · young woody plants</p><h1>From one shoot to a branching plant.</h1></div><p>Follow a young juniper or lemon through repeated growth. Compare structures across seeds, then test what changes with light.</p></div>
     </header>
-    <p className={study.scope}><strong>Architectural hypotheses.</strong> Growth begins with one shoot, after germination. Model days are not calibrated calendar ages. Leaf dimensions use botanical references; branching, timing, and environmental responses still need validation.</p>
+    <p className={study.scope}><strong>Architectural hypotheses.</strong> Growth begins with one prescribed shoot. Germination and the seedling leaf-stage transition are not modeled. Model days are not calibrated calendar ages. Branching, timing, and environmental responses still need validation.</p>
     <section className={study.controls} aria-label="Young plant controls">
       <label>Plant<select aria-label="Young plant species" value={species} onChange={e => { setSpecies(e.target.value); setAxisId('axis-0'); }}><option value="juniper">California juniper</option><option value="lemon">Lemon</option></select></label>
       <label>Seed<select aria-label="Young plant seed" value={seed} onChange={e => { setSeed(Number(e.target.value)); setAxisId('axis-0'); }}>{studySeeds.map(s => <option key={s}>{s}</option>)}</select></label>
@@ -89,6 +91,7 @@ export default function JuvenileGrowthStudy() {
         <dl className={study.facts}><div><dt>Persistent role</dt><dd>{axis.role ?? 'Unspecified'}</dd></div><div><dt>Current shoot type</dt><dd>{axis.type}</dd></div><div><dt>State</dt><dd>{axis.state}</dd></div><div><dt>Growth unit</dt><dd>{axis.unit + 1} · {axis.unitNodeCount}/{axis.targetNodes} nodes</dd></div><div><dt>Started</dt><dd>Day {axis.bornDay}</dd></div><div><dt>Origin</dt><dd>{axis.parentAxisId ?? 'Initial shoot'}</dd></div><div><dt>Activity</dt><dd>{axis.activity.toFixed(2)} · prescribed</dd></div><div><dt>Latest apex exposure</dt><dd>{axis.environment.light.toFixed(2)}</dd></div></dl>
         <p>{axis.reason.replaceAll('-', ' ')}. Branches originate at persistent buds; the renderer does not create them.</p>
         {frame?.diagnostic && <p>{settings.environment === 'uniform' ? 'Prescribed exposure' : 'Mean exposure across growth queries'}: {frame.diagnostic.light.mean.toFixed(2)}. {settings.environment !== 'uniform' && `${frame.diagnostic.light.surfaceCount} leaf/obstacle surfaces in the latest day-start field.`}</p>}
+        {leafLight && <div><h3>Light reaching leaves</h3><dl className={study.facts}><div><dt>Whole-plant leaf surface</dt><dd>{leafLight.leafSurfaceMm2.toFixed(1)} mm²</dd></div><div><dt>Exposure-weighted area</dt><dd>{leafLight.interceptedAreaMm2.toFixed(1)} mm²</dd></div><div><dt>Inspected axis mean</dt><dd>{axisLight && axisLight.areaMm2 > 0 ? (axisLight.interceptedAreaMm2 / axisLight.areaMm2).toFixed(2) : 'No leaf surface'}</dd></div></dl><p>{settings.environment === 'uniform' ? 'Every leaf receives the prescribed exposure, independent of orientation.' : 'Measured on this frame’s leaf faces, including orientation and shade from neighboring leaves.'} These measurements do not yet fund growth; they are not photosynthesis rates.</p></div>}
         <p>Run status: <strong>{plant.status}</strong>. {plant.status === 'capacity' && `Stopped on model day ${plant.day}; requested ${age}. This is a computational limit.`}</p>
         <button onClick={exportPlant}>Export plant + conditions</button>
         <p>The export contains the package plant object and settings used for this run. Base radius is in millimeters.</p>

@@ -46,3 +46,16 @@ test('optional wood retains topology while changing supported radius', () => {
   assert.deepEqual(a.axes.map(x => [x.id, x.parentAxisId, x.nodes.map(n => [n.id, n.end])]), b.axes.map(x => [x.id, x.parentAxisId, x.nodes.map(n => [n.id, n.end])]));
   assert.ok(b.axes[0].nodes[0].radius > a.axes[0].nodes[0].radius);
 });
+
+test('frame leaf interception is measured separately without changing the growth trajectory', () => {
+  const uniform = growStudySpecimen(beanDefinition, 1, settings, [12])[0];
+  assert.ok(uniform.leafLight.leafSurfaceMm2 > 0);
+  assert.equal(uniform.leafLight.interceptedAreaMm2, uniform.leafLight.leafSurfaceMm2);
+  assert.deepEqual(uniform.plant, advancePlantModel(createPlantModel(beanDefinition, 1), 12));
+  const scene = growStudySpecimen(beanDefinition, 1, { ...settings, environment: 'sky' }, [12])[0];
+  assert.ok(scene.leafLight.interceptedAreaMm2 > 0);
+  assert.ok(scene.leafLight.interceptedAreaMm2 < scene.leafLight.leafSurfaceMm2);
+  assert.deepEqual(scene.leafLight.leaves.map(leaf => leaf.leafId), scene.leafLight.leaves.map(leaf => leaf.leafId).filter((id, i, ids) => ids.indexOf(id) === i));
+  const dark = growStudySpecimen(beanDefinition, 1, { ...settings, light: 0 }, [12])[0];
+  assert.equal(dark.leafLight.interceptedAreaMm2, 0);
+});

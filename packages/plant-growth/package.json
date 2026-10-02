@@ -38,6 +38,10 @@
     "./juvenile-species": {
       "types": "./dist/juvenile-species.d.ts",
       "import": "./dist/juvenile-species.js"
+    },
+    "./leaf-light": {
+      "types": "./dist/leaf-light.d.ts",
+      "import": "./dist/leaf-light.js"
     }
   },
   "scripts": {

@@ -2,6 +2,8 @@ import { advancePlantModel, createPlantModel, type PlantDefinition, type PlantMo
 import { modelGeometry } from '@plant-genesis/core/geometry';
 import { advancePlantInScene, type PlantSceneConfiguration, type PlantSceneStepDiagnostic } from '@plant-genesis/core/scene';
 import { applyWoodThickening } from '@plant-genesis/core/wood';
+import { buildLightField, modelGeometrySurfaces } from '@plant-genesis/core/environment';
+import { measureLeafLight, type LeafLightMetrics } from '@plant-genesis/core/leaf-light';
 
 export type StudySettings = {
   environment: 'uniform' | 'sky' | 'wall';
@@ -10,7 +12,7 @@ export type StudySettings = {
   temperatureC: number;
   wood: boolean;
 };
-export type StudyFrame = { requestedDay: number; plant: PlantModel; diagnostic?: PlantSceneStepDiagnostic };
+export type StudyFrame = { requestedDay: number; plant: PlantModel; leafLight: LeafLightMetrics; diagnostic?: PlantSceneStepDiagnostic };
 export const studyAges = [0, 30, 75, 150, 300];
 export const studySeeds = [1, 2, 3, 4, 5, 6, 7, 8];
 const woodOptions = { leafSurfaceToWoodCrossSectionRatio: 600, maxRadiusIncrementMm: 0.01 };
@@ -55,6 +57,11 @@ export function growStudySpecimen(definition: PlantDefinition, seed: number, set
         diagnostic = result.diagnostics.at(-1) ?? diagnostic;
       }
     }
-    return { requestedDay, plant, diagnostic };
+    const geometry = modelGeometry(plant);
+    const field = settings.environment === 'uniform' ? { sample: () => settings.light } : buildLightField({
+      sources: scene.sources, boundary: scene.boundary,
+      surfaces: [...modelGeometrySurfaces(geometry), ...(scene.obstacles ?? [])],
+    });
+    return { requestedDay, plant, diagnostic, leafLight: measureLeafLight(geometry, field) };
   });
 }

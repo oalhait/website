@@ -111,6 +111,7 @@ Naturalness evidence requires reference provenance and a stated measurement prot
 
 ## Counterevidence and unresolved questions
 
+- Seedling foliage and whip-shoot foliage must not be treated as the same developmental stage. Oregon State's species account describes seedling awl leaves of 5–10 mm, versus adult scales of 1–2 mm [C12]. The current profile instead uses Prigge–Gibson's 2.5–4 mm awl/whip range [C2]. This supports a shoot-form experiment, not a validated seedling trajectory. No measured transition age is supplied by these accounts; do not invent one merely to join the two ranges.
 - FEIS says leaves occur in whorls of two, while the Prigge–Gibson flora account says three leaves per node and six vertical rows [C1, C2]. Keep both citations and inspect identified material before locking phyllotaxis.
 - California juniper’s multistemmed adult habit does not establish basal stem initiation. FEIS’s nonsprouting fire response argues against using generic postfire resprouting to explain the habit [C1].
 - FEIS adult dominant-tree growth rates are not juvenile rates and have no stated individual age series [C1]. No calendar mapping is justified.
@@ -133,6 +134,7 @@ All web sources below were retrieved 2026-10-02. Publication dates are source da
 - **[C9]** Jari Perttunen et al., “LIGNUM: A Tree Model Based on Simple Structural Units,” *Annals of Botany* 77 (1996): 87–98. [Institutional PDF](https://aaltodoc.aalto.fi/server/api/core/bitstreams/61f04bc6-fc8f-4cc4-984f-30751f659d64/content). Locators: structural-unit representation, allocation, secondary growth, and model-evaluation/discussion sections. Scots pine application; mechanisms are reusable abstractions, parameters are not juniper evidence.
 - **[C10]** National Bonsai Foundation, “North American Collection.” [Collection record](https://www.bonsai-nbf.org/north-american-collection/). Locator: California Juniper entry, web lines 204–213; in training since 1967. Trained mature bonsai; anti-target for unwired genesis.
 - **[C11]** Sage Ross, “California Juniper bonsai 220, October 10, 2008,” Wikimedia Commons. [Image record](https://commons.wikimedia.org/wiki/File:California_Juniper_bonsai_220,_October_10,_2008.jpg). Locators: description/date/source lines 112–118; training since 1980. Trained specimen with reliable photo metadata, not natural-growth evidence.
+- **[C12]** Oregon State University, Landscape Plants, “Juniperus californica.” [Species account](https://landscapeplants.oregonstate.edu/plants/juniperus-californica). Locator: description distinguishing adult scale leaves from seedling awl leaves; accessed 2026-10-02. Also describes opposite pairs or whorls of three, so the profile's fixed three-leaf arrangement remains a simplification. This account supplies morphology, not longitudinal transition timing.
 
 ## Queue recommendation
 

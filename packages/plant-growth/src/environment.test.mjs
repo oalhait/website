@@ -23,6 +23,30 @@ test('empty fields return the prescribed boundary, including an explicit zero bo
   assert.equal(buildLightField({ boundary: 0.61, sources: [source] }).sample({ position: { x: 0, y: 0, z: 0 } }), 0.61);
 });
 
+test('normal-aware samples apply cosine exposure while preserving two-sided interception', () => {
+  const field = buildLightField({ boundary: 0.8, sources: [source] });
+  const position = { x: 0, y: 0, z: 0 };
+  assert.equal(field.sample({ position }), 0.8);
+  assert.equal(field.sample({ position, normal: { x: 0, y: 1, z: 0 } }), 0.8);
+  assert.equal(field.sample({ position, normal: { x: 0, y: -1, z: 0 } }), 0.8);
+  assert.equal(field.sample({ position, normal: { x: 1, y: 0, z: 0 } }), 0);
+  assert.equal(field.sample({ position, normal: { x: 0, y: 2, z: 0 } }), 0.8);
+  assert.equal(field.sample({ position, normal: { x: 0, y: Number.MAX_VALUE, z: 0 } }), 0.8);
+});
+
+test('normal-aware samples retain blockers and self-exclusion', () => {
+  const field = buildLightField({
+    sources: [source],
+    surfaces: [square('own', 1, 0.5), square('neighbor', 2, 0.5)],
+  });
+  const position = { x: 0, y: 0, z: 0 };
+  assert.equal(field.sample({ position, normal: { x: 0, y: 1, z: 0 } }), 0.25);
+  assert.equal(field.sample({ position, normal: { x: 0, y: 1, z: 0 }, excludeLeafId: 'own' }), 0.5);
+  assert.equal(field.sample({ position, normal: { x: 0, y: -1, z: 0 }, excludeLeafId: 'own' }), 0.5);
+  assert.throws(() => field.sample({ position, normal: { x: 0, y: 0, z: 0 } }), /normal/);
+  assert.throws(() => field.sample({ position, normal: { x: Number.NaN, y: 0, z: 0 } }), /normal/);
+});
+
 test('a blocker only attenuates a source-facing query and surfaces attenuate once', () => {
   const open = buildLightField({ boundary: 1, sources: [source] });
   const front = buildLightField({ sources: [source], surfaces: [square('front', 1, 0.5)] });

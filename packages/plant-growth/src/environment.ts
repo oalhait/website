@@ -29,6 +29,7 @@ export type DirectionalLight = {
 
 export type LightFieldQuery = {
   readonly position: Vec3;
+  readonly normal?: Vec3;
   readonly excludeSurfaceId?: string;
   readonly excludeLeafId?: string;
 };
@@ -333,8 +334,21 @@ export function buildLightField(config: LightFieldScene): LightField {
     const requestedExclusion = query.excludeSurfaceId ?? query.excludeLeafId;
     if (requestedExclusion !== undefined && (!requestedExclusion || typeof requestedExclusion !== 'string')) throw new Error('Invalid light exclusion id');
     const excluded = query.excludeLeafId === undefined ? requestedExclusion : leafSurfaceIds.get(query.excludeLeafId) ?? query.excludeLeafId;
+    if (query.normal === undefined) {
+      let exposure = 0;
+      for (const source of normalizedSources) exposure += source.weight * transmission(root, opacities, query.position, source.direction, excluded);
+      return Math.min(1, Math.max(0, boundary * exposure));
+    }
+    assertVector(query.normal, 'light query normal');
+    const normalScale = Math.max(Math.abs(query.normal.x), Math.abs(query.normal.y), Math.abs(query.normal.z));
+    if (normalScale === 0 || !finite(normalScale)) throw new Error('Invalid light query normal');
+    const normalLength = Math.hypot(query.normal.x / normalScale, query.normal.y / normalScale, query.normal.z / normalScale);
+    const normal = { x: query.normal.x / normalScale / normalLength, y: query.normal.y / normalScale / normalLength, z: query.normal.z / normalScale / normalLength };
     let exposure = 0;
-    for (const source of normalizedSources) exposure += source.weight * transmission(root, opacities, query.position, source.direction, excluded);
+    for (const source of normalizedSources) {
+      const cosine = Math.abs(normal.x * source.direction.x + normal.y * source.direction.y + normal.z * source.direction.z);
+      exposure += source.weight * transmission(root, opacities, query.position, source.direction, excluded) * cosine;
+    }
     return Math.min(1, Math.max(0, boundary * exposure));
   };
   return {
