@@ -1,0 +1,41 @@
+import type { Vec3 } from './index.js';
+
+export const add = (a: Vec3, b: Vec3): Vec3 => ({
+  x: a.x + b.x,
+  y: a.y + b.y,
+  z: a.z + b.z,
+});
+
+export const mul = (a: Vec3, n: number): Vec3 => ({
+  x: a.x * n,
+  y: a.y * n,
+  z: a.z * n,
+});
+
+export const unit = (a: Vec3): Vec3 => mul(a, 1 / Math.hypot(a.x, a.y, a.z));
+
+export const cross = (a: Vec3, b: Vec3): Vec3 => ({
+  x: a.y * b.z - a.z * b.y,
+  y: a.z * b.x - a.x * b.z,
+  z: a.x * b.y - a.y * b.x,
+});
+
+export const difference = (a: Vec3, b: Vec3): Vec3 => add(a, mul(b, -1));
+
+export function random(seed: number, key: string) {
+  let h = seed ^ 2166136261;
+  for (const c of key) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  h = Math.imul(h ^ (h >>> 16), 0x7feb352d);
+  h = Math.imul(h ^ (h >>> 15), 0x846ca68b);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+export function frame(direction: Vec3) {
+  const sideways = unit(
+    cross(
+      direction,
+      Math.abs(direction.z) < 0.9 ? { x: 0, y: 0, z: 1 } : { x: 0, y: 1, z: 0 },
+    ),
+  );
+  return { sideways, normal: cross(direction, sideways) };
+}

@@ -2,13 +2,13 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { advancePlantModel, createPlantModel } from '@/lib/plant-growth/development';
-import { juniperDefinition, beanDefinition } from '@/lib/plant-growth/development-species';
-import { geometryBounds, modelGeometry } from '@/lib/plant-growth/development-geometry';
-import type { ModelGeometry } from '@/lib/plant-growth/development-geometry';
+import { advancePlantModel, createPlantModel } from '@plant-genesis/core';
+import { juniperDefinition, beanDefinition } from '@plant-genesis/core/species';
+import { geometryBounds, modelGeometry } from '@plant-genesis/core/geometry';
+import type { ModelGeometry } from '@plant-genesis/core/geometry';
 import { svgNumber } from './plant-svg';
 import { projectHeliosPoint } from './helios-proof-view';
-import type { Vec3 } from '@/lib/plant-growth';
+import type { Vec3 } from '@plant-genesis/core';
 import styles from './branch-study.module.css';
 import study from './shared-development-study.module.css';
 

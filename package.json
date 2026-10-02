@@ -3,13 +3,20 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "package:build": "npm --prefix packages/plant-growth run build",
+    "prepare": "npm run package:build",
+    "predev": "npm run package:build",
     "dev": "next dev --turbopack --port 3000",
+    "prebuild": "npm run package:build",
     "build": "next build",
+    "prestart": "npm run package:build",
     "start": "next start",
     "lint": "next lint",
-    "test": "node --test src/components/bird-model.test.mjs src/components/garden/*.test.mjs src/components/shoreline/*.test.mjs src/components/shoreline-drawing/*.test.mjs src/components/bonsai/*.test.ts src/lib/plant-growth/*.test.ts"
+    "pretest": "npm run package:build",
+    "test": "node --test packages/plant-growth/src/*.test.mjs src/components/bird-model.test.mjs src/components/garden/*.test.mjs src/components/shoreline/*.test.mjs src/components/shoreline-drawing/*.test.mjs src/components/bonsai/*.test.ts src/lib/plant-growth/*.test.ts"
   },
   "dependencies": {
+    "@plant-genesis/core": "file:packages/plant-growth",
     "autoprefixer": "^10.4.17",
     "framer-motion": "^11.0.3",
     "next": "15.1.6",
