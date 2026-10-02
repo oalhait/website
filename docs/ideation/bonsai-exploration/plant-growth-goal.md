@@ -36,3 +36,11 @@ Workers have exclusive file ownership; the orchestrator accepts only reproduced 
 ## Package checkpoint — October 2, 2026
 
 The unchanged v3 baseline now lives in [`@plant-genesis/core`](../../../packages/plant-growth/README.md), with compiled ESM and declarations. The app study imports its public exports. An isolated packed consumer reproduced both species and JSON continuation, and the app retained its existing development outputs. This extraction establishes portability; it does not improve or validate natural growth. The [biological evidence matrix](plant-growth-validation.md) defines the next experiments and records missing juvenile calibration data.
+
+## Whole-plant study checkpoint — October 2, 2026
+
+The public package now includes daily scene coupling, optional leaf-area-based wood thickening, opt-in shoot-type activity, persistent axis roles, and young juniper/lemon definitions. The [new app study](http://localhost:3000/experiments/tree-playground/growth/juvenile) instantiates these definitions and computes eight seeds in a web worker. It exposes model ages, rotation, skeleton/foliage, axis inspection, prescribed conditions, experimental scene interception, and plant/condition export. The original shared study remains a control.
+
+At full prescribed light, seeds 1–8 of both young profiles reach 300 model days without exhausting the default computational limits. Root verification confirms identical batch/continuation states and preserved earlier node IDs. The juniper ensemble spans 100–167 axes and 1,048–1,758 nodes. These are observed program outputs, not target biological distributions. The juniper profile follows Prigge–Gibson’s three-leaf arrangement and organ-dimension constraints; the conflict with accounts describing two leaves remains unresolved. Neither profile has a dated juvenile calibration series.
+
+The strongest unresolved mechanism is environmental coupling: the scene's point exposure is a proxy for growth supply, with no leaf assimilation or resource transport. Self-shading can suppress the juniper excessively. The [validation notes](plant-growth-validation.md) retain this failure and define a source–sink experiment that can test it. Passing package, continuation, or browser checks does not resolve this biological gap. The overall goal remains active.

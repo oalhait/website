@@ -69,3 +69,9 @@ This remains an experiment: exposure at an apex or bud controls growth capacity 
 Definitions may opt into `activityMode: 'shoot-type'` and provide `activity` in `(0, 1]` for every shoot type. A child receives its own type's activity, and renewal uses the new type's activity. Local environmental capacity still applies once. This removes the inherited activity decay that can impose an unintended branching-depth ceiling; it does not introduce resource allocation.
 
 Without the option, the existing parent activity × `buds.activity` policy remains unchanged. An optional shoot `role` becomes the axis's persistent role at birth. `axis.type` describes its current growth unit and can change at renewal; the role does not. Neither field causes rendering-only branches or a prebuilt crown.
+
+## Young woody plant hypotheses
+
+`/juvenile-species` exports `youngJuniperDefinition` and `youngLemonDefinition`. Both begin with a single post-germination shoot and use the same development engine. Juniper retains structural extension axes alongside compact leafy shoots. Lemon uses larger leaf blades and a different flush/rest program. The original `/species` definitions remain available as controls.
+
+The [evidence notes](../../docs/ideation/bonsai-exploration/plant-growth-validation.md) separate botanical dimension constraints from exploratory architecture and timing. Neither profile predicts calendar age. Lemon's fixed spiral does not yet reverse between flushes; juniper's early architectural roles have not been measured against a dated juvenile series. The app's [young-plant study](http://localhost:3000/experiments/tree-playground/growth/juvenile) compares eight seeds, model ages, prescribed conditions, and experimental scene interception through this public package.

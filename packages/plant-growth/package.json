@@ -34,6 +34,10 @@
     "./scene": {
       "types": "./dist/scene.d.ts",
       "import": "./dist/scene.js"
+    },
+    "./juvenile-species": {
+      "types": "./dist/juvenile-species.d.ts",
+      "import": "./dist/juvenile-species.js"
     }
   },
   "scripts": {
