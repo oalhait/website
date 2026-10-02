@@ -333,3 +333,20 @@ The [young-plant playground](http://localhost:3000/experiments/tree-playground/g
 The generic core retains arbitrary phase IDs and broadleaf forms; no juniper-specific phase law is built into the engine. Current model version 3 gains optional fields rather than an automatic migration. Complete JSON preserves phase catalogs, organ phenotypes and applied transition events. Future scheduled commands remain the caller's responsibility. The new representation does not validate a natural phase schedule or resolve the permanently prescribed leader and whole-bush architecture.
 
 The actual app's uniform, funded-wood juniper export resumed from step 150 to 151 in an isolated installation of the packed library. Topology and nonnumeric state matched a fresh replay; maximum numeric difference across browser and Node was 1.14e-13. A subsequent JSON round trip reproduced complete continuation exactly in Node 26.8.2. Desktop and 390-pixel mobile checks covered cohort inspection, the pre-command step-75 snapshot, held foliage, species switching and export. At step 150, seed 1 had 22 axes and 157 nodes; the initial axis retained 11 seedling nodes and had produced five nodes under its restored shoot program. These are fixture outputs, not biological targets.
+
+## Attainable size before computational censoring — October 2, 2026
+
+A longer pilot retained the original juniper and lemon programs, seeds 1 and 5, quota enforcement, no foliage-phase experiment, uniform light/water 1, temperature 22°C, source coefficient 0.2, initial reserve 100 and funded wood. Requested snapshots were 75, 150, 300, 500, 750 and 1000. Every run stopped at the existing 3,000-node ceiling before the requested horizon; none reached the 300-axis ceiling first. Later requested snapshots repeat the same terminal state and are not later development.
+
+| Species / seed | Actual stop step | Axes / nodes | Stem height | Stem spread X × Y |
+| --- | ---: | ---: | ---: | ---: |
+| Juniper 1 | 392 | 252 / 3,000 | 126.19 mm | 120.22 × 80.76 mm |
+| Juniper 5 | 356 | 254 / 3,000 | 119.69 mm | 87.30 × 100.78 mm |
+| Lemon 1 | 749 | 257 / 3,000 | 893.58 mm | 617.66 × 561.00 mm |
+| Lemon 5 | 702 | 238 / 3,000 | 921.78 mm | 477.65 × 535.04 mm |
+
+Dimensions are axis-aligned bounds of actual stem endpoints, excluding leaves and radial thickness. Junipers at step 300 were only 103.27 and 108.79 mm tall. The current envelope therefore cannot establish whether these programs produce a larger bush. This is a numerical reachability finding, not evidence that the small plants' leaders are biologically wrong or that a larger computational limit would validate them. Two seeds per species diagnose the limit; they do not estimate population distributions.
+
+New source inspection reinforces the stage distinction. Adams's [California-juniper treatment](https://www.phytologia.org/uploads/2/3/4/2/23422706/903255-314adamskeytojuniperuscanadaandus.pdf), printed pp. 265–266, describes adult multistemmed habit but no juvenile axis succession. Angne et al.'s [2021 UC field report](https://ucnrs.org/wp-content/uploads/2021/03/Implications-of-sex-and-location-on-California-junipers.pdf), Methods pp. 3–4, explicitly excludes plants below one meter and samples growth at eight accessible crown positions. Those measurements cannot calibrate our centimeter-scale plants. The attributed Emming seedling captions remain possible references; the newly traced 2016 photograph was access-denied, so no new image-derived topology or time series is claimed.
+
+The inspector now reports measured stem height and spread independently of camera fit and rotation. The next engineering step is to measure the runtime and state cost of literal nodes before choosing a larger simulation envelope. Preserve internode dimensions, attachment topology, leaf area, resource balances and bud state; do not silently enlarge nodes to obtain a bush silhouette. An upright small plant and an adult bush must be compared at documented sizes and stages. Terminal death, low-axis promotion and additional extension generations remain unvalidated hypotheses rather than corrections justified by this audit.

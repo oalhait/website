@@ -2,7 +2,7 @@
 
 Status: active. This records the goal and evidence required, not a completion claim.
 
-Latest checkpoint: independent leaf-income and bud-light experiment, October 2, 2026. See the final checkpoint below and physical branch measurements in [validation notes](plant-growth-validation.md).
+Latest checkpoint: attainable-size audit and physical measurements, October 2, 2026. See the final checkpoint below and physical branch measurements in [validation notes](plant-growth-validation.md).
 
 Omar's objective is a reusable tree-growth package instantiated in the existing app, with trees that develop as credible natural organisms. The first whole-plant target is a **young, unwired California juniper bush with believable development over time** (confirmed October 2, 2026). Multiple species and the package remain part of the objective. Bonsai references can inform anatomy and later intervention work; trained silhouettes cannot validate unwired growth.
 
@@ -118,3 +118,12 @@ The young-plant page compares the original control, held seedling awls and a loc
 All 384 repository tests, TypeScript and changed-source lint passed on the final stable candidate. Desktop and mobile checks covered the three foliage modes, cohort inspection, species switching and export.
 
 This makes developmental hypotheses testable without replacing old organs. It does not solve the dominant leader or validate a natural young California-juniper bush. The next structural work should use identified natural juvenile references to constrain axis succession and branching, then evaluate complete trajectories across seeds. Bonsai photographs can inform eventual trained forms but cannot validate unwired growth. The overall goal remains active.
+
+
+## Attainable-size checkpoint — October 2, 2026
+
+The current original juniper programs reach the 3,000-node safety ceiling at only about 12 cm stem height: steps 392 and 356 for seeds 1 and 5 under uniform funded growth. The equivalent lemon runs stop near 90 cm at steps 749 and 702. The validation notes retain conditions and exact results. These are computational stops, not maturation. This corrects the emphasis of the preceding checkpoint: the permanently privileged leader remains an assumption, but its presence on such a small plant is not refuted by an adult bush photograph.
+
+The app now exposes actual stem height and horizontal spans independently of camera fit, with tests for geometry-based measurement and translation invariance. Growth equations, species defaults and package state are unchanged. All 386 repository tests, the final measurement fixtures, TypeScript and changed-source lint passed. Desktop and 390-pixel mobile inspection confirmed stable dimensions under rotation and no horizontal overflow.
+
+Next, profile the cost of retaining literal nodes and buds, then establish a larger explicitly bounded simulation envelope without changing organ scale or inventing missing biological transitions. The goal remains active: larger uncensored plants and evidence-matched structural trajectories are still required before whole-bush realism can be judged.

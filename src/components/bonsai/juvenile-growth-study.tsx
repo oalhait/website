@@ -6,6 +6,7 @@ import type { PlantDefinition } from '@plant-genesis/core';
 import { youngJuniperDefinition, youngLemonDefinition } from '@plant-genesis/core/juvenile-species';
 import { geometryBounds, modelGeometry } from '@plant-genesis/core/geometry';
 import { createStudyExport, studyAges, studySeeds, studyResourceCoefficients, studyResourceOptions, type StudySettings, type StudyFrame } from '../../lib/plant-growth/juvenile-study';
+import { measureStemExtent } from '../../lib/plant-growth/plant-extent';
 import PlantDrawing from './plant-drawing';
 import { subscribeStudyWorker } from './juvenile-worker';
 import styles from './branch-study.module.css';
@@ -52,6 +53,7 @@ export default function JuvenileGrowthStudy() {
   const galleryBounds = useMemo(() => geometryBounds(gallery.flatMap(f => f ? [f.geometry] : [])), [gallery]);
   const bounds = useMemo(() => fit && geometry ? geometryBounds([geometry]) : galleryBounds, [fit, geometry, galleryBounds]);
   const axis = plant?.axes.find(a => a.id === axisId) ?? plant?.axes[0];
+  const stemExtent = useMemo(() => plant ? measureStemExtent(plant) : null, [plant]);
   const leafLight = frame?.leafLight;
   const axisLight = leafLight?.axes.find(a => a.axisId === axis?.id);
   const axisBudget = frame?.resourceDiagnostic?.entries.find(entry => entry.axisId === axis?.id);
@@ -107,6 +109,7 @@ export default function JuvenileGrowthStudy() {
       <aside className={study.inspector}>
         <p className={styles.eyebrow}>Development, exposed</p><h2>What made this structure?</h2>
         <dl className={study.metrics}><div><dt>Axes</dt><dd>{plant.axes.length}</dd></div><div><dt>Nodes</dt><dd>{geometry.stems.length}</dd></div><div><dt>Leaves</dt><dd>{geometry.leaves.length}</dd></div><div><dt>Base radius</dt><dd>{plant.axes[0].nodes[0].radius.toFixed(2)}</dd></div></dl>
+        {stemExtent && <><dl className={study.facts}><div><dt>Stem height</dt><dd>{stemExtent.heightMm.toFixed(1)} mm</dd></div><div><dt>Stem spread · X × Y</dt><dd>{stemExtent.spreadXMm.toFixed(1)} × {stemExtent.spreadYMm.toFixed(1)} mm</dd></div></dl><p>Measured between actual stem endpoints, excluding foliage and stem thickness. These dimensions stay fixed when you rotate or fit the view. Compare references at a similar size; model days do not establish age.</p></>}
         <label>Inspect axis<select aria-label="Inspect young axis" value={axis.id} onChange={e => setAxisId(e.target.value)}>{plant.axes.map(a => <option key={a.id} value={a.id}>{a.id} · {a.role ?? a.type}</option>)}</select></label>
         <dl className={study.facts}><div><dt>Persistent role</dt><dd>{axis.role ?? 'Unspecified'}</dd></div><div><dt>Current shoot type</dt><dd>{axis.type}</dd></div><div><dt>State</dt><dd>{axis.state}</dd></div><div><dt>Growth unit</dt><dd>{axis.unit + 1} · {axis.unitNodeCount}/{axis.targetNodes} nodes</dd></div><div><dt>Started</dt><dd>Day {axis.bornDay}</dd></div><div><dt>Origin</dt><dd>{axis.parentAxisId ?? 'Initial shoot'}</dd></div><div><dt>Activity</dt><dd>{axis.activity.toFixed(2)} · prescribed</dd></div>{!settings.resource && <div><dt>Latest apex exposure</dt><dd>{axis.environment.light.toFixed(2)}</dd></div>}</dl>
         <p>{axis.reason.replaceAll('-', ' ')}. Branches originate at persistent buds; the renderer does not create them.</p>
