@@ -1,5 +1,6 @@
 import type { Vec3 } from './index.js';
 import { add, mul, unit, cross, frame, random, difference } from './geometry-utils.js';
+import { foliageAtBirth, nodeFoliage, validateFoliageDevelopment, type BirthFoliage, type FoliageDevelopment, type FoliageTransition } from './foliage.js';
 
 type Range = [number, number];
 export type ShootDefinition = {
@@ -20,6 +21,7 @@ export type PlantDefinition = {
   optimumTemperature: number; temperatureRange: number;
   activityMode?: 'inherited' | 'shoot-type';
   shoots: Record<string, ShootDefinition>;
+  foliageDevelopment?: FoliageDevelopment;
 };
 export type ModelEnvironment = { light: number; water: number; temperatureC: number };
 export type EnvironmentProvider = (query: { day: number; organId: string; kind: 'apex' | 'bud'; position: Vec3 }) => ModelEnvironment;
@@ -29,6 +31,7 @@ export type ModelNode = {
   phase: number; direction: Vec3; sideways: Vec3; targetLength: number;
   stemFraction: number; leafFraction: number; leafLength: number; radius: number;
   start: Vec3; end: Vec3; leafState: 'expanding' | 'mature' | 'shed';
+  readonly birthFoliage?: BirthFoliage;
 };
 export type ModelAxis = {
   id: string; parentAxisId: string | null; parentNode: number | null; parentBudId: string | null;
@@ -36,15 +39,17 @@ export type ModelAxis = {
   unit: number; unitNodeCount: number; targetNodes: number; quota: number;
   clock: number; restUntil: number; activity: number; direction: Vec3; bend: Vec3;
   nodes: ModelNode[]; environment: ModelEnvironment;
+  foliagePhaseId?: string;
 };
 export type ModelBud = {
   id: string; axisId: string; nodeIndex: number; slot: number; formedDay: number;
   delay: number; threshold: number; childType: string; state: 'waiting' | 'inhibited' | 'released' | 'dead';
   reason: string; childAxisId: string | null;
+  foliagePhaseId?: string;
   readonly birthCompetence?: Readonly<{ mode: 'at-birth'; probability: number; draw: number; eligible: boolean }>;
   decision: { day: number; readiness: number; capacity: number; distalNodes: number; environment: ModelEnvironment } | null;
 };
-export type ModelEvent = { day: number; axisId: string; organId: string; reason: string };
+export type ModelEvent = { day: number; axisId: string; organId: string; reason: string; foliageTransition?: FoliageTransition };
 export type PlantModel = {
   version: 3; definition: PlantDefinition; seed: number; day: number;
   status: 'running' | 'capacity'; limits: typeof modelLimits;
@@ -78,6 +83,7 @@ function validateBudFormation(s: ShootDefinition) {
 }
 
 function validateDefinition(d: PlantDefinition) {
+  validateFoliageDevelopment(d);
   const positive = (v: number, label: string, zero = false) => {
     if (!Number.isFinite(v) || (zero ? v < 0 : v <= 0)) throw new Error(`Invalid ${label}`);
   };
@@ -152,12 +158,14 @@ export function previewAxis(p: PlantModel, type: string, direction: Vec3, inheri
   const id = `axis-${p.axes.length}`, tangent = unit(direction), basis = frame(tangent);
   const bendAngle = random(p.seed, `${id}:bend`) * Math.PI * 2;
   const role = p.definition.shoots[type].role;
+  const foliagePhaseId = parent === null ? p.definition.foliageDevelopment?.initialPhaseId : bud?.foliagePhaseId;
   const a: ModelAxis = {
     id, parentAxisId: parent?.id ?? null, parentNode: bud?.nodeIndex ?? null, parentBudId: bud?.id ?? null,
     bornDay: p.day, type, ...(role === undefined ? {} : { role }), state: 'active', reason: 'shoot-born', unit: 0, unitNodeCount: 0, targetNodes: 0, quota: 0,
     clock: 0, restUntil: 0, activity: activityForShoot(p, type, inheritedActivity), direction: tangent,
     bend: canonicalVector(add(mul(basis.sideways, Math.cos(bendAngle)), mul(basis.normal, Math.sin(bendAngle)))),
     nodes: [], environment: { ...ambient },
+    ...(foliagePhaseId === undefined ? {} : { foliagePhaseId }),
   };
   configureUnit(p, a);
   const preview = previewNode(p, a);
@@ -178,6 +186,7 @@ function addAxis(p: PlantModel, type: string, direction: Vec3, inheritedActivity
 export function previewNode(p: PlantModel, a: ModelAxis): NodePreview | null {
   if (p.axes.reduce((n, axis) => n + axis.nodes.length, 0) >= p.limits.maxNodes) return null;
   const s = p.definition.shoots[a.type], index = a.nodes.length, id = `${a.id}:node-${index}`;
+  const foliage = foliageAtBirth(p, a.type, a.foliagePhaseId);
   const previous = a.nodes.at(-1), length = sample(p, `${id}:length`, s.internode);
   const oldDirection = previous?.direction ?? a.direction;
   const direction = unit(add(oldDirection, add(mul(a.bend, s.curvature * length), mul({ x: 0, y: 0, z: 1 }, s.upward * length))));
@@ -187,8 +196,9 @@ export function previewNode(p: PlantModel, a: ModelAxis): NodePreview | null {
   const node: ModelNode = {
     id, index, bornDay: p.day, type: a.type, unit: a.unit, quota: a.quota,
     phase: (index * s.phase) % 360, direction, sideways: canonicalVector(sideways), targetLength: length,
-    stemFraction: 0.05, leafFraction: 0.05, leafLength: sample(p, `${id}:leaf`, s.leaf.length), radius: s.radius * Math.sqrt(a.activity),
+    stemFraction: 0.05, leafFraction: 0.05, leafLength: sample(p, `${id}:leaf`, foliage.leaf.length), radius: s.radius * Math.sqrt(a.activity),
     start: { ...origin }, end: { ...origin }, leafState: 'expanding',
+    ...(foliage.birthFoliage === undefined ? {} : { birthFoliage: foliage.birthFoliage }),
   };
   const buds: ModelBud[] = [];
   const slots = s.buds.opportunities?.leafSlots ?? Array.from({ length: s.leaf.slots }, (_, slot) => slot);
@@ -202,7 +212,8 @@ export function previewNode(p: PlantModel, a: ModelAxis): NodePreview | null {
     buds.push({ id: budId, axisId: a.id, nodeIndex: index, slot, formedDay: p.day,
       delay: sample(p, `${budId}:delay`, s.buds.delay), threshold: sample(p, `${budId}:threshold`, s.buds.threshold),
       childType: child.type, state: ineligible ? 'inhibited' : 'waiting', reason: ineligible ? 'birth-competence-ineligible' : 'bud-immature', childAxisId: null, decision: null,
-      ...(birthCompetence ? { birthCompetence } : {}) });
+      ...(birthCompetence ? { birthCompetence } : {}),
+      ...(a.foliagePhaseId === undefined ? {} : { foliagePhaseId: a.foliagePhaseId }) });
   }
   return { node, buds };
 }
@@ -219,9 +230,9 @@ function addNode(p: PlantModel, a: ModelAxis) {
 }
 
 export function nodeLeafSites(p: PlantModel, n: ModelNode) {
-  const s = p.definition.shoots[n.type], normal = cross(n.direction, n.sideways);
-  return Array.from({ length: s.leaf.slots }, (_, slot) => {
-    const angle = (n.phase * Math.PI) / 180 + (slot * Math.PI * 2) / s.leaf.slots;
+  const leaf = nodeFoliage(p, n), normal = cross(n.direction, n.sideways);
+  return Array.from({ length: leaf.slots }, (_, slot) => {
+    const angle = (n.phase * Math.PI) / 180 + (slot * Math.PI * 2) / leaf.slots;
     const radial = add(mul(n.sideways, Math.cos(angle)), mul(normal, Math.sin(angle)));
     return { slot, radial, base: add(n.end, mul(radial, n.radius)) };
   });
@@ -249,8 +260,9 @@ function developAxis(p: PlantModel, a: ModelAxis, environment: EnvironmentProvid
   for (const node of a.nodes) {
     const s = p.definition.shoots[node.type];
     node.stemFraction = Math.min(1, node.stemFraction + s.stemRate * growth);
-    node.leafFraction = Math.min(1, node.leafFraction + s.leafRate * growth);
-    const state = p.day - node.bornDay >= s.leaf.lifespan ? 'shed' : node.leafFraction >= 1 ? 'mature' : 'expanding';
+    const leaf = nodeFoliage(p, node);
+    node.leafFraction = Math.min(1, node.leafFraction + leaf.expansionRate * growth);
+    const state = p.day - node.bornDay >= leaf.lifespan ? 'shed' : node.leafFraction >= 1 ? 'mature' : 'expanding';
     if (state !== node.leafState) event(p, a, node.id, `leaf-${state}`);
     node.leafState = state;
   }

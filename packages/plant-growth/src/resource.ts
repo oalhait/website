@@ -1,3 +1,4 @@
+import { nodeFoliage } from './foliage.js';
 import {
   attachGeometry,
   commitAxis,
@@ -13,8 +14,8 @@ import {
   type PlantModel,
 } from './development.js';
 import type { ModelEnvironment, Vec3 } from './index.js';
-import { add, cross, mul, unit } from './geometry-utils.js';
-import { modelGeometry } from './geometry.js';
+import { add, cross, mul } from './geometry-utils.js';
+import { modelGeometry, nodeLeafGeometry } from './geometry.js';
 import { measureWoodSupport, type WoodThickeningOptions } from './wood.js';
 
 export type LeafSourceSample = {
@@ -130,8 +131,8 @@ function axisMap(plant: PlantModel) {
 }
 function expectedLeafIds(plant: PlantModel) {
   return new Set(plant.axes.flatMap(axis => axis.nodes.flatMap(node => {
-    const shoot = plant.definition.shoots[node.type];
-    return node.leafState === 'shed' ? [] : Array.from({ length: shoot.leaf.slots * shoot.leaf.leaflets }, (_, i) => `leaf:${node.id}:${Math.floor(i / shoot.leaf.leaflets)}:${i % shoot.leaf.leaflets}`);
+    const leaf = nodeFoliage(plant, node);
+    return node.leafState === 'shed' ? [] : Array.from({ length: leaf.slots * leaf.leaflets }, (_, i) => `leaf:${node.id}:${Math.floor(i / leaf.leaflets)}:${i % leaf.leaflets}`);
   })));
 }
 function expectedBudIds(plant: PlantModel) {
@@ -256,35 +257,14 @@ function triangleArea(a: Vec3, b: Vec3, c: Vec3) {
   return Math.hypot(normal.x, normal.y, normal.z) * 0.5;
 }
 function leafAreaForNode(plant: PlantModel, node: ModelNode, fraction = node.leafFraction) {
-  const shoot = plant.definition.shoots[node.type];
   if (node.leafState === 'shed' || fraction <= 0) return 0;
-  const scale = fraction;
   let area = 0;
-  for (const site of nodeLeafSites(plant, node)) {
-    const broad = shoot.leaf.form === 'broad';
-    const direction = unit(add(mul(node.direction, broad ? 0.3 : 1), mul(site.radial, broad ? 1 : shoot.leaf.form === 'awl' ? 0.55 : 0.14)));
-    const width = unit(cross(node.direction, site.radial));
-    const planeNormal = unit(cross(width, direction));
-    const length = node.leafLength * scale;
-    const stalkEnd = add(site.base, mul(direction, shoot.leaf.petiole * scale));
-    for (let leaflet = 0; leaflet < shoot.leaf.leaflets; leaflet++) {
-      const angle = leaflet === 0 ? 0 : (leaflet % 2 ? -1 : 1) * Math.PI * 0.3;
-      const forward = unit(add(mul(direction, Math.cos(angle)), mul(width, Math.sin(angle))));
-      const across = unit(cross(forward, planeNormal));
-      const base = leaflet === 0 ? stalkEnd : add(stalkEnd, mul(forward, length * 0.13));
-      const l = length * (leaflet === 0 ? 1 : 0.8);
-      const point = (x: number, y: number, z: number) => add(base, add(mul(forward, l * x), add(mul(across, l * y), mul(planeNormal, l * z))));
-      const shoulder = broad ? 0.42 : 0.28;
-      const left = point(shoulder, -shoot.leaf.width / 2, 0.02), right = point(shoulder, shoot.leaf.width / 2, 0.02);
-      const ridge = point(broad ? 0.5 : 0.38, 0, broad ? 0.045 : 0.09), tip = point(1, 0, 0);
-      const faces = broad
-        ? [[base, left, ridge], [base, ridge, right], [left, point(.76, -shoot.leaf.width * .33, 0), ridge], [ridge, point(.76, shoot.leaf.width * .33, 0), right], [point(.76, -shoot.leaf.width * .33, 0), tip, ridge], [ridge, tip, point(.76, shoot.leaf.width * .33, 0)]]
-        : [[base, left, ridge], [base, ridge, right], [left, tip, ridge], [ridge, tip, right]];
-      for (const [a, b, c] of faces) area += triangleArea(a, b, c);
-    }
+  for (const leaf of nodeLeafGeometry(plant, { ...node, leafFraction: fraction }, '').leaves) {
+    for (const [a, b, c] of leaf.faces) area += triangleArea(a, b, c);
   }
   return area;
 }
+
 function stemVolume(node: ModelNode, fraction = node.stemFraction, radius = node.radius) {
   return Math.PI * radius ** 2 * node.targetLength * fraction;
 }
@@ -454,7 +434,7 @@ export function advancePlantModelWithResources(
         for (const node of axis.nodes) {
           const shoot = plant.definition.shoots[node.type];
           const stemDelta = Math.max(0, Math.min(1, node.stemFraction + shoot.stemRate * c) - node.stemFraction);
-          const leafDelta = Math.max(0, Math.min(1, node.leafFraction + shoot.leafRate * c) - node.leafFraction);
+          const leafDelta = Math.max(0, Math.min(1, node.leafFraction + nodeFoliage(plant, node).expansionRate * c) - node.leafFraction);
           stemDeltas.set(node.id, stemDelta); leafDeltas.set(node.id, leafDelta);
           const currentArea = areaGeometry.nodes.get(node.id);
           leafBases.set(node.id, currentArea && node.leafFraction > EPSILON ? currentArea.area / (node.leafFraction ** 2) : 0);
@@ -511,8 +491,7 @@ export function advancePlantModelWithResources(
         node.stemFraction = Math.min(1, node.stemFraction + (plan.stemDeltas.get(node.id) ?? 0) * realization);
         node.radius += (plan.radiusDeltas.get(node.id) ?? 0) * realization;
         node.leafFraction = Math.min(1, node.leafFraction + (plan.leafDeltas.get(node.id) ?? 0) * realization);
-        const shoot = plant.definition.shoots[node.type];
-        const state = plant.day - node.bornDay >= shoot.leaf.lifespan ? 'shed' : node.leafFraction >= 1 ? 'mature' : 'expanding';
+        const state = plant.day - node.bornDay >= nodeFoliage(plant, node).lifespan ? 'shed' : node.leafFraction >= 1 ? 'mature' : 'expanding';
         node.leafState = state;
       }
       if (plan.growth > 0) {

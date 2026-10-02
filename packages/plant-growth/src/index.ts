@@ -12,3 +12,5 @@ export * from './leaf-light.js';
 export { createResourceState, advancePlantModelWithResources } from './resource.js';
 export type { LeafSourceSample, BudSignal, ResourceDayInput, AxisResource, ResourceState, ResourceCoefficients, ResourceGrowthOptions, ResourceLedgerEntry, ResourceTransfer, ResourceHistory, ResourceAdvanceResult, ResourceInputProvider } from './resource.js';
 export * from './resource-scene.js';
+export { nodeFoliage, setMeristemFoliagePhase } from './foliage.js';
+export type { BirthFoliage, FoliageDevelopment, FoliagePhaseDefinition, FoliageProvenance, MeristemTarget, FoliagePhaseCommand, FoliageTransition } from './foliage.js';

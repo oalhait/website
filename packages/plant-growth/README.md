@@ -125,7 +125,7 @@ Stem expansion costs follow new cylinder volume and leaf expansion follows actua
 
 For custom environments, `advancePlantModelWithResources(plant, days, provider, coefficients, resource)` accepts one day-start input per step. Supply every retained leaf's ID, owning axis, actual area, and intercepted area, plus a light signal for every nondead bud. `dtDays` must be 1. Bud light controls release eligibility separately from leaf income. The scene adapter builds one frozen day-start field from current foliage and obstacles; its leaf measurements fund that day's growth. Water and temperature remain prescribed factors, not hydraulic or energy-balance simulations.
 
-The resource mode funds primary stem growth, leaves, branching, and optional secondary wood thickening. A resource scene still rejects the unbudgeted `scene.wood` operation; pass funded wood through the separate growth options described below. Roots, reserve recycling, resource-deficit-induced axis or plant mortality, measured photosynthesis, and juvenile foliage transitions remain absent. Buds still expire through the existing viability rule. Conserved accounting is a software contract, not evidence that these hypotheses reproduce a real California juniper.
+The resource mode funds primary stem growth, leaves, branching, and optional secondary wood thickening. A resource scene still rejects the unbudgeted `scene.wood` operation; pass funded wood through the separate growth options described below. Roots, reserve recycling, resource-deficit-induced axis or plant mortality, measured photosynthesis, and automatic juvenile maturation remain absent. Buds still expire through the existing viability rule. Conserved accounting is a software contract, not evidence that these hypotheses reproduce a real California juniper.
 
 In the app, select **Leaf resource budget** in the young-plant study. Earlier ages appear for all eight seeds before the worker computes later ages. Scene interception is substantially slower than uniform exposure; a 300-step juniper can take about a minute per seed on the development machine. Export includes the pools and coefficients needed to resume the selected specimen. The app also exposes the same serialized state through **View export JSON**.
 
@@ -164,3 +164,41 @@ The competence probability is an experimental eligibility rule, sampled once usi
 Both development paths use these fields. Omission preserves legacy state shape and behavior. Existing buds are never resampled if a definition changes; the rule affects subsequent formation only. Previewing an unfunded node is deterministic and does not persist decisions. Metadata is readonly in TypeScript and preserved by the engine, but the serializable object is not runtime-frozen. Save the complete plant definition and bud state with the ordinary continuation data.
 
 The young-plant inspector's **Bud eligibility at formation** control applies one probability to every shoot type and restarts the specimen. Its values are sensitivity inputs, not measured juniper or lemon probabilities. The core permits separate rules per shoot type; no species default changes with this experiment. The inspector reports selected-axis birth decisions, release and expiry separately.
+
+
+### Persistent foliage cohorts
+
+A definition can optionally separate foliage phase from structural shoot type:
+
+```ts
+const definition = structuredClone(youngJuniperDefinition);
+definition.foliageDevelopment = {
+  initialPhaseId: 'seedling',
+  childInheritance: 'bud-at-formation',
+  phases: {
+    seedling: {
+      leafByShoot: Object.fromEntries(Object.keys(definition.shoots).map(type => [
+        type, { form: 'awl', length: [5, 10], width: 0.08 },
+      ])),
+    },
+    'shoot-form': { leafByShoot: {} },
+  },
+};
+let plant = createPlantModel(definition, 1);
+plant = advancePlantModel(plant, 75);
+plant = setMeristemFoliagePhase(plant, {
+  target: { kind: 'apex', axisId: 'axis-0' },
+  phaseId: 'shoot-form',
+  provenance: { kind: 'manual-hypothesis' },
+});
+```
+
+Import `setMeristemFoliagePhase` from the package root with the creation/advance functions. The example's day and width are synthetic; the 5–10 mm seedling length envelope comes from the [Oregon State account](https://landscapeplants.oregonstate.edu/plants/juniperus-californica). This does not calibrate the sampling distribution, width, lifespan or maturation time. Empty `leafByShoot` restores the shoot program for future organs. Phase IDs are arbitrary; the same API supports broadleaf catalogs.
+
+Each new node captures its phase, leaf form, arrangement, width, petiole, lifespan and expansion rate; its existing `leafLength` stores the sampled mature length. `nodeFoliage(plant, node)` resolves this captured phenotype or the original program for unclassified nodes. Geometry, light area, resource construction and leaf turnover use the same phenotype. Existing leaves retain it even when a catalog or apex phase changes. Expansion, stem thickening and shedding can still change their geometry normally.
+
+The command returns a copy, records a transition event, and changes only the named live apex or unreleased bud. It creates no tissue and changes no existing leaf area or reserve. Target a bud with `{ kind: 'bud', budId }`; dead/released buds and finished apices are rejected. A bud captures its parent's phase when formed, then supplies that phase to its future child. This inheritance rule is an explicit hypothesis. A phase change on the parent does not silently propagate to existing buds or descendants.
+
+Phase overrides allow length, width, form, petiole and lifespan only. They cannot alter phyllotactic angles, leaf slots or leaflet counts. The older `phase` field still means an angle in degrees. Omission retains the original state and behavior; metadata is readonly in TypeScript, not runtime-frozen.
+
+Save the full definition, plant and resource state after applying commands. JSON retains applied commands and current phases; future command schedules belong to the caller. There is no inferred age/height trigger. The young-plant app offers a held seedling phase and a fixture that changes the initial apex after step 75, with node-by-node cohort inspection. Changing leaf area can change resource-funded structure, so this is more than a display option, but it does not resolve the natural branching model.

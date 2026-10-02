@@ -1,4 +1,4 @@
-import { advancePlantModel, createPlantModel, type PlantDefinition, type PlantModel } from '@plant-genesis/core';
+import { advancePlantModel, createPlantModel, setMeristemFoliagePhase, type PlantDefinition, type PlantModel } from '@plant-genesis/core';
 import { modelGeometry } from '@plant-genesis/core/geometry';
 import { advancePlantInScene, type PlantSceneConfiguration, type PlantSceneStepDiagnostic } from '@plant-genesis/core/scene';
 import { applyWoodThickening } from '@plant-genesis/core/wood';
@@ -6,6 +6,7 @@ import { buildLightField, modelGeometrySurfaces } from '@plant-genesis/core/envi
 import { measureLeafLight, type LeafLightMetrics } from '@plant-genesis/core/leaf-light';
 import { advancePlantModelWithResources, createResourceState, type ResourceCoefficients, type ResourceGrowthOptions, type ResourceHistory, type ResourceState } from '@plant-genesis/core/resource';
 import { advanceResourcePlantInScene } from '@plant-genesis/core/resource-scene';
+import { applyStudyFoliageExperiment, studyLocalFoliageTransitionCommand, type StudyFoliageExperiment } from './foliage-study.ts';
 
 export type StudySettings = {
   environment: 'uniform' | 'sky' | 'wall';
@@ -16,6 +17,7 @@ export type StudySettings = {
   budExperiment?: 'enforced' | 'bypassed';
   budFormation?: { probability: number };
   resource?: { sourceRate: number; initialReserve: number };
+  foliageExperiment?: StudyFoliageExperiment;
 };
 export type StudyFrame = { requestedDay: number; plant: PlantModel; leafLight: LeafLightMetrics; diagnostic?: PlantSceneStepDiagnostic; resource?: ResourceState; resourceDiagnostic?: ResourceHistory };
 export const studyAges = [0, 30, 75, 150, 300];
@@ -65,10 +67,14 @@ export function* iterateStudySpecimen(definition: PlantDefinition, seed: number,
   if (ages.some((day, i) => !Number.isSafeInteger(day) || day < 0 || day > 1000 || (i > 0 && day <= ages[i - 1]))) throw new Error('Study ages must be increasing whole model days in 0–1000');
   if (!['uniform', 'sky', 'wall'].includes(settings.environment)) throw new Error('Unknown study environment');
   if (settings.budExperiment && !settings.resource) throw new Error('Bud experiments require the resource mode');
-  const program = settings.budFormation ? structuredClone(definition) : definition;
+  const program = settings.foliageExperiment
+    ? applyStudyFoliageExperiment(definition, settings.foliageExperiment)
+    : settings.budFormation ? structuredClone(definition) : definition;
   if (settings.budFormation) for (const shoot of Object.values(program.shoots)) {
     shoot.buds.competence = { mode: 'at-birth', probability: settings.budFormation.probability };
   }
+  const transition = settings.foliageExperiment === 'local-transition' ? studyLocalFoliageTransitionCommand() : undefined;
+  let transitionApplied = false;
   let plant = createPlantModel(program, seed);
   let resource = settings.resource ? createResourceState(plant, { mobileU: settings.resource.initialReserve, storageU: 0 }) : undefined;
   let resourceDiagnostic: ResourceHistory | undefined;
@@ -78,6 +84,10 @@ export function* iterateStudySpecimen(definition: PlantDefinition, seed: number,
   const scene = studyScene(settings);
   for (const requestedDay of ages) {
     while (plant.day < requestedDay && plant.status === 'running') {
+      if (!transitionApplied && transition && plant.day === 75) {
+        plant = setMeristemFoliagePhase(plant, transition);
+        transitionApplied = true;
+      }
       if (resource && coefficients) {
         const result = settings.environment === 'uniform'
           ? advancePlantModelWithResources(plant, 1, (current, day) => ({
