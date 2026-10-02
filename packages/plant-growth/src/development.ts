@@ -52,6 +52,11 @@ const sample = (p: PlantModel, key: string, range: Range) => range[0] + random(p
 const count = (p: PlantModel, key: string, range: Range) => Math.floor(sample(p, key, [range[0], range[1] + 1]));
 const event = (p: PlantModel, a: ModelAxis, organId: string, reason: string) => p.events.push({ day: p.day, axisId: a.id, organId, reason });
 
+export type NodePreview = { node: ModelNode; buds: ModelBud[] };
+export type AxisPreview = { axis: ModelAxis; node: ModelNode; buds: ModelBud[] };
+
+export const samplePlantRange = (p: PlantModel, key: string, range: Range) => sample(p, key, range);
+
 function validateDefinition(d: PlantDefinition) {
   const positive = (v: number, label: string, zero = false) => {
     if (!Number.isFinite(v) || (zero ? v < 0 : v <= 0)) throw new Error(`Invalid ${label}`);
@@ -121,8 +126,8 @@ function activityForShoot(p: PlantModel, type: string, inheritedActivity: number
   if (activity === undefined) throw new Error('Shoot activity is required for shoot-type mode');
   return activity;
 }
-function addAxis(p: PlantModel, type: string, direction: Vec3, inheritedActivity: number, parent: ModelAxis | null, bud: ModelBud | null) {
-  if (p.axes.length >= p.limits.maxAxes) { stop(p, parent!); return null; }
+export function previewAxis(p: PlantModel, type: string, direction: Vec3, inheritedActivity: number, parent: ModelAxis | null, bud: ModelBud | null): AxisPreview | null {
+  if (p.axes.length >= p.limits.maxAxes || p.axes.reduce((n, axis) => n + axis.nodes.length, 0) >= p.limits.maxNodes) return null;
   const id = `axis-${p.axes.length}`, tangent = unit(direction), basis = frame(tangent);
   const bendAngle = random(p.seed, `${id}:bend`) * Math.PI * 2;
   const role = p.definition.shoots[type].role;
@@ -134,13 +139,23 @@ function addAxis(p: PlantModel, type: string, direction: Vec3, inheritedActivity
     nodes: [], environment: { ...ambient },
   };
   configureUnit(p, a);
-  if (!addNode(p, a)) return null;
-  p.axes.push(a);
-  event(p, a, a.id, 'shoot-born');
-  return a;
+  const preview = previewNode(p, a);
+  if (!preview) return null;
+  return { axis: a, node: preview.node, buds: preview.buds };
 }
-function addNode(p: PlantModel, a: ModelAxis) {
-  if (p.axes.reduce((n, axis) => n + axis.nodes.length, 0) >= p.limits.maxNodes) { stop(p, a); return false; }
+export function commitAxis(p: PlantModel, preview: AxisPreview) {
+  p.axes.push(preview.axis);
+  commitNode(p, preview.axis, preview.node, preview.buds);
+  event(p, preview.axis, preview.axis.id, 'shoot-born');
+}
+function addAxis(p: PlantModel, type: string, direction: Vec3, inheritedActivity: number, parent: ModelAxis | null, bud: ModelBud | null) {
+  const preview = previewAxis(p, type, direction, inheritedActivity, parent, bud);
+  if (!preview) { stop(p, parent!); return null; }
+  commitAxis(p, preview);
+  return preview.axis;
+}
+export function previewNode(p: PlantModel, a: ModelAxis): NodePreview | null {
+  if (p.axes.reduce((n, axis) => n + axis.nodes.length, 0) >= p.limits.maxNodes) return null;
   const s = p.definition.shoots[a.type], index = a.nodes.length, id = `${a.id}:node-${index}`;
   const previous = a.nodes.at(-1), length = sample(p, `${id}:length`, s.internode);
   const oldDirection = previous?.direction ?? a.direction;
@@ -154,16 +169,26 @@ function addNode(p: PlantModel, a: ModelAxis) {
     stemFraction: 0.05, leafFraction: 0.05, leafLength: sample(p, `${id}:leaf`, s.leaf.length), radius: s.radius * Math.sqrt(a.activity),
     start: { ...origin }, end: { ...origin }, leafState: 'expanding',
   };
-  a.nodes.push(node); a.unitNodeCount++;
-  event(p, a, id, 'node-born');
+  const buds: ModelBud[] = [];
   if (s.buds.children.length) for (let slot = 0; slot < s.leaf.slots; slot++) {
     const budId = `${id}:bud-${slot}`, total = s.buds.children.reduce((sum, c) => sum + c.weight, 0);
     let choice = random(p.seed, `${budId}:type`) * total;
     const child = s.buds.children.find(c => (choice -= c.weight) < 0) ?? s.buds.children.at(-1)!;
-    p.buds.push({ id: budId, axisId: a.id, nodeIndex: index, slot, formedDay: p.day,
+    buds.push({ id: budId, axisId: a.id, nodeIndex: index, slot, formedDay: p.day,
       delay: sample(p, `${budId}:delay`, s.buds.delay), threshold: sample(p, `${budId}:threshold`, s.buds.threshold),
       childType: child.type, state: 'waiting', reason: 'bud-immature', childAxisId: null, decision: null });
   }
+  return { node, buds };
+}
+export function commitNode(p: PlantModel, a: ModelAxis, node: ModelNode, buds: ModelBud[]) {
+  a.nodes.push(node); a.unitNodeCount++;
+  event(p, a, node.id, 'node-born');
+  p.buds.push(...buds);
+}
+function addNode(p: PlantModel, a: ModelAxis) {
+  const preview = previewNode(p, a);
+  if (!preview) { stop(p, a); return false; }
+  commitNode(p, a, preview.node, preview.buds);
   return true;
 }
 
@@ -175,7 +200,7 @@ export function nodeLeafSites(p: PlantModel, n: ModelNode) {
     return { slot, radial, base: add(n.end, mul(radial, n.radius)) };
   });
 }
-function attachGeometry(p: PlantModel) {
+export function attachGeometry(p: PlantModel) {
   const axes = new Map(p.axes.map(a => [a.id, a]));
   for (const a of p.axes) {
     let start = a.parentAxisId === null ? origin : axes.get(a.parentAxisId)!.nodes[a.parentNode!].end;

@@ -42,6 +42,14 @@
     "./leaf-light": {
       "types": "./dist/leaf-light.d.ts",
       "import": "./dist/leaf-light.js"
+    },
+    "./resource": {
+      "types": "./dist/resource.d.ts",
+      "import": "./dist/resource.js"
+    },
+    "./resource-scene": {
+      "types": "./dist/resource-scene.d.ts",
+      "import": "./dist/resource-scene.js"
     }
   },
   "scripts": {

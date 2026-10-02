@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createPlantModel, advancePlantModel } from '@plant-genesis/core';
 import { beanDefinition } from '@plant-genesis/core/species';
-import { growStudySpecimen, studyScene, type StudySettings } from './juvenile-study.ts';
+import { advanceResourcePlantInScene } from '@plant-genesis/core/resource-scene';
+import { createStudyExport, growStudySpecimen, iterateStudySpecimen, studyScene, studyResourceCoefficients, type StudySettings } from './juvenile-study.ts';
 
 const settings: StudySettings = { environment: 'uniform', light: 1, water: 1, temperatureC: 22, wood: false };
 
@@ -58,4 +59,41 @@ test('frame leaf interception is measured separately without changing the growth
   assert.deepEqual(scene.leafLight.leaves.map(leaf => leaf.leafId), scene.leafLight.leaves.map(leaf => leaf.leafId).filter((id, i, ids) => ids.indexOf(id) === i));
   const dark = growStudySpecimen(beanDefinition, 1, { ...settings, light: 0 }, [12])[0];
   assert.equal(dark.leafLight.interceptedAreaMm2, 0);
+});
+
+test('incremental study frames preserve the complete-run result and earlier snapshots', () => {
+  const expected = growStudySpecimen(beanDefinition, 1, settings, [0, 5, 12]);
+  const iterator = iterateStudySpecimen(beanDefinition, 1, settings, [0, 5, 12]);
+  const first = iterator.next().value;
+  const original = structuredClone(first);
+  assert.deepEqual([first, ...iterator], expected);
+  assert.deepEqual(first, original);
+});
+
+test('resource study frames carry resumable pools and expose paid construction', () => {
+  const resourceSettings = { ...settings, resource: { sourceRate: 0.2, initialReserve: 100 } };
+  const frames = growStudySpecimen(beanDefinition, 1, resourceSettings, [0, 5, 12]);
+  assert.equal(frames[0].resource?.axes['axis-0'].mobileU, 100);
+  assert.equal(frames[2].resource?.day, 12);
+  assert.ok(frames[2].resourceDiagnostic!.entries.some(entry => entry.construction > 0));
+  assert.equal(studyResourceCoefficients(resourceSettings.resource).leafAssimilationUPerMm2Day, 0.2);
+  const dark = growStudySpecimen(beanDefinition, 1, { ...resourceSettings, light: 0, resource: { sourceRate: 0.2, initialReserve: 0 } }, [12])[0];
+  assert.equal(dark.plant.axes[0].nodes[0].leafFraction, 0.05);
+  assert.throws(() => growStudySpecimen(beanDefinition, 1, { ...resourceSettings, wood: true }, [1]), /wood/i);
+});
+
+test('study exports retain scene, coefficients and pools for exact resource continuation', () => {
+  const conditions: StudySettings = { ...settings, environment: 'sky', resource: { sourceRate: 0.2, initialReserve: 100 } };
+  const frames = growStudySpecimen(beanDefinition, 1, conditions, [5, 8]);
+  const exported = JSON.parse(JSON.stringify(createStudyExport(frames[0], conditions)));
+  assert.equal(exported.format, 'plant-study-v1');
+  assert.deepEqual(exported.settings, conditions);
+  const resumed = advanceResourcePlantInScene(exported, 3, exported.scene, exported.coefficients);
+  assert.deepEqual(resumed.plant, frames[1].plant);
+  assert.deepEqual(resumed.resource, frames[1].resource);
+  const control = growStudySpecimen(beanDefinition, 1, settings, [5])[0];
+  const controlExport = createStudyExport(control, settings);
+  assert.equal(controlExport.scene, null);
+  assert.equal('resource' in controlExport, false);
+  assert.throws(() => createStudyExport(control, conditions), /resource mode/);
 });

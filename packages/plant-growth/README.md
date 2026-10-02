@@ -22,7 +22,7 @@ const geometry = modelGeometry(model);
 
 The example advances 30 whole model days. Lengths are in millimeters, coordinates are Z-up, and model days have no calibrated mapping to calendar age.
 
-The same definition, seed, and environment samples produce the same result across different batch sizes and JSON save/resume. The environment provider must return the same values for the same queries; a callback with changing external state can break that guarantee. Its species parameters and developmental policies are exploratory hypotheses rather than calibrated botanical measurements. The package does not claim species-level prediction, physiological calibration, or a native Helios implementation; those are separate research and validation tasks.
+Within the same JavaScript runtime, the same definition, seed, and environment samples produce the same result across different batch sizes and JSON save/resume. Different JavaScript engines can differ in the last floating-point digits of geometry; bitwise equality across engines is not guaranteed. The environment provider must return the same values for the same queries; a callback with changing external state can break that guarantee. Its species parameters and developmental policies are exploratory hypotheses rather than calibrated botanical measurements. The package does not claim species-level prediction, physiological calibration, or a native Helios implementation; those are separate research and validation tasks.
 
 ## Scene light and supporting wood experiments
 
@@ -81,3 +81,50 @@ Without the option, the existing parent activity × `buds.activity` policy remai
 The [evidence notes](../../docs/ideation/bonsai-exploration/plant-growth-validation.md) separate botanical dimension constraints from exploratory architecture and timing. Neither profile predicts calendar age. Lemon's fixed spiral does not yet reverse between flushes; juniper's early architectural roles have not been measured against a dated juvenile series. The app's [young-plant study](http://localhost:3000/experiments/tree-playground/growth/juvenile) compares eight seeds, model ages, prescribed conditions, and experimental scene interception through this public package.
 
 The juniper profile uses whip-shoot and ordinary scale-leaf dimensions. It does not yet represent the longer seedling awl leaves described by Oregon State, or a measured transition between juvenile and adult foliage. It is an architectural experiment, not a germination-to-maturity model.
+
+## Optional resource-funded development
+
+`/resource` adds per-axis mobile and stored reserves. It uses explicit relative resource units (uR), not grams of carbon. Every coefficient is supplied by the caller; no defaults are calibrated for juniper or lemon. The original development and scene APIs remain controls without resource accounting.
+
+```ts
+import { createPlantModel } from '@plant-genesis/core';
+import { youngJuniperDefinition } from '@plant-genesis/core/juvenile-species';
+import { createResourceState } from '@plant-genesis/core/resource';
+import { advanceResourcePlantInScene } from '@plant-genesis/core/resource-scene';
+
+const plant = createPlantModel(youngJuniperDefinition, 1);
+const state = { plant, resource: createResourceState(plant, { mobileU: 100, storageU: 0 }) };
+const coefficients = {
+  leafAssimilationUPerMm2Day: 0.2,
+  leafMaintenanceUPerMm2Day: 0.005,
+  woodMaintenanceUPerMm3Day: 0.001,
+  budMaintenanceUPerBudDay: 0.001,
+  stemConstructionUPerMm3: 1,
+  leafConstructionUPerMm2: 1,
+  primordiumConstructionU: 0.1,
+  budConstructionU: 0.1,
+  childReserveU: 0,
+  transportConductancePerDay: 0.25,
+  storageReleaseUPerDay: 0.1,
+  storageCapacityU: 10,
+  protectedMobileU: 10,
+};
+const result = advanceResourcePlantInScene(state, 30, {
+  sources: [{ direction: { x: 1, y: 0, z: 1 } }],
+  boundary: 1,
+  water: 1,
+  temperatureC: 22,
+}, coefficients);
+```
+
+These example coefficients are experimental controls. `createResourceState` assigns the supplied pool to **each existing axis**, or accepts an exact axis-ID-to-pool map. Initial plant tissue is prescribed initial biomass, not charged retroactively. Save both `result.plant` and `result.resource`; saving only the plant loses its reserves. JSON save/resume and split runs preserve continuation with the same coefficients and deterministic inputs. `diagnostics` and scene `lightDiagnostics` contain only the steps of the current call, not an accumulating history.
+
+Each whole model day adds leaf-derived income, releases storage, exchanges resources between connected shoots, pays maintenance, funds construction, and deposits remaining mobile resources into storage. Income uses exposure-weighted leaf area once, multiplied by the explicit income coefficient and water/temperature factors. Exchange follows relative pool concentration per axis volume, in deterministic parent-child order. The protected mobile amount limits transport donations and storage deposits; maintenance and construction can still consume it. Unpaid maintenance is reported as a deficit and stops construction on that axis; death is not inferred.
+
+Stem expansion costs follow new cylinder volume and leaf expansion follows actual polygon area, including the nonlinear change in area as leaves expand. New nodes and branches must fund their initial tissue and initiation charges before birth. A child's starting reserve is a transfer from its parent. At the whole-plant level, opening reserves plus income minus paid maintenance and construction equal closing reserves; storage and transport redistribute the balance. Leaf shedding removes geometry but does not recycle resources.
+
+For custom environments, `advancePlantModelWithResources(plant, days, provider, coefficients, resource)` accepts one day-start input per step. Supply every retained leaf's ID, owning axis, actual area, and intercepted area, plus a light signal for every nondead bud. `dtDays` must be 1. Bud light controls release eligibility separately from leaf income. The scene adapter builds one frozen day-start field from current foliage and obstacles; its leaf measurements fund that day's growth. Water and temperature remain prescribed factors, not hydraulic or energy-balance simulations.
+
+The resource mode currently funds primary stem growth, leaves, and branching. Secondary wood thickening is excluded, including the unbudgeted `/wood` operation in a resource scene. Roots, reserve recycling, resource-deficit-induced axis or plant mortality, measured photosynthesis, and juvenile foliage transitions remain absent. Buds still expire through the existing viability rule. Conserved accounting is a software contract, not evidence that these hypotheses reproduce a real California juniper.
+
+In the app, select **Leaf resource budget** in the young-plant study. Earlier ages appear for all eight seeds before the worker computes later ages. Scene interception is substantially slower than uniform exposure; a 300-step juniper can take about a minute per seed on the development machine. Export includes the pools and coefficients needed to resume the selected specimen. The app also exposes the same serialized state through **View export JSON**.

@@ -4,6 +4,8 @@ import { advancePlantInScene, type PlantSceneConfiguration, type PlantSceneStepD
 import { applyWoodThickening } from '@plant-genesis/core/wood';
 import { buildLightField, modelGeometrySurfaces } from '@plant-genesis/core/environment';
 import { measureLeafLight, type LeafLightMetrics } from '@plant-genesis/core/leaf-light';
+import { advancePlantModelWithResources, createResourceState, type ResourceCoefficients, type ResourceHistory, type ResourceState } from '@plant-genesis/core/resource';
+import { advanceResourcePlantInScene } from '@plant-genesis/core/resource-scene';
 
 export type StudySettings = {
   environment: 'uniform' | 'sky' | 'wall';
@@ -11,11 +13,22 @@ export type StudySettings = {
   water: number;
   temperatureC: number;
   wood: boolean;
+  resource?: { sourceRate: number; initialReserve: number };
 };
-export type StudyFrame = { requestedDay: number; plant: PlantModel; leafLight: LeafLightMetrics; diagnostic?: PlantSceneStepDiagnostic };
+export type StudyFrame = { requestedDay: number; plant: PlantModel; leafLight: LeafLightMetrics; diagnostic?: PlantSceneStepDiagnostic; resource?: ResourceState; resourceDiagnostic?: ResourceHistory };
 export const studyAges = [0, 30, 75, 150, 300];
 export const studySeeds = [1, 2, 3, 4, 5, 6, 7, 8];
 const woodOptions = { leafSurfaceToWoodCrossSectionRatio: 600, maxRadiusIncrementMm: 0.01 };
+
+export function studyResourceCoefficients(settings: NonNullable<StudySettings['resource']>): ResourceCoefficients {
+  return {
+    leafAssimilationUPerMm2Day: settings.sourceRate,
+    leafMaintenanceUPerMm2Day: 0.005, woodMaintenanceUPerMm3Day: 0.001, budMaintenanceUPerBudDay: 0.001,
+    stemConstructionUPerMm3: 1, leafConstructionUPerMm2: 1, primordiumConstructionU: 0.1,
+    budConstructionU: 0.1, childReserveU: 0, transportConductancePerDay: 0.25,
+    storageReleaseUPerDay: 0.1, storageCapacityU: 10, protectedMobileU: 10,
+  };
+}
 
 export function studyScene(settings: StudySettings): PlantSceneConfiguration {
   return {
@@ -39,15 +52,30 @@ export function studyScene(settings: StudySettings): PlantSceneConfiguration {
   };
 }
 
-export function growStudySpecimen(definition: PlantDefinition, seed: number, settings: StudySettings, ages: readonly number[] = studyAges): StudyFrame[] {
+export function* iterateStudySpecimen(definition: PlantDefinition, seed: number, settings: StudySettings, ages: readonly number[] = studyAges): Generator<StudyFrame> {
   if (ages.some((day, i) => !Number.isSafeInteger(day) || day < 0 || day > 1000 || (i > 0 && day <= ages[i - 1]))) throw new Error('Study ages must be increasing whole model days in 0–1000');
   if (!['uniform', 'sky', 'wall'].includes(settings.environment)) throw new Error('Unknown study environment');
+  if (settings.resource && settings.wood) throw new Error('Resource study cannot apply unbudgeted wood thickening');
   let plant = createPlantModel(definition, seed);
+  let resource = settings.resource ? createResourceState(plant, { mobileU: settings.resource.initialReserve, storageU: 0 }) : undefined;
+  let resourceDiagnostic: ResourceHistory | undefined;
+  const coefficients = settings.resource ? studyResourceCoefficients(settings.resource) : undefined;
   let diagnostic: PlantSceneStepDiagnostic | undefined;
   const scene = studyScene(settings);
-  return ages.map(requestedDay => {
+  for (const requestedDay of ages) {
     while (plant.day < requestedDay && plant.status === 'running') {
-      if (settings.environment === 'uniform') {
+      if (resource && coefficients) {
+        const result = settings.environment === 'uniform'
+          ? advancePlantModelWithResources(plant, 1, (current, day) => ({
+            day, dtDays: 1, leaves: measureLeafLight(modelGeometry(current), { sample: () => settings.light }).leaves,
+            buds: current.buds.filter(bud => bud.state !== 'dead').map(bud => ({ budId: bud.id, axisId: bud.axisId, light: settings.light })),
+            waterFactor: settings.water,
+            temperatureFactor: Math.max(0, 1 - Math.abs(settings.temperatureC - definition.optimumTemperature) / definition.temperatureRange),
+          }), coefficients, resource)
+          : advanceResourcePlantInScene({ plant, resource }, 1, scene, coefficients);
+        plant = result.plant; resource = result.resource;
+        resourceDiagnostic = result.diagnostics.at(-1) ?? resourceDiagnostic;
+      } else if (settings.environment === 'uniform') {
         plant = advancePlantModel(plant, 1, () => ({ light: settings.light, water: settings.water, temperatureC: settings.temperatureC }));
         if (settings.wood) plant = applyWoodThickening(plant, modelGeometry(plant), woodOptions);
         diagnostic = { day: plant.day, light: { samples: 0, min: settings.light, max: settings.light, mean: settings.light, boundary: settings.light, surfaceCount: 0, sourceCount: 0 } };
@@ -62,6 +90,20 @@ export function growStudySpecimen(definition: PlantDefinition, seed: number, set
       sources: scene.sources, boundary: scene.boundary,
       surfaces: [...modelGeometrySurfaces(geometry), ...(scene.obstacles ?? [])],
     });
-    return { requestedDay, plant, diagnostic, leafLight: measureLeafLight(geometry, field) };
-  });
+    yield { requestedDay, plant, diagnostic, resource, resourceDiagnostic, leafLight: measureLeafLight(geometry, field) };
+  }
+}
+
+export function growStudySpecimen(definition: PlantDefinition, seed: number, settings: StudySettings, ages: readonly number[] = studyAges): StudyFrame[] {
+  return [...iterateStudySpecimen(definition, seed, settings, ages)];
+}
+
+export function createStudyExport(frame: StudyFrame, settings: StudySettings) {
+  if (Boolean(settings.resource) !== Boolean(frame.resource)) throw new Error('Study frame does not match the resource mode');
+  return {
+    format: 'plant-study-v1', settings,
+    scene: settings.environment === 'uniform' ? null : studyScene(settings),
+    plant: frame.plant,
+    ...(frame.resource && settings.resource ? { resource: frame.resource, coefficients: studyResourceCoefficients(settings.resource) } : {}),
+  };
 }

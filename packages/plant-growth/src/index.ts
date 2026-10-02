@@ -1,6 +1,7 @@
 export type Vec3 = Readonly<{ x: number; y: number; z: number }>;
 
-export * from './development.js';
+export { modelLimits, createPlantModel, nodeLeafSites, advancePlantModel } from './development.js';
+export type { ShootDefinition, PlantDefinition, ModelEnvironment, EnvironmentProvider, ModelNode, ModelAxis, ModelBud, ModelEvent, PlantModel } from './development.js';
 export * from './species.js';
 export * from './geometry.js';
 export * from './environment.js';
@@ -8,3 +9,6 @@ export * from './wood.js';
 export * from './scene.js';
 export * from './juvenile-species.js';
 export * from './leaf-light.js';
+export { createResourceState, advancePlantModelWithResources } from './resource.js';
+export type { LeafSourceSample, BudSignal, ResourceDayInput, AxisResource, ResourceState, ResourceCoefficients, ResourceLedgerEntry, ResourceTransfer, ResourceHistory, ResourceAdvanceResult, ResourceInputProvider } from './resource.js';
+export * from './resource-scene.js';
