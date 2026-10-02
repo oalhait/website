@@ -30,6 +30,10 @@
     "./wood": {
       "types": "./dist/wood.d.ts",
       "import": "./dist/wood.js"
+    },
+    "./scene": {
+      "types": "./dist/scene.d.ts",
+      "import": "./dist/scene.js"
     }
   },
   "scripts": {

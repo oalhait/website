@@ -6,12 +6,14 @@ export type ShootDefinition = {
   internode: Range; radius: number; phase: number; interval: number;
   stemRate: number; leafRate: number; unitNodes: Range; restDays: Range;
   nextType: string | null; curvature: number; upward: number;
+  activity?: number; role?: string;
   leaf: { slots: number; leaflets: 1 | 3; length: Range; width: number; form: 'scale' | 'awl' | 'broad'; petiole: number; lifespan: number };
   buds: { delay: Range; threshold: Range; apicalControl: number; maxLaterals: Range; viability: number; angle: Range; activity: number; children: { type: string; weight: number }[] };
 };
 export type PlantDefinition = {
   id: string; name: string; rootType: string; direction: Vec3;
   optimumTemperature: number; temperatureRange: number;
+  activityMode?: 'inherited' | 'shoot-type';
   shoots: Record<string, ShootDefinition>;
 };
 export type ModelEnvironment = { light: number; water: number; temperatureC: number };
@@ -25,7 +27,7 @@ export type ModelNode = {
 };
 export type ModelAxis = {
   id: string; parentAxisId: string | null; parentNode: number | null; parentBudId: string | null;
-  bornDay: number; type: string; state: 'active' | 'resting' | 'finished'; reason: string;
+  bornDay: number; type: string; role?: string; state: 'active' | 'resting' | 'finished'; reason: string;
   unit: number; unitNodeCount: number; targetNodes: number; quota: number;
   clock: number; restUntil: number; activity: number; direction: Vec3; bend: Vec3;
   nodes: ModelNode[]; environment: ModelEnvironment;
@@ -60,6 +62,8 @@ function validateDefinition(d: PlantDefinition) {
     if (r[0] > r[1] || (integer && !r.every(Number.isInteger))) throw new Error(`Invalid ${label}`);
   };
   if (!d.shoots[d.rootType] || !Number.isFinite(d.optimumTemperature)) throw new Error('Invalid plant definition');
+  if (d.activityMode !== undefined && d.activityMode !== 'inherited' && d.activityMode !== 'shoot-type') throw new Error('Invalid activity mode');
+  if (d.activityMode === 'shoot-type' && Object.values(d.shoots).some(s => s.activity === undefined)) throw new Error('Shoot activity is required for shoot-type mode');
   positive(d.temperatureRange, 'temperature range');
   positive(Math.hypot(d.direction.x, d.direction.y, d.direction.z), 'root direction');
   for (const s of Object.values(d.shoots)) {
@@ -67,6 +71,11 @@ function validateDefinition(d: PlantDefinition) {
     range(s.restDays, 'rest days', true, true); range(s.leaf.length, 'leaf length');
     range(s.buds.delay, 'bud delay', true); range(s.buds.threshold, 'bud threshold', true);
     range(s.buds.maxLaterals, 'lateral allocation', true, true); range(s.buds.angle, 'bud angle', true);
+    if (s.activity !== undefined) {
+      positive(s.activity, 'shoot activity');
+      if (s.activity > 1) throw new Error('Invalid shoot activity');
+    }
+    if (s.role !== undefined && (typeof s.role !== 'string' || s.role.trim().length === 0)) throw new Error('Invalid shoot role');
     [s.radius, s.interval, s.stemRate, s.leafRate, s.leaf.width, s.leaf.lifespan, s.buds.viability, s.buds.activity].forEach(v => positive(v, 'growth parameter'));
     [s.phase, s.curvature, s.upward, s.leaf.petiole, s.buds.apicalControl].forEach(v => positive(v, 'growth parameter', true));
     if (![s.leaf.slots, s.leaf.leaflets].every(v => Number.isSafeInteger(v) && v > 0 && v <= 12)) throw new Error('Invalid leaf arrangement');
@@ -106,14 +115,21 @@ function configureUnit(p: PlantModel, a: ModelAxis) {
   a.quota = count(p, `${key}:quota`, s.buds.maxLaterals);
   a.unitNodeCount = 0;
 }
-function addAxis(p: PlantModel, type: string, direction: Vec3, activity: number, parent: ModelAxis | null, bud: ModelBud | null) {
+function activityForShoot(p: PlantModel, type: string, inheritedActivity: number) {
+  if (p.definition.activityMode !== 'shoot-type') return inheritedActivity;
+  const activity = p.definition.shoots[type].activity;
+  if (activity === undefined) throw new Error('Shoot activity is required for shoot-type mode');
+  return activity;
+}
+function addAxis(p: PlantModel, type: string, direction: Vec3, inheritedActivity: number, parent: ModelAxis | null, bud: ModelBud | null) {
   if (p.axes.length >= p.limits.maxAxes) { stop(p, parent!); return null; }
   const id = `axis-${p.axes.length}`, tangent = unit(direction), basis = frame(tangent);
   const bendAngle = random(p.seed, `${id}:bend`) * Math.PI * 2;
+  const role = p.definition.shoots[type].role;
   const a: ModelAxis = {
     id, parentAxisId: parent?.id ?? null, parentNode: bud?.nodeIndex ?? null, parentBudId: bud?.id ?? null,
-    bornDay: p.day, type, state: 'active', reason: 'shoot-born', unit: 0, unitNodeCount: 0, targetNodes: 0, quota: 0,
-    clock: 0, restUntil: 0, activity, direction: tangent,
+    bornDay: p.day, type, ...(role === undefined ? {} : { role }), state: 'active', reason: 'shoot-born', unit: 0, unitNodeCount: 0, targetNodes: 0, quota: 0,
+    clock: 0, restUntil: 0, activity: activityForShoot(p, type, inheritedActivity), direction: tangent,
     bend: canonicalVector(add(mul(basis.sideways, Math.cos(bendAngle)), mul(basis.normal, Math.sin(bendAngle)))),
     nodes: [], environment: { ...ambient },
   };
@@ -177,7 +193,8 @@ function capacity(p: PlantModel, e: ModelEnvironment) {
 function developAxis(p: PlantModel, a: ModelAxis, environment: EnvironmentProvider) {
   const e = environment({ day: p.day, organId: a.id, kind: 'apex', position: { ...a.nodes.at(-1)!.end } });
   a.environment = { ...e };
-  const growth = a.activity * capacity(p, e);
+  const c = capacity(p, e);
+  let growth = a.activity * c;
   for (const node of a.nodes) {
     const s = p.definition.shoots[node.type];
     node.stemFraction = Math.min(1, node.stemFraction + s.stemRate * growth);
@@ -191,6 +208,8 @@ function developAxis(p: PlantModel, a: ModelAxis, environment: EnvironmentProvid
   if (a.state === 'resting') {
     if (p.day < a.restUntil) { setReason(p, a, 'unit-rest'); return; }
     a.type = p.definition.shoots[a.type].nextType!;
+    a.activity = activityForShoot(p, a.type, a.activity);
+    growth = a.activity * c;
     a.unit++; a.state = 'active'; a.clock = 0; configureUnit(p, a);
     setReason(p, a, 'unit-resumed');
   }
@@ -244,7 +263,8 @@ function developBuds(p: PlantModel, environment: EnvironmentProvider) {
     }
     const site = nodeLeafSites(p, n)[b.slot], angle = sample(p, `${b.id}:angle`, s.buds.angle) * Math.PI / 180;
     const direction = add(mul(n.direction, Math.cos(angle)), mul(site.radial, Math.sin(angle)));
-    const child = addAxis(p, b.childType, direction, a.activity * s.buds.activity, a, b);
+    const inheritedActivity = p.definition.activityMode === 'shoot-type' ? 1 : a.activity * s.buds.activity;
+    const child = addAxis(p, b.childType, direction, inheritedActivity, a, b);
     if (child) {
       b.childAxisId = child.id; b.state = 'released'; b.reason = 'bud-released';
       event(p, a, b.id, b.reason); released.set(key, (released.get(key) ?? 0) + 1);
