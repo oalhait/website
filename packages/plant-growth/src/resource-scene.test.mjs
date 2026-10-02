@@ -84,3 +84,16 @@ test('a scene advance longer than the plant day limit stops sampling at that lim
   assert.deepEqual(resumed.lightDiagnostics, []);
   assert.deepEqual(resumed.diagnostics, []);
 });
+
+test('scene growth passes funded wood options through the same resource budget', () => {
+  const state = initial();
+  state.resource = createResourceState(state.plant, { mobileU: 10, storageU: 0 });
+  const options = { wood: { leafSurfaceToWoodCrossSectionRatio: 0.01, maxRadiusIncrementMm: 0.01 } };
+  const result = advanceResourcePlantInScene(state, 1, scene, coefficients, options);
+  assert.ok(result.plant.axes[0].nodes[0].radius > state.plant.axes[0].nodes[0].radius);
+  assert.ok(result.diagnostics[0].entries[0].woodVolumeRealizedMm3 > 0);
+  const next = advanceResourcePlantInScene(JSON.parse(JSON.stringify(result)), 2, scene, coefficients, options);
+  const whole = advanceResourcePlantInScene(state, 3, scene, coefficients, options);
+  assert.deepEqual(next.plant, whole.plant);
+  assert.deepEqual(next.resource, whole.resource);
+});

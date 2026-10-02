@@ -79,16 +79,21 @@ test('resource study frames carry resumable pools and expose paid construction',
   assert.equal(studyResourceCoefficients(resourceSettings.resource).leafAssimilationUPerMm2Day, 0.2);
   const dark = growStudySpecimen(beanDefinition, 1, { ...resourceSettings, light: 0, resource: { sourceRate: 0.2, initialReserve: 0 } }, [12])[0];
   assert.equal(dark.plant.axes[0].nodes[0].leafFraction, 0.05);
-  assert.throws(() => growStudySpecimen(beanDefinition, 1, { ...resourceSettings, wood: true }, [1]), /wood/i);
+  const unthickened = growStudySpecimen(beanDefinition, 1, resourceSettings, [30])[0];
+  const thickened = growStudySpecimen(beanDefinition, 1, { ...resourceSettings, wood: true }, [30])[0];
+  assert.ok(thickened.plant.axes[0].nodes[0].radius > unthickened.plant.axes[0].nodes[0].radius);
+  assert.ok(thickened.resourceDiagnostic!.entries.some(entry => (entry.woodVolumeRealizedMm3 ?? 0) > 0));
+  assert.equal(studyScene({ ...resourceSettings, environment: 'sky', wood: true }).wood, undefined);
 });
 
 test('study exports retain scene, coefficients and pools for exact resource continuation', () => {
-  const conditions: StudySettings = { ...settings, environment: 'sky', resource: { sourceRate: 0.2, initialReserve: 100 } };
+  const conditions: StudySettings = { ...settings, environment: 'sky', wood: true, resource: { sourceRate: 0.2, initialReserve: 100 } };
   const frames = growStudySpecimen(beanDefinition, 1, conditions, [5, 8]);
   const exported = JSON.parse(JSON.stringify(createStudyExport(frames[0], conditions)));
   assert.equal(exported.format, 'plant-study-v1');
   assert.deepEqual(exported.settings, conditions);
-  const resumed = advanceResourcePlantInScene(exported, 3, exported.scene, exported.coefficients);
+  assert.equal(exported.growthOptions.wood.leafSurfaceToWoodCrossSectionRatio, 600);
+  const resumed = advanceResourcePlantInScene(exported, 3, exported.scene, exported.coefficients, exported.growthOptions);
   assert.deepEqual(resumed.plant, frames[1].plant);
   assert.deepEqual(resumed.resource, frames[1].resource);
   const control = growStudySpecimen(beanDefinition, 1, settings, [5])[0];

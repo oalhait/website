@@ -4,7 +4,7 @@ import { advancePlantInScene, type PlantSceneConfiguration, type PlantSceneStepD
 import { applyWoodThickening } from '@plant-genesis/core/wood';
 import { buildLightField, modelGeometrySurfaces } from '@plant-genesis/core/environment';
 import { measureLeafLight, type LeafLightMetrics } from '@plant-genesis/core/leaf-light';
-import { advancePlantModelWithResources, createResourceState, type ResourceCoefficients, type ResourceHistory, type ResourceState } from '@plant-genesis/core/resource';
+import { advancePlantModelWithResources, createResourceState, type ResourceCoefficients, type ResourceGrowthOptions, type ResourceHistory, type ResourceState } from '@plant-genesis/core/resource';
 import { advanceResourcePlantInScene } from '@plant-genesis/core/resource-scene';
 
 export type StudySettings = {
@@ -30,6 +30,10 @@ export function studyResourceCoefficients(settings: NonNullable<StudySettings['r
   };
 }
 
+export function studyResourceOptions(settings: StudySettings): ResourceGrowthOptions {
+  return settings.wood ? { wood: woodOptions } : {};
+}
+
 export function studyScene(settings: StudySettings): PlantSceneConfiguration {
   return {
     sources: [
@@ -48,18 +52,18 @@ export function studyScene(settings: StudySettings): PlantSceneConfiguration {
         { x: 30, y: 2000, z: 2000 }, { x: 30, y: -2000, z: 2000 },
       ]],
     }] : [],
-    ...(settings.wood ? { wood: woodOptions } : {}),
+    ...(settings.wood && !settings.resource ? { wood: woodOptions } : {}),
   };
 }
 
 export function* iterateStudySpecimen(definition: PlantDefinition, seed: number, settings: StudySettings, ages: readonly number[] = studyAges): Generator<StudyFrame> {
   if (ages.some((day, i) => !Number.isSafeInteger(day) || day < 0 || day > 1000 || (i > 0 && day <= ages[i - 1]))) throw new Error('Study ages must be increasing whole model days in 0–1000');
   if (!['uniform', 'sky', 'wall'].includes(settings.environment)) throw new Error('Unknown study environment');
-  if (settings.resource && settings.wood) throw new Error('Resource study cannot apply unbudgeted wood thickening');
   let plant = createPlantModel(definition, seed);
   let resource = settings.resource ? createResourceState(plant, { mobileU: settings.resource.initialReserve, storageU: 0 }) : undefined;
   let resourceDiagnostic: ResourceHistory | undefined;
   const coefficients = settings.resource ? studyResourceCoefficients(settings.resource) : undefined;
+  const growthOptions = studyResourceOptions(settings);
   let diagnostic: PlantSceneStepDiagnostic | undefined;
   const scene = studyScene(settings);
   for (const requestedDay of ages) {
@@ -71,8 +75,8 @@ export function* iterateStudySpecimen(definition: PlantDefinition, seed: number,
             buds: current.buds.filter(bud => bud.state !== 'dead').map(bud => ({ budId: bud.id, axisId: bud.axisId, light: settings.light })),
             waterFactor: settings.water,
             temperatureFactor: Math.max(0, 1 - Math.abs(settings.temperatureC - definition.optimumTemperature) / definition.temperatureRange),
-          }), coefficients, resource)
-          : advanceResourcePlantInScene({ plant, resource }, 1, scene, coefficients);
+          }), coefficients, resource, growthOptions)
+          : advanceResourcePlantInScene({ plant, resource }, 1, scene, coefficients, growthOptions);
         plant = result.plant; resource = result.resource;
         resourceDiagnostic = result.diagnostics.at(-1) ?? resourceDiagnostic;
       } else if (settings.environment === 'uniform') {
@@ -104,6 +108,6 @@ export function createStudyExport(frame: StudyFrame, settings: StudySettings) {
     format: 'plant-study-v1', settings,
     scene: settings.environment === 'uniform' ? null : studyScene(settings),
     plant: frame.plant,
-    ...(frame.resource && settings.resource ? { resource: frame.resource, coefficients: studyResourceCoefficients(settings.resource) } : {}),
+    ...(frame.resource && settings.resource ? { resource: frame.resource, coefficients: studyResourceCoefficients(settings.resource), growthOptions: studyResourceOptions(settings) } : {}),
   };
 }

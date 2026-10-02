@@ -1,7 +1,7 @@
 import { buildLightField, modelGeometrySurfaces } from './environment.js';
 import { modelGeometry } from './geometry.js';
 import { measureLeafLight } from './leaf-light.js';
-import { advancePlantModelWithResources, type ResourceAdvanceResult, type ResourceCoefficients } from './resource.js';
+import { advancePlantModelWithResources, type ResourceAdvanceResult, type ResourceCoefficients, type ResourceGrowthOptions } from './resource.js';
 import type { PlantSceneConfiguration } from './scene.js';
 
 export type ResourcePlantSceneConfiguration = Omit<PlantSceneConfiguration, 'wood'>;
@@ -29,6 +29,7 @@ export function advanceResourcePlantInScene(
   days: number,
   scene: ResourcePlantSceneConfiguration | ResourcePlantSceneProvider,
   coefficients: ResourceCoefficients,
+  options?: ResourceGrowthOptions,
 ): ResourceSceneResult {
   if (typeof scene !== 'function') validateScene(scene);
   const provider = typeof scene === 'function' ? scene : () => scene;
@@ -58,6 +59,6 @@ export function advanceResourcePlantInScene(
       waterFactor: configuration.water ?? 1,
       temperatureFactor: Math.max(0, 1 - Math.abs(temperature - plant.definition.optimumTemperature) / plant.definition.temperatureRange),
     };
-  }, coefficients, state.resource);
+  }, coefficients, state.resource, options);
   return { ...result, lightDiagnostics };
 }

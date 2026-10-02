@@ -10,5 +10,5 @@ export * from './scene.js';
 export * from './juvenile-species.js';
 export * from './leaf-light.js';
 export { createResourceState, advancePlantModelWithResources } from './resource.js';
-export type { LeafSourceSample, BudSignal, ResourceDayInput, AxisResource, ResourceState, ResourceCoefficients, ResourceLedgerEntry, ResourceTransfer, ResourceHistory, ResourceAdvanceResult, ResourceInputProvider } from './resource.js';
+export type { LeafSourceSample, BudSignal, ResourceDayInput, AxisResource, ResourceState, ResourceCoefficients, ResourceGrowthOptions, ResourceLedgerEntry, ResourceTransfer, ResourceHistory, ResourceAdvanceResult, ResourceInputProvider } from './resource.js';
 export * from './resource-scene.js';

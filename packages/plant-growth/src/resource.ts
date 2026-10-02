@@ -15,6 +15,7 @@ import {
 import type { ModelEnvironment, Vec3 } from './index.js';
 import { add, cross, mul, unit } from './geometry-utils.js';
 import { modelGeometry } from './geometry.js';
+import { measureWoodSupport, type WoodThickeningOptions } from './wood.js';
 
 export type LeafSourceSample = {
   leafId: string;
@@ -68,6 +69,8 @@ export type ResourceLedgerEntry = {
   continuousRealization: number;
   nodeBirths: number;
   budBirths: number;
+  woodVolumeDemandMm3?: number;
+  woodVolumeRealizedMm3?: number;
   closingMobile: number;
   closingStorage: number;
 };
@@ -85,6 +88,7 @@ export type ResourceHistory = {
 };
 export type ResourceAdvanceResult = { plant: PlantModel; resource: ResourceState; diagnostics: ResourceHistory[] };
 export type ResourceInputProvider = (plant: PlantModel, day: number) => ResourceDayInput;
+export type ResourceGrowthOptions = { wood?: WoodThickeningOptions };
 
 const EPSILON = 1e-12;
 
@@ -98,6 +102,18 @@ function nonnegative(value: number, label: string) {
 function factor(value: number, label: string) {
   finite(value, label);
   if (value < 0 || value > 1) throw new Error(`Invalid ${label}`);
+}
+function validateResourceGrowthOptions(options?: ResourceGrowthOptions) {
+  if (options === undefined) return options;
+  if (!options || typeof options !== 'object' || Array.isArray(options) || Object.keys(options).some(key => key !== 'wood')) throw new Error('Invalid resource growth options');
+  if (options.wood === undefined) return options;
+  const wood = options.wood;
+  if (!wood || typeof wood !== 'object' || Array.isArray(wood) || Object.keys(wood).some(key => key !== 'leafSurfaceToWoodCrossSectionRatio' && key !== 'maxRadiusIncrementMm')) throw new Error('Invalid resource wood options');
+  finite(wood.leafSurfaceToWoodCrossSectionRatio, 'resource wood leaf-surface-to-wood ratio');
+  if (wood.leafSurfaceToWoodCrossSectionRatio <= 0) throw new Error('Invalid resource wood leaf-surface-to-wood ratio');
+  finite(wood.maxRadiusIncrementMm, 'resource wood maximum radius increment');
+  if (wood.maxRadiusIncrementMm < 0) throw new Error('Invalid resource wood maximum radius increment');
+  return options;
 }
 function copyPool(value: AxisResource): AxisResource {
   return { mobileU: value.mobileU, storageU: value.storageU };
@@ -262,8 +278,8 @@ function leafAreaForNode(plant: PlantModel, node: ModelNode, fraction = node.lea
   }
   return area;
 }
-function stemVolume(node: ModelNode, fraction = node.stemFraction) {
-  return Math.PI * node.radius ** 2 * node.targetLength * fraction;
+function stemVolume(node: ModelNode, fraction = node.stemFraction, radius = node.radius) {
+  return Math.PI * radius ** 2 * node.targetLength * fraction;
 }
 function axisStemVolume(axis: ModelAxis) {
   return axis.nodes.reduce((sum, node) => sum + stemVolume(node), 0);
@@ -292,6 +308,7 @@ type AxisPlan = {
   stemDeltas: Map<string, number>;
   leafDeltas: Map<string, number>;
   leafBases: Map<string, number>;
+  radiusDeltas: Map<string, number>;
   available: number;
 };
 function nodeConstructionCost(plant: PlantModel, node: ModelNode, coefficients: ResourceCoefficients) {
@@ -304,13 +321,24 @@ function planCost(plant: PlantModel, plan: AxisPlan, coefficients: ResourceCoeff
   let cost = 0;
   for (const node of plan.axis.nodes) {
     const stemDelta = plan.stemDeltas.get(node.id)! * realization;
+    const radius = node.radius + (plan.radiusDeltas.get(node.id) ?? 0) * realization;
     const basis = plan.leafBases.get(node.id) ?? 0;
     const fraction = node.leafFraction + plan.leafDeltas.get(node.id)! * realization;
     const leafDelta = basis * Math.max(0, fraction ** 2 - node.leafFraction ** 2);
-    cost += coefficients.stemConstructionUPerMm3 * (stemVolume(node, node.stemFraction + stemDelta) - stemVolume(node))
+    cost += coefficients.stemConstructionUPerMm3 * (stemVolume(node, node.stemFraction + stemDelta, radius) - stemVolume(node))
       + coefficients.leafConstructionUPerMm2 * Math.max(0, leafDelta);
   }
   return cost;
+}
+function secondaryWoodVolume(plan: AxisPlan, realization: number) {
+  if (realization <= EPSILON) return 0;
+  let volume = 0;
+  for (const node of plan.axis.nodes) {
+    const fraction = node.stemFraction + (plan.stemDeltas.get(node.id) ?? 0) * realization;
+    const radius = node.radius + (plan.radiusDeltas.get(node.id) ?? 0) * realization;
+    volume += Math.max(0, stemVolume(node, fraction, radius) - stemVolume(node, fraction));
+  }
+  return volume;
 }
 function fundedRealization(plant: PlantModel, plan: AxisPlan, coefficients: ResourceCoefficients) {
   if (plan.continuousDemand === 0) return 1;
@@ -325,12 +353,17 @@ function fundedRealization(plant: PlantModel, plan: AxisPlan, coefficients: Reso
   return low;
 }
 
-function ledgerEntry(axisId: string, pool: AxisResource): ResourceLedgerEntry {
-  return {
+function ledgerEntry(axisId: string, pool: AxisResource, woodEnabled = false): ResourceLedgerEntry {
+  const entry: ResourceLedgerEntry = {
     axisId, openingMobile: pool.mobileU, openingStorage: pool.storageU, assimilation: 0, storageRelease: 0,
     maintenance: 0, maintenanceDeficit: 0, construction: 0, storageDeposit: 0, transferIn: 0, transferOut: 0,
     continuousDemand: 0, continuousRealization: 0, nodeBirths: 0, budBirths: 0, closingMobile: 0, closingStorage: 0,
   };
+  if (woodEnabled) {
+    entry.woodVolumeDemandMm3 = 0;
+    entry.woodVolumeRealizedMm3 = 0;
+  }
+  return entry;
 }
 
 export function advancePlantModelWithResources(
@@ -339,8 +372,10 @@ export function advancePlantModelWithResources(
   inputProvider: ResourceInputProvider,
   coefficients: ResourceCoefficients,
   initialResource = createResourceState(previous),
+  options?: ResourceGrowthOptions,
 ): ResourceAdvanceResult {
   validateResourceCoefficients(coefficients);
+  validateResourceGrowthOptions(options);
   if (!Number.isSafeInteger(days) || days < 0 || days > modelLimits.maxDays) throw new Error('Resource advance requires 0–1000 whole model days');
   validateResourceState(previous, initialResource);
   const plant = structuredClone(previous);
@@ -356,9 +391,11 @@ export function advancePlantModelWithResources(
     plant.day++;
     const water = input.waterFactor ?? 1, temperature = input.temperatureFactor ?? 1;
     const coefficientsWithProtection = { ...coefficients, protectedMobileU: coefficients.protectedMobileU ?? 0 };
-    const entries = new Map(plant.axes.map(axis => [axis.id, ledgerEntry(axis.id, resource.axes[axis.id])]));
+    const woodEnabled = options?.wood !== undefined;
+    const entries = new Map(plant.axes.map(axis => [axis.id, ledgerEntry(axis.id, resource.axes[axis.id], woodEnabled)]));
     const pools = new Map(plant.axes.map(axis => [axis.id, copyPool(resource.axes[axis.id])]));
     const areaGeometry = geometryAreas(plant);
+    const woodSupport = woodEnabled ? new Map(measureWoodSupport(plant, modelGeometry(plant)).nodes.map(metric => [`${metric.axisId}\0${metric.nodeId}`, metric.supportedLeafSurfaceMm2])) : null;
     const transfers: ResourceTransfer[] = [];
     const transfer = (fromAxisId: string, toAxisId: string, amountU: number, reason: ResourceTransfer['reason']) => {
       const amount = Math.max(0, Math.min(amountU, pools.get(fromAxisId)!.mobileU));
@@ -404,7 +441,7 @@ export function advancePlantModelWithResources(
     for (const axis of oldAxes) {
       if (capacityReached(plant)) break;
       const c = axis.activity * water * temperature, oldClock = axis.clock;
-      const stemDeltas = new Map<string, number>(), leafDeltas = new Map<string, number>(), leafBases = new Map<string, number>();
+      const stemDeltas = new Map<string, number>(), leafDeltas = new Map<string, number>(), leafBases = new Map<string, number>(), radiusDeltas = new Map<string, number>();
       let demand = 0, candidate: AxisPlan['nodeCandidate'] = null, nodeCost = 0;
       if (c > 0) {
         for (const node of axis.nodes) {
@@ -415,9 +452,7 @@ export function advancePlantModelWithResources(
           const currentArea = areaGeometry.nodes.get(node.id);
           leafBases.set(node.id, currentArea && node.leafFraction > EPSILON ? currentArea.area / (node.leafFraction ** 2) : 0);
         }
-        const pre = { axis, growth: c, oldClock, continuousDemand: 0, nodeCandidate: null, nodeCost: 0, stemDeltas, leafDeltas, leafBases, available: Math.max(0, pools.get(axis.id)!.mobileU) } as AxisPlan;
-        pre.continuousDemand = planCost(plant, pre, coefficients, 1);
-        demand = pre.continuousDemand;
+        const pre = { axis, growth: c, oldClock, continuousDemand: 0, nodeCandidate: null, nodeCost: 0, stemDeltas, leafDeltas, leafBases, radiusDeltas, available: Math.max(0, pools.get(axis.id)!.mobileU) } as AxisPlan;
         if (axis.state === 'resting' && plant.day >= axis.restUntil) {
           const nextType = plant.definition.shoots[axis.type].nextType;
           if (nextType) {
@@ -429,13 +464,28 @@ export function advancePlantModelWithResources(
             pre.growth = axis.activity * water * temperature;
           }
         }
+        const woodOptions = options?.wood;
+        if (woodSupport && woodOptions && pre.growth > EPSILON) {
+          const potential = Math.min(1, Math.max(0, pre.growth));
+          const cap = woodOptions.maxRadiusIncrementMm;
+          for (const node of axis.nodes) {
+            const supported = woodSupport.get(`${axis.id}\0${node.id}`) ?? 0;
+            if (supported <= EPSILON) continue;
+            const target = Math.sqrt(supported / (Math.PI * woodOptions.leafSurfaceToWoodCrossSectionRatio));
+            if (!Number.isFinite(target)) throw new Error(`Invalid target radius for ${node.id}`);
+            const increase = Math.min(cap, Math.max(0, target - node.radius)) * potential;
+            if (increase > EPSILON) radiusDeltas.set(node.id, increase);
+          }
+        }
+        pre.continuousDemand = planCost(plant, pre, coefficients, 1);
+        demand = pre.continuousDemand;
         if (axis.state === 'active' && axis.unitNodeCount < axis.targetNodes && axis.clock + pre.growth >= plant.definition.shoots[axis.type].interval) {
           const preview = previewNode(plant, axis);
           if (preview) { candidate = preview; nodeCost = nodeConstructionCost(plant, preview.node, coefficients); }
           else if (nodeCount(plant) >= plant.limits.maxNodes) stopAtCapacity(plant, axis);
         }
         plans.push({ ...pre, continuousDemand: demand, nodeCandidate: candidate, nodeCost });
-      } else plans.push({ axis, growth: c, oldClock, continuousDemand: 0, nodeCandidate: null, nodeCost: 0, stemDeltas, leafDeltas, leafBases, available: 0 });
+      } else plans.push({ axis, growth: c, oldClock, continuousDemand: 0, nodeCandidate: null, nodeCost: 0, stemDeltas, leafDeltas, leafBases, radiusDeltas, available: 0 });
     }
     for (const plan of plans) {
       if (capacityReached(plant)) break;
@@ -443,11 +493,16 @@ export function advancePlantModelWithResources(
       entry.continuousDemand = plan.continuousDemand;
       const realization = entry.maintenanceDeficit > EPSILON || plan.growth <= EPSILON ? 0 : fundedRealization(plant, plan, coefficients);
       entry.continuousRealization = realization;
+      if (woodEnabled) {
+        entry.woodVolumeDemandMm3 = secondaryWoodVolume(plan, 1);
+        entry.woodVolumeRealizedMm3 = secondaryWoodVolume(plan, realization);
+      }
       const spent = planCost(plant, plan, coefficients, realization);
       pools.get(plan.axis.id)!.mobileU -= spent;
       entry.construction += spent;
       for (const node of plan.axis.nodes) {
         node.stemFraction = Math.min(1, node.stemFraction + (plan.stemDeltas.get(node.id) ?? 0) * realization);
+        node.radius += (plan.radiusDeltas.get(node.id) ?? 0) * realization;
         node.leafFraction = Math.min(1, node.leafFraction + (plan.leafDeltas.get(node.id) ?? 0) * realization);
         const shoot = plant.definition.shoots[node.type];
         const state = plant.day - node.bornDay >= shoot.leaf.lifespan ? 'shed' : node.leafFraction >= 1 ? 'mature' : 'expanding';
@@ -525,7 +580,7 @@ export function advancePlantModelWithResources(
               commitAxis(plant, preview);
               const childPool: AxisResource = { mobileU: 0, storageU: 0 };
               pools.set(preview.axis.id, childPool);
-              entries.set(preview.axis.id, ledgerEntry(preview.axis.id, childPool));
+              entries.set(preview.axis.id, ledgerEntry(preview.axis.id, childPool, woodEnabled));
               const childEntry = entries.get(preview.axis.id)!;
               const transferred = transfer(axis.id, preview.axis.id, childCost + coefficients.childReserveU, 'child-birth');
               pools.get(preview.axis.id)!.mobileU -= childCost;
@@ -542,7 +597,7 @@ export function advancePlantModelWithResources(
     }
     attachGeometry(plant);
     for (const axis of plant.axes) {
-      if (!entries.has(axis.id)) entries.set(axis.id, ledgerEntry(axis.id, pools.get(axis.id)!));
+      if (!entries.has(axis.id)) entries.set(axis.id, ledgerEntry(axis.id, pools.get(axis.id)!, woodEnabled));
       const pool = pools.get(axis.id)!;
       const deposit = Math.min(Math.max(0, pool.mobileU - coefficientsWithProtection.protectedMobileU), Math.max(0, coefficients.storageCapacityU - pool.storageU));
       pool.mobileU -= deposit; pool.storageU += deposit; entries.get(axis.id)!.storageDeposit += deposit;
@@ -562,6 +617,6 @@ export function createResourcePlant(plant: PlantModel, initial: AxisResource | R
   return { plant: structuredClone(plant), resource: structuredClone(state), diagnostics: [] };
 }
 
-export function advanceResourcePlant(previous: ResourceAdvanceResult, days: number, inputProvider: ResourceInputProvider, coefficients: ResourceCoefficients): ResourceAdvanceResult {
-  return advancePlantModelWithResources(previous.plant, days, inputProvider, coefficients, previous.resource);
+export function advanceResourcePlant(previous: ResourceAdvanceResult, days: number, inputProvider: ResourceInputProvider, coefficients: ResourceCoefficients, options?: ResourceGrowthOptions): ResourceAdvanceResult {
+  return advancePlantModelWithResources(previous.plant, days, inputProvider, coefficients, previous.resource, options);
 }
