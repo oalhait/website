@@ -1,4 +1,4 @@
-import { advancePlantModel, createPlantModel, setMeristemFoliagePhase, type PlantDefinition, type PlantModel } from '@plant-genesis/core';
+import { advancePlantModel, createPlantModel, setMeristemFoliagePhase, type ModelLimits, type PlantDefinition, type PlantModel } from '@plant-genesis/core';
 import { modelGeometry } from '@plant-genesis/core/geometry';
 import { advancePlantInScene, type PlantSceneConfiguration, type PlantSceneStepDiagnostic } from '@plant-genesis/core/scene';
 import { applyWoodThickening } from '@plant-genesis/core/wood';
@@ -14,15 +14,24 @@ export type StudySettings = {
   water: number;
   temperatureC: number;
   wood: boolean;
+  modelLimits?: ModelLimits;
   budExperiment?: 'enforced' | 'bypassed';
   budFormation?: { probability: number };
   resource?: { sourceRate: number; initialReserve: number };
   foliageExperiment?: StudyFoliageExperiment;
 };
 export type StudyFrame = { requestedDay: number; plant: PlantModel; leafLight: LeafLightMetrics; diagnostic?: PlantSceneStepDiagnostic; resource?: ResourceState; resourceDiagnostic?: ResourceHistory };
+export type StudyRunConfiguration = { seeds: readonly number[]; ages: readonly number[] };
 export const studyAges = [0, 30, 75, 150, 300];
 export const studySeeds = [1, 2, 3, 4, 5, 6, 7, 8];
 const woodOptions = { leafSurfaceToWoodCrossSectionRatio: 600, maxRadiusIncrementMm: 0.01 };
+
+export function resolveStudyRunConfiguration(configuration?: StudyRunConfiguration): StudyRunConfiguration {
+  const run = configuration ?? { seeds: studySeeds, ages: studyAges };
+  if (!Array.isArray(run.seeds) || run.seeds.length === 0 || run.seeds.some(seed => !Number.isSafeInteger(seed) || seed < 0 || seed > 0xffffffff)) throw new Error('Study seeds must be nonempty uint32 integers');
+  if (!Array.isArray(run.ages) || run.ages.length === 0 || run.ages.some((day, i) => !Number.isSafeInteger(day) || day < 0 || day > 1000 || (i > 0 && day <= run.ages[i - 1]))) throw new Error('Study ages must be increasing whole model days in 0–1000');
+  return run;
+}
 
 export function studyResourceCoefficients(settings: NonNullable<StudySettings['resource']>): ResourceCoefficients {
   return {
@@ -64,7 +73,7 @@ export function studyScene(settings: StudySettings): PlantSceneConfiguration {
 }
 
 export function* iterateStudySpecimen(definition: PlantDefinition, seed: number, settings: StudySettings, ages: readonly number[] = studyAges): Generator<StudyFrame> {
-  if (ages.some((day, i) => !Number.isSafeInteger(day) || day < 0 || day > 1000 || (i > 0 && day <= ages[i - 1]))) throw new Error('Study ages must be increasing whole model days in 0–1000');
+  resolveStudyRunConfiguration({ seeds: [seed], ages });
   if (!['uniform', 'sky', 'wall'].includes(settings.environment)) throw new Error('Unknown study environment');
   if (settings.budExperiment && !settings.resource) throw new Error('Bud experiments require the resource mode');
   const program = settings.foliageExperiment
@@ -75,7 +84,7 @@ export function* iterateStudySpecimen(definition: PlantDefinition, seed: number,
   }
   const transition = settings.foliageExperiment === 'local-transition' ? studyLocalFoliageTransitionCommand() : undefined;
   let transitionApplied = false;
-  let plant = createPlantModel(program, seed);
+  let plant = createPlantModel(program, seed, settings.modelLimits);
   let resource = settings.resource ? createResourceState(plant, { mobileU: settings.resource.initialReserve, storageU: 0 }) : undefined;
   let resourceDiagnostic: ResourceHistory | undefined;
   const coefficients = settings.resource ? studyResourceCoefficients(settings.resource) : undefined;

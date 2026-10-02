@@ -28,3 +28,12 @@ test('active study errors are shown and empty messages get a useful fallback', (
   worker.onerror!({ message: '' } as ErrorEvent);
   assert.equal(errors[0], 'The growth worker could not start.');
 });
+
+test('study requests preserve an optional selected-seed run configuration', () => {
+  const run = { seeds: [7], ages: [0, 30, 75, 150, 300, 400, 500, 600] };
+  let posted: unknown;
+  const worker: StudyWorker = { onmessage: null, onerror: null, postMessage: request => { posted = request; }, terminate: () => {} };
+  const dispose = subscribeStudyWorker(worker, { definition: beanDefinition, settings: { environment: 'uniform', light: 1, water: 1, temperatureC: 22, wood: false }, run }, () => {}, () => {});
+  assert.deepEqual((posted as { run: typeof run }).run, run);
+  dispose();
+});

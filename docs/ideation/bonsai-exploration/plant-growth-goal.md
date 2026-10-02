@@ -136,3 +136,12 @@ The funded core now indexes bud signals once per step and reuses day-local geome
 Callers can now select larger finite node, axis and lifetime budgets; defaults and per-call step bounds remain unchanged. Under a 12,000-node budget, original juniper seeds 1 and 5 reached about 18 cm stem height before stopping at steps 554 and 517. These are larger censored simulations, not mature bushes or a biological validation. The validation notes retain full conditions and accounting checks.
 
 All 396 tests, TypeScript and changed-source lint passed, along with installed-package budget and export-continuation checks. The running app retained its default trajectory. Larger headless states still need a practical app viewer: the current SVG creates an element for every leaf face. Next, separate rendering cost from simulation detail and expose the larger envelope for inspection across sizes, views and seeds. Natural-development evidence and overall goal completion remain pending.
+
+
+## Larger-viewer checkpoint — October 2, 2026
+
+The app can now inspect an explicitly larger selected-seed simulation through requested step 600 while retaining the original eight-seed comparison. Large trees use canvas with every stem and leaf face preserved; camera controls, skeletons, axis selection and exports still refer to the same package object. The timeline avoids constructing unused foliage meshes.
+
+The browser's first 12,000-node juniper reproduced the headless stop at step 554. Its full downloaded plant/resource state retained exact topology and nonnumeric data, with only numerical differences below 7.3e-12. All 404 tests, TypeScript and changed-source lint passed; desktop/mobile interactions and the contrasting lemon view were checked. These checks validate the viewer and transport of simulation state, not natural development.
+
+The next biological comparison must match physical size and developmental stage. The larger plants still measure about 18 cm, and both investigated juniper seeds remain censored by the node budget. Persistent leader identity, shoot-role renewal and dense low-branch production remain hypotheses to examine against natural juveniles. Increasing the budget or judging silhouette alone cannot choose the missing rules. The overall goal remains active.

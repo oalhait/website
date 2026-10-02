@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createPlantModel, advancePlantModel } from '@plant-genesis/core';
+import { createPlantModel, advancePlantModel, modelLimits } from '@plant-genesis/core';
 import { beanDefinition } from '@plant-genesis/core/species';
 import { advanceResourcePlantInScene } from '@plant-genesis/core/resource-scene';
-import { createStudyExport, growStudySpecimen, iterateStudySpecimen, studyScene, studyResourceCoefficients, type StudySettings } from './juvenile-study.ts';
+import { createStudyExport, growStudySpecimen, iterateStudySpecimen, resolveStudyRunConfiguration, studyAges, studySeeds, studyScene, studyResourceCoefficients, type StudySettings } from './juvenile-study.ts';
 
 const settings: StudySettings = { environment: 'uniform', light: 1, water: 1, temperatureC: 22, wood: false };
 
@@ -13,6 +13,28 @@ test('study frames continue the same package plant and preserve requested model 
   assert.deepEqual(frames[2].plant, advancePlantModel(createPlantModel(beanDefinition, 1), 12));
   assert.equal(frames[0].plant.axes[0].nodes.length, 1);
   assert.equal(frames[2].diagnostic?.day, 12);
+});
+
+test('optional model limits pass through the harness and survive study export', () => {
+  const control = growStudySpecimen(beanDefinition, 1, settings, [0, 5, 12]);
+  const explicitDefault = growStudySpecimen(beanDefinition, 1, { ...settings, modelLimits: { ...modelLimits } }, [0, 5, 12]);
+  assert.deepEqual(explicitDefault, control);
+  const limits = { maxDays: 6, maxNodes: 3001, maxAxes: 301 };
+  const limited = growStudySpecimen(beanDefinition, 1, { ...settings, modelLimits: limits }, [0, 5, 12]);
+  assert.equal(limited.at(-1)!.plant.day, 6);
+  assert.equal(limited.at(-1)!.plant.status, 'capacity');
+  assert.deepEqual(limited.at(-1)!.plant.limits, limits);
+  const exported = JSON.parse(JSON.stringify(createStudyExport(limited.at(-1)!, { ...settings, modelLimits: limits })));
+  assert.deepEqual(exported.settings.modelLimits, limits);
+  assert.deepEqual(exported.plant.limits, limits);
+});
+
+test('study run configuration keeps default seeds and ages and validates custom sequences', () => {
+  const custom = { seeds: [7], ages: [0, 30, 75, 150, 300, 400, 500, 600] };
+  assert.deepEqual(resolveStudyRunConfiguration(custom), custom);
+  assert.deepEqual(resolveStudyRunConfiguration(), { seeds: studySeeds, ages: studyAges });
+  for (const seed of [-1, 1.5, NaN, Infinity, 0x100000000]) assert.throws(() => resolveStudyRunConfiguration({ seeds: [seed], ages: [0] }), /seeds/);
+  for (const ages of [[], [0, 0], [2, 1], [1001], [1.5]]) assert.throws(() => resolveStudyRunConfiguration({ seeds: [1], ages }), /ages/);
 });
 
 test('zero light prevents extension and geometry feedback is explicit', () => {
