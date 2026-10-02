@@ -1,8 +1,9 @@
+import type { BranchingExperiment, BranchingVariant } from '../../lib/plant-growth/branching-study';
 import type { PlantDefinition } from '@plant-genesis/core';
 import type { StudyFrame, StudySettings } from '../../lib/plant-growth/juvenile-study';
 
-export type StudyRequest = { definition: PlantDefinition; settings: StudySettings };
-export type StudyMessage = { seed?: number; frames?: StudyFrame[]; elapsedMs?: number; error?: string; policy?: 'enforced' | 'bypassed'; settings?: StudySettings };
+export type StudyRequest = { definition: PlantDefinition; settings: StudySettings; experiment?: BranchingExperiment };
+export type StudyMessage = { seed?: number; frames?: StudyFrame[]; elapsedMs?: number; error?: string; policy?: BranchingVariant; settings?: StudySettings };
 export type StudyWorker = {
   onmessage: ((event: MessageEvent<StudyMessage>) => void) | null;
   onerror: ((event: ErrorEvent) => void) | null;

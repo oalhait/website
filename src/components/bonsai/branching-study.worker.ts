@@ -1,10 +1,11 @@
-import { iterateBranchingStudy } from '../../lib/plant-growth/branching-study';
+import { iterateBranchingStudy, iterateFrameworkStudy } from '../../lib/plant-growth/branching-study';
 import type { StudyRequest } from './juvenile-worker';
 
 self.onmessage = (event: MessageEvent<StudyRequest>) => {
   const start = performance.now();
   try {
-    for (const message of iterateBranchingStudy(event.data.definition)) {
+    const messages = event.data.experiment === 'hierarchy' ? iterateFrameworkStudy() : iterateBranchingStudy(event.data.definition);
+    for (const message of messages) {
       self.postMessage({ ...message, elapsedMs: performance.now() - start });
     }
   } catch (error) {

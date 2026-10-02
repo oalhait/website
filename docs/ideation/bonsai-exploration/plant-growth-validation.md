@@ -232,3 +232,58 @@ The remaining 39 of 48 runs reached the unchanged 300-axis cap and are censored.
 Root verification separately established exact default preservation against the previous compiled package through step 300 for both species, seeds 1 and 5, with funded wood. The actual browser's juniper seed 1 at step 75 and probability 0.5 had 43 axes and 113 nodes. Its root axis held 33 birth decisions: 15 eligible, 18 excluded and 6 released. A probability-zero lemon reached step 300 with one axis and 15 nodes; 15 buds were excluded, one had expired and none released. These observations distinguish eligibility, expiry and shoot formation without treating a bud as a new branch merely because it exists.
 
 Lower probabilities delay branching and capacity stops, but do not change the prescribed shoot-type hierarchy. Every tested juniper probability still reached the cap before step 300. This does not identify a correct natural branching frequency or justify selecting a smaller probability until a silhouette looks attractive. Structural differentiation, persistence of growth, foliage phase and real-specimen comparisons remain necessary; an independent bud-fate rule is a reusable capability, not a completed plant-genesis model.
+
+## Extension generations and physical branch hierarchy — October 2, 2026
+
+The current juniper program limits extension-type axes to order 1: leader → extension → ordinary, with ordinary axes recursively branching and all types continuing their own units. This does **not** prohibit woody branches at higher orders. Ordinary axes can extend and thicken; their `foliage` role is a label, not a mechanical classification. Compare actual lengths and diameters alongside type paths.
+
+Beikircher and Mayr's [2008 study of *Juniperus communis*](https://onlinelibrary.wiley.com/doi/full/10.1111/j.1365-3040.2008.01860.x) measured growth-form differences between three shrubs and three trees at one Austrian site. Shrub shoots had more comparable lateral axes; tree forms showed a stronger stem/branch hierarchy. The age groups differed. Its Methods, Results and Table 1 support comparing dimensions and extension relationships rather than branch counts alone. This is another species and a cross-sectional study, not California-juniper developmental calibration. Prigge–Gibson's California-juniper description distinguishes ordinary and whip morphology but supplies no whip-axis order ceiling or transition matrix.
+
+The [comparison page](http://localhost:3000/experiments/tree-playground/growth/branching), under **Extension generations · juniper**, now tests leader → extension → secondary extension → ordinary. Secondary extension copies the existing extension program, continues into itself and produces ordinary daughters. The original extension is redirected to this new type. Quotas stay enforced, competence overrides are absent, and computational limits are unchanged. The public species default and engine are unchanged; the app supplies an alternative definition through the package's existing API.
+
+This is an entire shoot-program contrast. Compared with an ordinary daughter, the copied program has longer internodes, awl leaves, different activity, radius, curvature, resting duration, unit size, bud delays and lateral allowances. Consequently it changes source area, construction demand and branch timing as well as topology. No result should be attributed to geometric branching alone. It is a delayed differentiation hypothesis, not demonstrated reiteration or a measured species rule.
+
+Before the whole-plant comparison, finite fixtures disabled further units and made ordinary shoots terminal. Their quota-derived bounds are 9 axes for control and 27 for the candidate. Both architecture-only and funded growth realized the expected paths across all eight seeds without exceeding those bounds. Zero resources prevented new construction; changing only role labels preserved geometry and resource outcomes. The comparison's physical measurements group all axes by topological order, reporting count, mean built length and mean basal diameter regardless of role.
+
+### Whole-plant contrast results
+
+Both programs ran under the same uniform-resource conditions used for the quota-enforced control, with funded wood enabled and no birth-competence override. All control seeds reached step 300. Every candidate reached the 300-axis cap earlier; those terminal snapshots are censored.
+
+| Seed | Control axes at step 300 | Candidate actual cap step | Candidate nodes at cap |
+| --- | ---: | ---: | ---: |
+| 1 | 111 | 278 | 2,575 |
+| 2 | 98 | 299 | 2,810 |
+| 3 | 124 | 268 | 2,414 |
+| 4 | 136 | 267 | 2,537 |
+| 5 | 167 | 255 | 2,606 |
+| 6 | 121 | 274 | 2,623 |
+| 7 | 135 | 259 | 2,487 |
+| 8 | 106 | 273 | 2,480 |
+
+At the matched, uncensored step 150, seed 1 changed from 25 axes / 174 nodes to 44 axes / 277 nodes. Mean order-two axis length changed from 5.22 to 16.47 mm; mean basal diameter changed from about 0.33 to 0.46 mm. Total stem length changed from 259.59 to 448.53 mm. These are physical differences, not relabeling. Across all 16 runs and five recorded ages, an independent centerline-length calculation agreed with the reported totals within 1.23e-11 mm and verified the per-order length and basal-diameter measurements. Both programs obeyed their declared extension-generation depth.
+
+The quarter-turn browser comparison at a shared physical scale shows more visible secondary branching in the candidate. Both still retain a dominant continuing leader. The candidate therefore tests a real expressiveness restriction without establishing a young bush growth law. Its additional source area, changed quotas on the copied type and different timing remain coupled to the outcome. Earlier capacity exhaustion is a limit of this comparison, not grounds to enlarge the cap or select a favorable seed.
+
+
+## Scene interception versus full leaf exposure — October 2, 2026
+
+A bounded follow-up used the original young juniper and lemon programs, seeds 1 and 5, with quotas enforced or bypassed. It retained the prior resource coefficients, 100 initial mobile units, zero initial storage, funded wood (area ratio 600; maximum radial increment 0.01 mm/step), and no birth-competence override. The app's unobstructed sky supplies a directional source `(1,0,1)` of weight 3, zenith of weight 1, and eight azimuth sources at elevation component 0.6 of weight 0.5. Boundary light and water are 1; temperature is 22°C. The scene adapter rebuilds interception from current geometry each step.
+
+Unlike the uniform control, which gives every leaf full prescribed input, the scene accounts for leaf orientation and occlusion. It also changes local bud exposure. The comparison therefore changes both resource income and the bud-release signal; it does not isolate carbon limitation, self-shading or bud response individually.
+
+| Species / seed | Quota | Actual terminal step | Result | Axes / nodes | Intercepted / surface area |
+| --- | --- | ---: | --- | ---: | ---: |
+| Juniper 1 | Bypassed | 170 | Axis cap | 300 / 1,110 | 0.2085 |
+| Juniper 1 | Enforced | 300 | Completed | 56 / 630 | 0.2581 |
+| Juniper 5 | Bypassed | 176 | Axis cap | 300 / 1,031 | 0.2076 |
+| Juniper 5 | Enforced | 299 | Runtime censored | 79 / 869 | 0.2556 |
+| Lemon 1 | Bypassed | 300 | Completed | 41 / 274 | 0.1593 |
+| Lemon 1 | Enforced | 300 | Completed | 10 / 70 | 0.2648 |
+| Lemon 5 | Bypassed | 300 | Completed | 42 / 261 | 0.1601 |
+| Lemon 5 | Enforced | 300 | Completed | 14 / 122 | 0.2677 |
+
+The juniper seed-5 enforced run stopped at the runner's 165-second soft deadline while the model remained running; there is no step-300 observation. Both capacity stops are also censored. Under the matched uniform control, bypassed junipers reached the same cap at steps 86 and 95, and lemons at 188 and 189. Scene-fed growth delayed juniper saturation and allowed both lemons to reach step 300 below capacity. This makes the environment a material part of the earlier quota result, rather than evidence that an unlimited source–sink model intrinsically regulates population.
+
+All eight runs passed the day-start leaf-area/interception crosscheck and resource-ledger closure check. Maximum surface-area and intercepted-area discrepancies were 1.75e-9 and 2.19e-10 mm²; maximum ledger residual was 2.33e-10 uR. These verify numerical accounting, not the assumed physiology. Latest-day maintenance deficit was nonzero in juniper seed 1 with bypass at step 150 (0.00298 uR) and its terminal step 170 (0.00870 uR). Other recorded snapshots had zero latest-day deficit. The runner did not retain cumulative deficits, so those zeros cannot describe the complete trajectories.
+
+This is a two-seed sensitivity study with uncalibrated relative resources and model steps. Neither the directional sky nor the remaining branch counts establish realistic California-juniper development. A useful next experiment separates scene-derived leaf income from scene-derived bud exposure using the existing resource-provider interface. Keep the same species programs and seeds while changing one channel at a time, and retain cumulative deficits from the start. That can identify which mechanism limits branching before changing another species parameter.

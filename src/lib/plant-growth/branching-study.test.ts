@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createPlantModel, advancePlantModel } from '@plant-genesis/core';
 import { beanDefinition } from '@plant-genesis/core/species';
-import { iterateBranchingStudy, measureBranching } from './branching-study.ts';
+import { iterateBranchingStudy, measureBranching, measureBranchOrders, iterateFrameworkStudy } from './branching-study.ts';
 import { growStudySpecimen } from './juvenile-study.ts';
 
 test('paired study publishes both policies for every seed before later ages', () => {
@@ -69,4 +69,43 @@ test('measurements follow actual hierarchy, partial lengths, and node-age bounda
     axes: 3, nodes: 3, maxOrder: 2, totalLengthMm: 10, liveFoliageAxes: 2,
     axesWithRecentNodes: 1, firstRootBranchNodeIndex: 0, firstRootBranchHeightMm: 5, quotaBlockedBuds: 1,
   });
+});
+
+
+test('branch-order dimensions use built lengths and basal diameters independently of role names', () => {
+  const plant = createPlantModel(beanDefinition, 1);
+  const root = plant.axes[0];
+  root.role = 'leader';
+  Object.assign(root.nodes[0], { targetLength: 10, stemFraction: 0.5, radius: 1 });
+  const first = structuredClone(root), second = structuredClone(root), third = structuredClone(root);
+  Object.assign(first, { id: 'first', parentAxisId: root.id, parentNode: 0, role: 'foliage' });
+  Object.assign(first.nodes[0], { targetLength: 4, stemFraction: 0.5, radius: 0.4 });
+  Object.assign(second, { id: 'second', parentAxisId: root.id, parentNode: 0, role: 'framework' });
+  Object.assign(second.nodes[0], { targetLength: 8, stemFraction: 0.5, radius: 0.6 });
+  Object.assign(third, { id: 'third', parentAxisId: first.id, parentNode: 0, role: 'foliage' });
+  Object.assign(third.nodes[0], { targetLength: 3, stemFraction: 1, radius: 0.1 });
+  plant.axes.push(first, second, third);
+  assert.deepEqual(measureBranchOrders(plant), [
+    { order: 0, axes: 1, meanLengthMm: 5, meanBaseDiameterMm: 2 },
+    { order: 1, axes: 2, meanLengthMm: 3, meanBaseDiameterMm: 1 },
+    { order: 2, axes: 1, meanLengthMm: 3, meanBaseDiameterMm: 0.2 },
+  ]);
+  for (const axis of plant.axes) axis.role = 'arbitrary';
+  assert.equal(measureBranchOrders(plant)[1].meanLengthMm, 3);
+});
+
+
+test('framework comparison retains quota and publishes both complete programs at each age', () => {
+  const messages = [...iterateFrameworkStudy([0, 5], [1, 2])];
+  assert.deepEqual(messages.map(m => [m.frames.at(-1)!.requestedDay, m.seed, m.policy]), [
+    [0, 1, 'enforced'], [0, 1, 'second-extension'], [0, 2, 'enforced'], [0, 2, 'second-extension'],
+    [5, 1, 'enforced'], [5, 1, 'second-extension'], [5, 2, 'enforced'], [5, 2, 'second-extension'],
+  ]);
+  for (const message of messages.slice(4)) {
+    assert.equal(message.settings.budExperiment, 'enforced');
+    assert.equal(message.settings.budFormation, undefined);
+    const definition = message.frames[0].plant.definition;
+    assert.equal(Boolean(definition.shoots['secondary-extension']), message.policy === 'second-extension');
+    assert.deepEqual(message.frames, growStudySpecimen(definition, message.seed, message.settings, [0, 5]));
+  }
 });

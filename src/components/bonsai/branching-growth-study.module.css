@@ -21,3 +21,14 @@
   .metrics dd { text-align: left; margin-top: 3px; }
   .drawing { height: 220px; }
 }
+
+.dimensions { margin-top: 16px; font-size: 12px; }
+.dimensions summary { cursor: pointer; }
+.dimensions table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+.dimensions th, .dimensions td { padding: 6px 3px; border-bottom: 1px solid #c4cebb; text-align: right; }
+.dimensions th:first-child, .dimensions td:first-child { text-align: left; }
+.dimensions th { font-weight: 500; }
+@media(max-width: 680px) {
+  .dimensions { font-size: 10px; }
+  .dimensions th, .dimensions td { padding: 5px 1px; }
+}

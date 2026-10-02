@@ -2,7 +2,7 @@
 
 Status: active. This records the goal and evidence required, not a completion claim.
 
-Latest checkpoint: bud sites and birth eligibility, October 2, 2026. See the final checkpoint below and the sensitivity results in [validation notes](plant-growth-validation.md).
+Latest checkpoint: extension-generation comparison, October 2, 2026. See the final checkpoint below and physical branch measurements in [validation notes](plant-growth-validation.md).
 
 Omar's objective is a reusable tree-growth package instantiated in the existing app, with trees that develop as credible natural organisms. The first whole-plant target is a **young, unwired California juniper bush with believable development over time** (confirmed October 2, 2026). Multiple species and the package remain part of the objective. Bonsai references can inform anatomy and later intervention work; trained silhouettes cannot validate unwired growth.
 
@@ -88,3 +88,14 @@ The 48-run sensitivity study confirmed that reducing eligibility changes branch 
 All 362 repository tests, TypeScript and changed-source lint passed. An independent old/new comparison preserved default funded-wood output exactly through step 300 for both species, seeds 1 and 5. The actual app's probability-0.5 juniper export resumed from step 75 to 76 in an isolated installed package with exact topology and nonnumeric state; maximum numeric difference versus fresh replay was 1.14e-13 across runtimes. Desktop and 390-pixel mobile controls, species switching, zero-eligibility behavior and export state were verified.
 
 This checkpoint establishes distinct bud sites, birth eligibility and funded outgrowth as package capabilities. Natural whole-plant validation remains incomplete. Further work must address the prescribed structural/foliage hierarchy and juvenile leaf cohorts, then judge trajectories against identified natural references; additional probability tuning alone cannot establish the requested young juniper bush.
+
+
+## Extension-generation checkpoint — October 2, 2026
+
+The app now supplies an alternative juniper definition to the existing package: a second generation uses the extension shoot program before producing ordinary daughters. This changes no engine API or public species default. The paired page offers both the quota experiment and this whole-program contrast, with all eight seeds, a shared scale, actual cap steps, and physical dimensions by branch order. Ordinary axes remain woody in both variants; the experiment delays their program's onset rather than introducing previously absent wood.
+
+At the matched step 150, candidate seed 1 has 44 axes / 277 nodes versus 25 / 174 in control, with mean order-two length 16.47 versus 5.22 mm. The quarter-turn view shows more secondary ramification, but both retain a dominant continuing leader. All eight candidates reach the unchanged 300-axis cap at steps 255–299, whereas controls reach step 300. The candidate is therefore an architectural contrast, not an accepted natural-bush model. It also changes leaf area, timing, activity and lateral allowances, so the outcome cannot be attributed to topology alone.
+
+Finite tests verify quota-derived bounds of 9 and 27 axes, funded realization, zero-funding limits and a role-label negative control. All 369 repository tests, TypeScript and changed-source lint passed. Independent centerline measurements matched reported lengths within 1.23e-11 mm across the 16-run ensemble. A serialized app-harness candidate resumed from step 75 to 150 exactly in the independently installed package on Node 26.8.2. Node 20.4.0 preserved topology and nonnumeric state with one numeric difference of 5.56e-17; this was a harness fixture, not a browser export. Desktop and mobile comparisons, branch-order tables and cap labels were verified without horizontal overflow at 390 pixels.
+
+A bounded environmental audit now compares the original programs under actual scene interception with full-exposure controls. For seeds 1 and 5, scene inputs delayed bypassed juniper saturation from steps 86/95 to 170/176; both bypassed lemons reached step 300 below capacity instead of stopping at 188/189. One enforced juniper run was runtime-censored at step 299. The validation notes retain all eight outcomes and the missing cumulative-deficit measurement. Scene input changes both leaf income and bud exposure, so the next experiment should separate those channels before tuning architecture again. The whole-plant goal remains active; neither a deeper program nor these environmental responses supplies the missing natural-growth evidence.
