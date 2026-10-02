@@ -297,9 +297,9 @@ function axisLeafArea(plant: PlantModel, axis: ModelAxis, areas?: Map<string, { 
     return sum + (actual ? actual.area : leafAreaForNode(plant, node));
   }, 0);
 }
-function environmentForResource(plant: PlantModel, water: number, temperature: number): ModelEnvironment {
+function environmentForResource(plant: PlantModel, light: number, water: number, temperature: number): ModelEnvironment {
   return {
-    light: 1,
+    light,
     water,
     temperatureC: plant.definition.optimumTemperature + (temperature - 1) * plant.definition.temperatureRange,
   };
@@ -552,7 +552,7 @@ export function advancePlantModelWithResources(
         const inhibition = axis.state === 'active' && shoot.buds.apicalControl > 0 ? distal / (distal + shoot.buds.apicalControl) : 1;
         const capacity = signal.light * water * temperature;
         const readiness = axis.activity * capacity * inhibition;
-        bud.decision = { day: plant.day, readiness, capacity, distalNodes: distal, environment: environmentForResource(plant, water, temperature) };
+        bud.decision = { day: plant.day, readiness, capacity, distalNodes: distal, environment: environmentForResource(plant, signal.light, water, temperature) };
         let reason = 'bud-immature';
         if (plant.day - bud.formedDay >= shoot.buds.viability) { bud.state = 'dead'; reason = 'bud-expired'; }
         else if (bud.birthCompetence?.eligible === false) { bud.state = 'inhibited'; reason = 'birth-competence-ineligible'; }

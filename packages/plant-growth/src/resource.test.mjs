@@ -158,3 +158,18 @@ test('a resumed resource run stops at the model day cap before its provider', ()
   assert.deepEqual(stopped.diagnostics, []);
   assert.equal(stopped.plant.events.at(-1).reason, 'capacity-limit');
 });
+
+
+test('bud decisions retain their actual local light independently of leaf income', () => {
+  for (const light of [0, 0.25, 1]) {
+    const plant = createPlantModel(definition, 3);
+    const result = advancePlantModelWithResources(plant, 1, current => {
+      const input = dayInput(current);
+      return { ...input, buds: input.buds.map(bud => ({ ...bud, light })) };
+    }, coefficients, createResourceState(plant, { mobileU: 50, storageU: 0 }));
+    const decision = result.plant.buds[0].decision;
+    assert.equal(decision.environment.light, light);
+    assert.equal(decision.capacity, light);
+    assert.ok(result.diagnostics[0].entries[0].assimilation > 0);
+  }
+});
