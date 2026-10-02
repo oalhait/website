@@ -15,7 +15,7 @@ import {
 } from './development.js';
 import type { ModelEnvironment, Vec3 } from './index.js';
 import { add, cross, mul } from './geometry-utils.js';
-import { modelGeometry, nodeLeafGeometry } from './geometry.js';
+import { modelGeometry, nodeLeafGeometry, type ModelGeometry } from './geometry.js';
 import { measureWoodSupport, type WoodThickeningOptions } from './wood.js';
 
 export type LeafSourceSample = {
@@ -138,10 +138,10 @@ function expectedLeafIds(plant: PlantModel) {
 function expectedBudIds(plant: PlantModel) {
   return new Set(plant.buds.filter(bud => bud.state !== 'dead').map(bud => bud.id));
 }
-function geometryAreas(plant: PlantModel) {
+function geometryAreas(geometry: ModelGeometry) {
   const leaves = new Map<string, { area: number; axisId: string }>();
   const nodes = new Map<string, { area: number; fraction: number }>();
-  for (const leaf of modelGeometry(plant).leaves) {
+  for (const leaf of geometry.leaves) {
     let area = 0;
     for (const face of leaf.faces) for (let index = 1; index < face.length - 1; index += 1) area += triangleArea(face[0], face[index], face[index + 1]);
     leaves.set(leaf.id, { area, axisId: leaf.axisId });
@@ -219,13 +219,18 @@ function capacityReached(plant: PlantModel) {
 }
 
 export function validateResourceDayInput(plant: PlantModel, input: ResourceDayInput) {
+  validateResourceDayGeometry(plant, input);
+  return input;
+}
+
+function validateResourceDayGeometry(plant: PlantModel, input: ResourceDayInput) {
   if (!input || !Number.isSafeInteger(input.day) || input.day !== plant.day + 1) throw new Error('Resource input day must be the next model day');
   finite(input.dtDays, 'resource dtDays');
   if (input.dtDays !== 1) throw new Error('Resource dtDays must equal one model day');
   factor(input.waterFactor ?? 1, 'resource waterFactor');
   factor(input.temperatureFactor ?? 1, 'resource temperatureFactor');
   const axes = axisMap(plant), leaves = expectedLeafIds(plant), seenLeaves = new Set<string>();
-  const actual = geometryAreas(plant);
+  const geometry = modelGeometry(plant), actual = geometryAreas(geometry);
   if (!Array.isArray(input.leaves) || !Array.isArray(input.buds)) throw new Error('Resource leaves and buds are required');
   for (const sample of input.leaves) {
     if (!sample || typeof sample.leafId !== 'string' || typeof sample.axisId !== 'string' || !axes.has(sample.axisId)) throw new Error('Unknown resource leaf axis');
@@ -240,16 +245,17 @@ export function validateResourceDayInput(plant: PlantModel, input: ResourceDayIn
     if (sample.interceptedAreaMm2 > sample.areaMm2 + EPSILON) throw new Error(`Leaf interception exceeds area ${sample.leafId}`);
   }
   if (seenLeaves.size !== leaves.size) throw new Error('Resource input is missing a leaf sample');
-  const buds = expectedBudIds(plant), seenBuds = new Set<string>();
+  const buds = expectedBudIds(plant), seenBuds = new Set<string>(), budsById = new Map<string, ModelBud>();
+  for (const bud of plant.buds) if (!budsById.has(bud.id)) budsById.set(bud.id, bud);
   for (const signal of input.buds) {
-    const knownBud = plant.buds.find(bud => bud.id === signal?.budId);
+    const knownBud = budsById.get(signal?.budId);
     if (!signal || typeof signal.budId !== 'string' || typeof signal.axisId !== 'string' || !axes.has(signal.axisId) || !knownBud || knownBud.axisId !== signal.axisId) throw new Error('Unknown resource bud axis');
     if (!buds.has(signal.budId) || seenBuds.has(signal.budId)) throw new Error(`Unknown or duplicate resource bud ${signal.budId}`);
     seenBuds.add(signal.budId);
     factor(signal.light, `bud light ${signal.budId}`);
   }
   if (seenBuds.size !== buds.size) throw new Error('Resource input is missing a bud signal');
-  return input;
+  return { geometry, areas: actual };
 }
 
 function triangleArea(a: Vec3, b: Vec3, c: Vec3) {
@@ -374,15 +380,15 @@ export function advancePlantModelWithResources(
       break;
     }
     const input = inputProvider(plant, plant.day + 1);
-    validateResourceDayInput(plant, input);
+    const { geometry, areas: areaGeometry } = validateResourceDayGeometry(plant, input);
     plant.day++;
     const water = input.waterFactor ?? 1, temperature = input.temperatureFactor ?? 1;
     const coefficientsWithProtection = { ...coefficients, protectedMobileU: coefficients.protectedMobileU ?? 0 };
     const woodEnabled = options?.wood !== undefined;
     const entries = new Map(plant.axes.map(axis => [axis.id, ledgerEntry(axis.id, resource.axes[axis.id], woodEnabled)]));
     const pools = new Map(plant.axes.map(axis => [axis.id, copyPool(resource.axes[axis.id])]));
-    const areaGeometry = geometryAreas(plant);
-    const woodSupport = woodEnabled ? new Map(measureWoodSupport(plant, modelGeometry(plant)).nodes.map(metric => [`${metric.axisId}\0${metric.nodeId}`, metric.supportedLeafSurfaceMm2])) : null;
+    // Wood support ignores geometry's day-dependent young flag.
+    const woodSupport = woodEnabled ? new Map(measureWoodSupport(plant, geometry).nodes.map(metric => [`${metric.axisId}\0${metric.nodeId}`, metric.supportedLeafSurfaceMm2])) : null;
     const transfers: ResourceTransfer[] = [];
     const transfer = (fromAxisId: string, toAxisId: string, amountU: number, reason: ResourceTransfer['reason']) => {
       const amount = Math.max(0, Math.min(amountU, pools.get(fromAxisId)!.mobileU));

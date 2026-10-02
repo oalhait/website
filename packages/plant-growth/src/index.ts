@@ -1,7 +1,7 @@
 export type Vec3 = Readonly<{ x: number; y: number; z: number }>;
 
 export { modelLimits, createPlantModel, nodeLeafSites, advancePlantModel } from './development.js';
-export type { ShootDefinition, PlantDefinition, ModelEnvironment, EnvironmentProvider, ModelNode, ModelAxis, ModelBud, ModelEvent, PlantModel } from './development.js';
+export type { ShootDefinition, PlantDefinition, ModelEnvironment, EnvironmentProvider, ModelLimits, ModelNode, ModelAxis, ModelBud, ModelEvent, PlantModel } from './development.js';
 export * from './species.js';
 export * from './geometry.js';
 export * from './environment.js';

@@ -24,6 +24,23 @@ The example advances 30 whole model days. Lengths are in millimeters, coordinate
 
 Within the same JavaScript runtime, the same definition, seed, and environment samples produce the same result across different batch sizes and JSON save/resume. Different JavaScript engines can differ in the last floating-point digits of geometry; bitwise equality across engines is not guaranteed. The environment provider must return the same values for the same queries; a callback with changing external state can break that guarantee. Its species parameters and developmental policies are exploratory hypotheses rather than calibrated botanical measurements. The package does not claim species-level prediction, physiological calibration, or a native Helios implementation; those are separate research and validation tasks.
 
+## Computational budgets
+
+`createPlantModel(definition, seed, limits)` accepts a `ModelLimits` budget with positive safe integers for `maxDays`, `maxNodes` and `maxAxes`. Omitting it retains `modelLimits`: 1,000 total model days, 3,000 nodes and 300 axes. These defaults are computational budgets, not biological limits. A caller can explicitly choose larger values without changing organ dimensions or growth rules:
+
+```ts
+import { createPlantModel, youngJuniperDefinition } from '@plant-genesis/core';
+
+const plant = createPlantModel(youngJuniperDefinition, 1, {
+  maxDays: 1000,
+  maxNodes: 12000,
+  maxAxes: 1200,
+});
+```
+
+The chosen budget is copied into the serialized plant. Each advance call remains limited to 1,000 steps; multiple calls can advance a longer-lived plant. A capacity-stopped plant stays stopped, so select the budget when creating the plant. Larger budgets retain individual nodes, buds and events and can require substantially more computation and memory. They do not establish biological realism.
+
+
 ## Scene light and supporting wood experiments
 
 `/environment` exposes `modelGeometrySurfaces` and `buildLightField`. Supply at least one direction **toward** a light source, in the same coordinate frame as the surfaces and queries. Relative source weights are normalized; `boundary` is total available light in `[0, 1]`. Extra surfaces can represent obstacles with opacity in `[0, 1]`.

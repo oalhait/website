@@ -2,7 +2,7 @@
 
 Status: active. This records the goal and evidence required, not a completion claim.
 
-Latest checkpoint: attainable-size audit and physical measurements, October 2, 2026. See the final checkpoint below and physical branch measurements in [validation notes](plant-growth-validation.md).
+Latest checkpoint: literal-node scaling and caller-selected budgets, October 2, 2026. See the final checkpoint below and physical branch measurements in [validation notes](plant-growth-validation.md).
 
 Omar's objective is a reusable tree-growth package instantiated in the existing app, with trees that develop as credible natural organisms. The first whole-plant target is a **young, unwired California juniper bush with believable development over time** (confirmed October 2, 2026). Multiple species and the package remain part of the objective. Bonsai references can inform anatomy and later intervention work; trained silhouettes cannot validate unwired growth.
 
@@ -127,3 +127,12 @@ The current original juniper programs reach the 3,000-node safety ceiling at onl
 The app now exposes actual stem height and horizontal spans independently of camera fit, with tests for geometry-based measurement and translation invariance. Growth equations, species defaults and package state are unchanged. All 386 repository tests, the final measurement fixtures, TypeScript and changed-source lint passed. Desktop and 390-pixel mobile inspection confirmed stable dimensions under rotation and no horizontal overflow.
 
 Next, profile the cost of retaining literal nodes and buds, then establish a larger explicitly bounded simulation envelope without changing organ scale or inventing missing biological transitions. The goal remains active: larger uncensored plants and evidence-matched structural trajectories are still required before whole-bush realism can be judged.
+
+
+## Literal-node scaling checkpoint — October 2, 2026
+
+The funded core now indexes bud signals once per step and reuses day-local geometry. Two preserved juniper workloads ran about 2.1–2.25 times faster with exactly equal state and diagnostics. Six original species/seed comparisons retained their complete default trajectories through step 300. This removes measured numerical overhead without changing growth or dropping organs.
+
+Callers can now select larger finite node, axis and lifetime budgets; defaults and per-call step bounds remain unchanged. Under a 12,000-node budget, original juniper seeds 1 and 5 reached about 18 cm stem height before stopping at steps 554 and 517. These are larger censored simulations, not mature bushes or a biological validation. The validation notes retain full conditions and accounting checks.
+
+All 396 tests, TypeScript and changed-source lint passed, along with installed-package budget and export-continuation checks. The running app retained its default trajectory. Larger headless states still need a practical app viewer: the current SVG creates an element for every leaf face. Next, separate rendering cost from simulation detail and expose the larger envelope for inspection across sizes, views and seeds. Natural-development evidence and overall goal completion remain pending.

@@ -25,7 +25,8 @@ export type PlantDefinition = {
 };
 export type ModelEnvironment = { light: number; water: number; temperatureC: number };
 export type EnvironmentProvider = (query: { day: number; organId: string; kind: 'apex' | 'bud'; position: Vec3 }) => ModelEnvironment;
-export const modelLimits = { maxDays: 1000, maxNodes: 3000, maxAxes: 300 };
+export type ModelLimits = { maxDays: number; maxNodes: number; maxAxes: number };
+export const modelLimits: ModelLimits = { maxDays: 1000, maxNodes: 3000, maxAxes: 300 };
 export type ModelNode = {
   id: string; index: number; bornDay: number; type: string; unit: number; quota: number;
   phase: number; direction: Vec3; sideways: Vec3; targetLength: number;
@@ -52,7 +53,7 @@ export type ModelBud = {
 export type ModelEvent = { day: number; axisId: string; organId: string; reason: string; foliageTransition?: FoliageTransition };
 export type PlantModel = {
   version: 3; definition: PlantDefinition; seed: number; day: number;
-  status: 'running' | 'capacity'; limits: typeof modelLimits;
+  status: 'running' | 'capacity'; limits: ModelLimits;
   axes: ModelAxis[]; buds: ModelBud[]; events: ModelEvent[];
 };
 const origin = { x: 0, y: 0, z: 0 };
@@ -121,13 +122,15 @@ function validateDefinition(d: PlantDefinition) {
   }
 }
 
-export function createPlantModel(definition: PlantDefinition, seed: number, limits = modelLimits): PlantModel {
+export function createPlantModel(definition: PlantDefinition, seed: number, limits: ModelLimits = modelLimits): PlantModel {
   validateDefinition(definition);
   if (!Number.isSafeInteger(seed) || seed < 0 || seed > 0xffffffff) throw new Error('Seed must be a uint32');
-  for (const key of Object.keys(modelLimits) as (keyof typeof modelLimits)[]) {
-    if (!Number.isSafeInteger(limits[key]) || limits[key] < 1 || limits[key] > modelLimits[key]) throw new Error(`Invalid ${key}`);
+  if (!limits || typeof limits !== 'object' || Array.isArray(limits)) throw new Error('Invalid model limits');
+  for (const key of ['maxDays', 'maxNodes', 'maxAxes'] as const) {
+    if (!Number.isSafeInteger(limits[key]) || limits[key] < 1) throw new Error(`Invalid ${key}`);
   }
-  const p: PlantModel = { version: 3, definition: structuredClone(definition), seed, day: 0, status: 'running', limits: { ...limits }, axes: [], buds: [], events: [] };
+  const copiedLimits: ModelLimits = { maxDays: limits.maxDays, maxNodes: limits.maxNodes, maxAxes: limits.maxAxes };
+  const p: PlantModel = { version: 3, definition: structuredClone(definition), seed, day: 0, status: 'running', limits: copiedLimits, axes: [], buds: [], events: [] };
   addAxis(p, definition.rootType, definition.direction, 1, null, null);
   attachGeometry(p);
   return p;

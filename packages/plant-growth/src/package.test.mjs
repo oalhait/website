@@ -38,6 +38,6 @@ test('public boundary rejects malformed definitions, seeds, limits, and environm
   malformed.shoots.extension.nextType = 'missing';
   assert.throws(() => createPlantModel(malformed, 1));
   assert.throws(() => createPlantModel(juniperDefinition, -1));
-  assert.throws(() => createPlantModel(juniperDefinition, 1, { maxDays: 1001, maxNodes: 10, maxAxes: 10 }));
+  assert.throws(() => advancePlantModel(createPlantModel(juniperDefinition, 1, { maxDays: 1001, maxNodes: 10, maxAxes: 10 }), 1001), /0–1000/);
   assert.throws(() => advancePlantModel(createPlantModel(juniperDefinition, 1), 1, () => ({ light: 2, water: 1, temperatureC: 22 })));
 });

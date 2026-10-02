@@ -350,3 +350,26 @@ Dimensions are axis-aligned bounds of actual stem endpoints, excluding leaves an
 New source inspection reinforces the stage distinction. Adams's [California-juniper treatment](https://www.phytologia.org/uploads/2/3/4/2/23422706/903255-314adamskeytojuniperuscanadaandus.pdf), printed pp. 265–266, describes adult multistemmed habit but no juvenile axis succession. Angne et al.'s [2021 UC field report](https://ucnrs.org/wp-content/uploads/2021/03/Implications-of-sex-and-location-on-California-junipers.pdf), Methods pp. 3–4, explicitly excludes plants below one meter and samples growth at eight accessible crown positions. Those measurements cannot calibrate our centimeter-scale plants. The attributed Emming seedling captions remain possible references; the newly traced 2016 photograph was access-denied, so no new image-derived topology or time series is claimed.
 
 The inspector now reports measured stem height and spread independently of camera fit and rotation. The next engineering step is to measure the runtime and state cost of literal nodes before choosing a larger simulation envelope. Preserve internode dimensions, attachment topology, leaf area, resource balances and bud state; do not silently enlarge nodes to obtain a bush silhouette. An upright small plant and an adult bush must be compared at documented sizes and stages. Terminal death, low-axis promotion and additional extension generations remain unvalidated hypotheses rather than corrections justified by this audit.
+
+## Literal-node scaling checkpoint — October 2, 2026
+
+Profiling the original uniform, funded juniper programs at step 300 found repeated linear bud searches in input validation and repeated construction of the same day's leaf geometry. The validator now builds one transient first-match bud index. Input validation, resource costs and wood support share the same day-local geometry and areas. There is no persistent geometry cache, discarded organ or changed growth equation. The public validator still checks complete leaf/bud ownership, dimensions and input coverage.
+
+An interleaved before/after benchmark used the same preserved step-300 snapshots, three measured repeats after warmup, and 20 daily public API calls. On Node 26.8.2 / Apple M2 Max, seed 1 median time fell from 1,828.3 to 869.1 ms; seed 5 from 2,996.3 to 1,330.3 ms. Complete plant, resource and diagnostic outputs matched exactly in each comparison. These approximately 2.10× and 2.25× results describe those uniform workloads, not scene-ray tracing or every runtime. JSON state at step 300 occupied 2.17 and 3.16 MB; serialized size is not retained heap memory.
+
+Independent comparisons reproduced the previous default architecture, geometry and complete funded results exactly through step 300 for juniper, lemon and bean, seeds 1 and 5. A mixed-foliage, probability-0.5, quota-bypass continuation also matched exactly from step 150 to its capacity stop at 167. Its requested 30-step horizon was censored; it did not reach step 180.
+
+### Larger caller-selected budgets
+
+`ModelLimits` now separates the unchanged default budget from caller-selected positive safe integers. Larger budgets change permitted work, not node scale, foliage, branching or rates. They are copied into plant state and survive JSON continuation. The 1,000-step per-call bound remains, and stopped plants are not automatically revived. This changes the public creation contract; existing callers that omit limits retain the previous result.
+
+A pilot with the same original juniper programs and uniform funded conditions selected 12,000 nodes, 1,200 axes and 600 total steps. Neither seed reached the requested step 600:
+
+| Seed | Actual node-cap step | Nodes / axes | Stem height | Stem spread X × Y |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 554 | 12,000 / 855 | 175.86 mm | 158.04 × 129.58 mm |
+| 5 | 517 | 12,000 / 854 | 182.50 mm | 120.93 × 161.16 mm |
+
+Both passed the former node and axis ceilings with literal nodes and buds intact. All daily per-axis resource ledgers closed within the relative numerical tolerance; maximum absolute discrepancies were 6.98e-10 and 3.49e-10 uR. No branch mortality, self-shading or new developmental law was added to these uniform runs. A fourfold node budget produced only roughly five to six additional centimeters of height under these programs; that does not by itself validate or refute their dense ramification.
+
+All 396 repository tests, TypeScript and changed-source lint passed. Six custom-budget contracts passed from an independently installed tarball. The saved mixed-foliage browser export still resumed from step 150 to 151 with exact topology/nonnumeric state and at most 1.14e-13 numerical difference against fresh replay across runtimes. The live app's default funded seed-1 juniper at step 300 retained 111 axes, 1,202 nodes and 103.3 mm stem height. The app still uses the original default envelope; the larger pilot is headless evidence. Next, make larger specimens inspectable without requiring one DOM element for every leaf face, preserving the full simulation object separately from rendering.
