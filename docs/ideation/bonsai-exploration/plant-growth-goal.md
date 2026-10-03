@@ -2,7 +2,7 @@
 
 Status: active. This records the goal and evidence required, not a completion claim.
 
-Latest checkpoint: literal-node scaling and caller-selected budgets, October 2, 2026. See the final checkpoint below and physical branch measurements in [validation notes](plant-growth-validation.md).
+Latest checkpoint: larger live viewer and natural juvenile reference review, October 2, 2026. See the final checkpoint below and physical branch measurements in [validation notes](plant-growth-validation.md).
 
 Omar's objective is a reusable tree-growth package instantiated in the existing app, with trees that develop as credible natural organisms. The first whole-plant target is a **young, unwired California juniper bush with believable development over time** (confirmed October 2, 2026). Multiple species and the package remain part of the objective. Bonsai references can inform anatomy and later intervention work; trained silhouettes cannot validate unwired growth.
 
@@ -145,3 +145,14 @@ The app can now inspect an explicitly larger selected-seed simulation through re
 The browser's first 12,000-node juniper reproduced the headless stop at step 554. Its full downloaded plant/resource state retained exact topology and nonnumeric data, with only numerical differences below 7.3e-12. All 404 tests, TypeScript and changed-source lint passed; desktop/mobile interactions and the contrasting lemon view were checked. These checks validate the viewer and transport of simulation state, not natural development.
 
 The next biological comparison must match physical size and developmental stage. The larger plants still measure about 18 cm, and both investigated juniper seeds remain censored by the node budget. Persistent leader identity, shoot-role renewal and dense low-branch production remain hypotheses to examine against natural juveniles. Increasing the budget or judging silhouette alone cannot choose the missing rules. The overall goal remains active.
+
+
+## Natural-reference checkpoint — October 2, 2026
+
+Three newly inspected field observations provide useful California-juniper morphology: pointed and compact scale-like foliage coexist, and young-looking plants can have either a conspicuous ascending axis or a broader crown of ascending tips. The [validation notes](plant-growth-validation.md#natural-juvenile-photo-review--october-2-2026) retain observer, date, photo IDs, visible features and limitations. None supplies a measured 10–30 cm whole-plant stage or repeated history.
+
+This evidence supports keeping foliage identity independent of architectural labels. It does not choose between seedling maturation and whip/ordinary dimorphism, calibrate a transition, or establish when a primary leader should cease. Existing phase experiments already represent the alternatives; another arbitrary growth-rule change would not resolve this evidence gap. No engine or profile changed in this checkpoint.
+
+The physical target is being clarified with Omar: a 10–30 cm juvenile, a 50–100 cm established young bush, or both with a believable transition. That preference determines the next comparison scale; it does not change the reusable package, multiple-species or natural-development objective. The overall goal remains active.
+
+A separate runtime gap is now explicit: the original juniper profile retains leaves for 650 model steps, while both 12,000-node trials stop earlier. Those trials therefore do not exercise the first prescribed foliage turnover. A bounded, unchanged-program seed-1 pilot through requested step 750 will test that horizon with a larger declared computational budget and report any censoring. This does not assign the retention parameter a biological calendar or infer branch mortality from leaf loss.
