@@ -403,3 +403,20 @@ Pointed leaves alone do not distinguish seedling heteroblasty from whip/ordinary
 Keep the original shoot-form profile and the optional persistent seedling/mixed-cohort experiments distinct. The package already represents those alternatives. Do not add terminal death, basal sprouting, or low-branch renewal merely to match these single-view outlines. The next comparison should declare the intended physical size, then record visible architecture separately from hidden topology and inferred history. A repeated, scaled observation would be needed to evaluate axis succession or a transition schedule.
 
 The photographs are linked, not copied into the repository or app. Collins and Guarena photos carry CC BY-NC attribution; Ueda's observation metadata is CC0 but its photo is CC BY. Those licenses are not interchangeable. No new engine or species parameter was chosen from this research.
+# First foliage-turnover horizon — October 2, 2026
+
+A fresh original-profile juniper, seed 1, continued beyond the earlier 12,000-node stops. It retained the preceding uniform resource coefficients, initial mobile reserve of 100 uR, quota enforcement and funded wood (support ratio 600, maximum radius increment 0.01 mm/step). Creation limits were 750 steps, 80,000 nodes and 8,000 axes, with a separate ten-minute execution budget. Every leaf and bud received full exposure; water and temperature factors were 1. This is an abundant-input control, not the previously tested scene-interception treatment.
+
+| Actual step | Nodes | Axes | Live modeled leaves | Nodes with shed foliage | Stem height |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 300 | 1,202 | 111 | 3,606 | 0 | 103.27 mm |
+| 600 | 17,320 | 1,195 | 51,960 | 0 | 193.14 mm |
+| 649 | 25,061 | 1,705 | 75,183 | 0 | 212.83 mm |
+| 650 | 25,248 | 1,721 | 75,741 | 1 | 212.83 mm |
+| 700 | 36,290 | 2,400 | 108,831 | 13 | 231.49 mm |
+
+The original node shed its three leaves at step 650, exactly its prescribed lifespan. Its stem persisted and its radius increased from 4.83008 to 4.84008 mm. Resource inputs sample day-start geometry: those leaves contribute to step 650 income, then disappear from step 651 input. Shedding is recorded in node state; it does not currently create a separate event or imply branch death.
+
+At step 700, assimilation was 21,806.22 uR versus 664.55 maintenance and 922.88 construction. Cumulative unpaid maintenance remained zero. These coefficients leave substantial surplus; the result does not calibrate carbon physiology. Only 39 leaves had been lost by this point, because almost all represented foliage was younger than the fixed retention threshold. This short post-turnover window cannot establish whether an older canopy reaches a balance, nor whether the retention value is appropriate for California juniper.
+
+The run separates a verified mechanism from an unresolved biological question: chronological leaf loss works while wood persists, but merely waiting for first shedding does not turn the small, densely ramified program into a validated young bush. Full exposure also omits canopy self-shading, which earlier paired experiments showed materially changes growth. Do not fit a mortality rule, reduce lifespan, or interpret excess resource units as measured plant physiology from this control alone.
